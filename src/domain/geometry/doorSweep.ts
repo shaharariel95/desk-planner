@@ -16,6 +16,7 @@ export interface DoorSweepResult {
 }
 
 const EPS = 1e-9
+const ANGLE_EPS = 1e-6
 
 function shrink(b: Box2, by: number): Box2 {
   return { x: b.x + by, y: b.y + by, w: b.w - 2 * by, d: b.d - 2 * by }
@@ -54,14 +55,15 @@ export function sweepDoor(input: DoorSweepInput): DoorSweepResult {
 
   let best: DoorSweepResult = { maxAngle: 90, blockerId: null, contact: null }
   const consider = (angle: number, id: string, contact: Vec2): void => {
-    if (angle >= -EPS && angle <= 90 + EPS && angle < best.maxAngle) {
-      best = { maxAngle: Math.max(0, angle), blockerId: id, contact }
+    if (angle >= 0 && angle <= 90 + EPS && angle < best.maxAngle) {
+      best = { maxAngle: angle < ANGLE_EPS ? 0 : angle, blockerId: id, contact }
     }
   }
 
-  for (const { id, box } of obstacles) {
-    const inner = shrink(box, EPS)
-    if (inner.w > 0 && inner.d > 0 && segmentIntersectsBox(hinge, closedTip, inner)) {
+  for (const { id, box: outline } of obstacles) {
+    // Shrinking by a hair means a box that only touches the leaf or doorway is not contact.
+    const box = shrink(outline, EPS)
+    if (box.w > 0 && box.d > 0 && segmentIntersectsBox(hinge, closedTip, box)) {
       consider(0, id, { ...hinge })
       continue
     }

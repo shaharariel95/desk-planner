@@ -15,27 +15,18 @@ export function leafEnd(door: SceneDoor, angleDeg: number): Vec2 {
   }
 }
 
-function closedLeafBox(door: SceneDoor): Box2 {
-  const tip = leafEnd(door, 0)
-  const x = Math.min(door.hinge.x, tip.x)
-  const y = Math.min(door.hinge.y, tip.y)
-  return { x, y, w: Math.abs(tip.x - door.hinge.x), d: Math.abs(tip.y - door.hinge.y) }
-}
-
 interface Obstacle {
   id: string
   label: string
   box: Box2
 }
 
+// Other doors' closed leaves sit in their wall plane, which an in-room sweep never crosses;
+// two doors swinging into each other are reported by the swing-overlap check instead.
 function obstaclesFor(scene: Scene, door: SceneDoor): Obstacle[] {
-  const boxes = scene.boxes
+  return scene.boxes
     .filter((b) => b.role !== 'rug' && b.box.z < door.height)
     .map((b) => ({ id: b.sourceId, label: b.label, box: b.box }))
-  const otherLeaves = scene.doors
-    .filter((d) => d.id !== door.id && d.swing === 'in')
-    .map((d) => ({ id: d.id, label: doorLabel(d.wall), box: closedLeafBox(d) }))
-  return [...boxes, ...otherLeaves]
 }
 
 export function sweepSceneDoor(scene: Scene, door: SceneDoor): DoorSweepResult {

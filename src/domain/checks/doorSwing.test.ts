@@ -65,6 +65,21 @@ describe('door passage', () => {
   })
 })
 
+describe('corner doors', () => {
+  it('lets two doors whose closed tips meet in a corner both open fully', () => {
+    const l: Layout = {
+      ...demoAfter(),
+      items: [],
+      openings: [
+        { kind: 'door', id: 'a', wall: 'back', offset: 0, width: 98, height: 200, hinge: 'end', swing: 'in' },
+        { kind: 'door', id: 'b', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'start', swing: 'in' },
+      ],
+    }
+    const swings = doorChecks(resolveScene(l)).filter((c) => c.id.startsWith('door-swing:'))
+    expect(swings.map((s) => s.value)).toEqual([90, 90])
+  })
+})
+
 describe('door swing overlap', () => {
   it('warns when two door swings overlap', () => {
     const l: Layout = {

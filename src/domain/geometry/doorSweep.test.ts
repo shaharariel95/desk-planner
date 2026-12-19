@@ -30,6 +30,16 @@ describe('sweepDoor', () => {
     expect(r.maxAngle).toBeCloseTo(29.74, 1)
   })
 
+  it('is not blocked by an item standing flush beside the hinge', () => {
+    const r = sweepDoor({ ...base, obstacles: [{ id: 'w', box: { x: -60, y: -20, w: 60, d: 20 } }] })
+    expect(r.maxAngle).toBe(90)
+  })
+
+  it('is not blocked by an item flush against the latch side of the doorway', () => {
+    const r = sweepDoor({ ...base, obstacles: [{ id: 'w', box: { x: -60, y: 98, w: 60, d: 100 } }] })
+    expect(r.maxAngle).toBe(90)
+  })
+
   it('ignores obstacles behind the hinge side of the sweep', () => {
     const r = sweepDoor({ ...base, obstacles: [{ id: 'far', box: { x: 10, y: 120, w: 30, d: 30 } }] })
     expect(r.maxAngle).toBe(90)
