@@ -1,0 +1,76 @@
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import type { Box2 } from '../../domain/geometry/box'
+import type { Room, Vec2 } from '../../domain/model'
+import { snapPosition, type SnapOptions } from '../../domain/snap'
+
+export interface DragPreview {
+  id: string
+  x: number
+  y: number
+}
+
+interface DragStart {
+  id: string
+  pointer: Vec2
+  origin: Box2
+  others: Box2[]
+}
+
+function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Vec2 {
+  const matrix = svg.getScreenCTM()
+  if (!matrix) {
+    return { x: clientX, y: clientY }
+  }
+  const p = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse())
+  return { x: p.x, y: p.y }
+}
+
+export function useDrag(
+  svgRef: RefObject<SVGSVGElement | null>,
+  room: Room,
+  snap: SnapOptions,
+  onCommit: (id: string, x: number, y: number) => void,
+) {
+  const start = useRef<DragStart | null>(null)
+  const [preview, setPreview] = useState<DragPreview | null>(null)
+
+  const positionFor = (e: ReactPointerEvent): DragPreview | null => {
+    const s = start.current
+    const svg = svgRef.current
+    if (!s || !svg) {
+      return null
+    }
+    const p = toSvgPoint(svg, e.clientX, e.clientY)
+    const moved = { ...s.origin, x: s.origin.x + p.x - s.pointer.x, y: s.origin.y + p.y - s.pointer.y }
+    const snapped = snapPosition(moved, s.others, room, snap)
+    return { id: s.id, x: Math.round(snapped.x * 10) / 10, y: Math.round(snapped.y * 10) / 10 }
+  }
+
+  const begin = (e: ReactPointerEvent, id: string, origin: Box2, others: Box2[]): void => {
+    const svg = svgRef.current
+    if (!svg || e.button !== 0) {
+      return
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    start.current = { id, pointer: toSvgPoint(svg, e.clientX, e.clientY), origin, others }
+  }
+
+  const move = (e: ReactPointerEvent): void => {
+    const next = positionFor(e)
+    if (next) {
+      setPreview(next)
+    }
+  }
+
+  const end = (e: ReactPointerEvent): void => {
+    const next = positionFor(e)
+    const s = start.current
+    start.current = null
+    setPreview(null)
+    if (next && s && (next.x !== s.origin.x || next.y !== s.origin.y)) {
+      onCommit(next.id, next.x, next.y)
+    }
+  }
+
+  return { preview, begin, move, end }
+}

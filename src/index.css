@@ -1,3 +1,29 @@
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+:root {
+  --vellum: #e9edec;
+  --vellum-raised: #f4f6f5;
+  --graphite: #2b3036;
+  --graphite-soft: #5b636c;
+  --non-photo-blue: #9cc9d9;
+  --redline: #b3261e;
+  --ochre: #8a5a00;
+  --focus: #1f5fa8;
+
+  --font-ui: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-figures: 'JetBrains Mono', ui-monospace, monospace;
+
+  --step--1: 0.833rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.44rem;
+
+  color-scheme: light;
+}
+
 *,
 *::before,
 *::after {
@@ -6,4 +32,23 @@
 
 body {
   margin: 0;
+  background: var(--vellum);
+  color: var(--graphite);
+  font-family: var(--font-ui);
+  font-size: var(--step-0);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

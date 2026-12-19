@@ -1,0 +1,148 @@
+.plan {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.plan .floor {
+  fill: var(--vellum-raised);
+}
+
+.plan .grid line {
+  stroke: var(--non-photo-blue);
+  stroke-width: 0.25;
+  opacity: 0.55;
+}
+
+.plan .grid .grid-major line {
+  stroke-width: 0.5;
+  opacity: 0.9;
+}
+
+.plan .wall {
+  fill: url(#wall-hatch);
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+
+.plan .hatch-line {
+  stroke: var(--graphite);
+  stroke-width: 0.7;
+}
+
+.plan .opening-cut {
+  fill: var(--vellum);
+  stroke: none;
+}
+
+.plan .window line {
+  stroke: var(--graphite);
+  stroke-width: 0.6;
+}
+
+.plan .door-leaf {
+  stroke: var(--graphite);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.plan .door-arc {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 0.5;
+}
+
+.plan .door-arc-blocked {
+  fill: none;
+  stroke: var(--redline);
+  stroke-width: 0.6;
+  stroke-dasharray: 2.5 2;
+}
+
+.plan .contact {
+  fill: var(--redline);
+}
+
+.plan .item {
+  cursor: grab;
+  outline: none;
+}
+
+.plan .item:active {
+  cursor: grabbing;
+}
+
+.plan .item-body {
+  fill: #fbfcfc;
+  stroke: var(--graphite);
+  stroke-width: 0.9;
+}
+
+.plan .item-rug .item-body {
+  fill: url(#rug-hatch);
+  stroke-dasharray: 3 2;
+}
+
+.plan .rug-line {
+  stroke: var(--graphite-soft);
+  stroke-width: 0.35;
+}
+
+.plan .item-wall-item .item-body,
+.plan .item-wall-feature .item-body {
+  fill: var(--graphite-soft);
+  stroke-dasharray: 2 1.2;
+}
+
+.plan .item-label {
+  fill: var(--graphite);
+  font-family: var(--font-ui);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.plan .item.selected .item-body,
+.plan .item:focus-visible .item-body {
+  stroke: var(--focus);
+  stroke-width: 1.8;
+}
+
+.plan .redline {
+  fill: none;
+  stroke: var(--redline);
+  stroke-width: 1.1;
+  pointer-events: none;
+}
+
+.plan .warnline {
+  fill: none;
+  stroke: var(--ochre);
+  stroke-width: 1;
+  stroke-dasharray: 4 2.5;
+  pointer-events: none;
+}
+
+.plan .dim line {
+  stroke: var(--graphite-soft);
+  stroke-width: 0.4;
+}
+
+.plan .dim .dim-ext {
+  stroke-width: 0.3;
+}
+
+.plan .dim-tick {
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+
+.plan .dim-label {
+  fill: var(--graphite);
+  font-family: var(--font-figures);
+  font-size: 5.5px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
