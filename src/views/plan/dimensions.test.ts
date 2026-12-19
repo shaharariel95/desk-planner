@@ -16,7 +16,9 @@ describe('dimensionLines', () => {
 
   it('dimensions a selected workstation by its desk footprint', () => {
     const lines = dimensionLines(resolveScene(demoAfterWs()), 'ws')
-    expect(lines.map((l) => l.label).sort((a, b) => a - b)).toEqual([80, 119, 155, 220, 274, 300])
+    expect(lines.map((l) => l.label).sort((a, b) => a - b)).toEqual([75, 80, 119, 155, 220, 274, 300])
+    const legroom = lines.find((x) => x.label === 75)
+    expect([legroom?.from.x, legroom?.to.x].sort()).toEqual([135, 210])
     const l = demoAfterWs()
     const ws = l.workstations[0]
     if (!ws) {

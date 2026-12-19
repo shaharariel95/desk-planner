@@ -1,4 +1,6 @@
 import type { Vec2 } from '../../domain/model'
+import { legroomSpan } from '../../domain/checks/workstation'
+import { workstationToRoom } from '../../domain/scene/frame'
 import type { Scene } from '../../domain/scene/types'
 
 /** A dimension from `from` to `to`, drawn `offset` cm to the left of that direction. */
@@ -11,6 +13,7 @@ export interface DimLine {
 
 const ROOM_OFFSET = 22
 const ITEM_OFFSET = 9
+const LEGROOM_LINE_INSET = 8
 
 function line(from: Vec2, to: Vec2, offset: number): DimLine {
   const label = Math.round(Math.hypot(to.x - from.x, to.y - from.y) * 10) / 10
@@ -42,6 +45,15 @@ export function dimensionLines(scene: Scene, selectedId: string | null): DimLine
     const gap = line(from, to, 0)
     if (gap.label > 0) {
       lines.push(gap)
+    }
+  }
+  if (ws) {
+    const span = legroomSpan(ws)
+    if (span.to > span.from) {
+      const y = ws.desk.depth - LEGROOM_LINE_INSET
+      const a = workstationToRoom(ws, { x: span.from, y, z: 0, w: 0, d: 0, h: 0 })
+      const b = workstationToRoom(ws, { x: span.to, y, z: 0, w: 0, d: 0, h: 0 })
+      lines.push(line({ x: a.x, y: a.y }, { x: b.x, y: b.y }, 0))
     }
   }
   return lines

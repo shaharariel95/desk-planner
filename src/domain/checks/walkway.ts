@@ -1,6 +1,7 @@
 import type { Box2 } from '../geometry/box'
 import { buildClearance, widestPath } from '../geometry/grid'
 import type { Vec2, Wall } from '../model'
+import { workstationToRoom } from '../scene/frame'
 import type { Scene, SceneBox } from '../scene/types'
 import { wallFrame, wallLength } from '../walls'
 import { leafEnd, sweepSceneDoor } from './doorSwing'
@@ -66,7 +67,7 @@ function doorEndpoints(scene: Scene): Endpoint<Vec2>[] {
 
 /** The strip of floor beside each long side of a bed, where you stand to get in. */
 function bedEndpoints(scene: Scene): Endpoint[] {
-  const inside = (s: Box2): boolean => s.x >= 0 && s.y >= 0 && s.x + s.w <= scene.room.width && s.y + s.d <= scene.room.depth
+  const inside = (s: Box2): boolean => insideRoom(scene, s)
   const a = ACCESS_OFFSET
   return scene.boxes
     .filter((b): b is SceneBox => b.kind !== null && b.kind.startsWith('bed-'))
@@ -80,9 +81,25 @@ function bedEndpoints(scene: Scene): Endpoint[] {
     })
 }
 
+/** The strip of floor behind each workstation chair, where you stand before sitting down. */
+function chairEndpoints(scene: Scene): Endpoint[] {
+  return scene.workstations.flatMap((ws) => {
+    if (!ws.chair) {
+      return []
+    }
+    const r = workstationToRoom(ws, { x: ws.chair.x, y: ws.chair.y + ws.chair.d, z: 0, w: ws.chair.w, d: ACCESS_OFFSET, h: 0 })
+    const goal: Box2 = { x: r.x, y: r.y, w: r.w, d: r.d }
+    return insideRoom(scene, goal) ? [{ id: `${ws.id}#chair`, label: `Chair at ${ws.label}`, goal, sourceId: ws.id }] : []
+  })
+}
+
+function insideRoom(scene: Scene, s: Box2): boolean {
+  return s.x >= 0 && s.y >= 0 && s.x + s.w <= scene.room.width && s.y + s.d <= scene.room.depth
+}
+
 export function walkwayChecks(scene: Scene): CheckResult[] {
   const starts = doorEndpoints(scene)
-  const beds = bedEndpoints(scene)
+  const beds = [...bedEndpoints(scene), ...chairEndpoints(scene)]
   const segments = wallSegments(scene)
   for (const door of scene.doors) {
     if (door.swing === 'in') {
@@ -93,7 +110,7 @@ export function walkwayChecks(scene: Scene): CheckResult[] {
   if (starts.length === 0 || starts.length + beds.length < 2) {
     return results
   }
-  const boxes = scene.boxes.filter((b) => b.role !== 'rug' && b.box.z < BLOCKING_HEIGHT).map((b) => b.box)
+  const boxes = scene.boxes.filter((b) => b.role !== 'rug' && b.role !== 'chair' && b.box.z < BLOCKING_HEIGHT).map((b) => b.box)
   const grid = buildClearance(scene.room, { boxes, segments }, GRID_CELL)
   starts.forEach((start, i) => {
     const targets = [...starts.slice(i + 1), ...beds]

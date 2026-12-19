@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveScene } from '../scene/resolveScene'
-import { corridorRoom, testItem } from './testLayouts'
+import { corridorRoom, demoAfterWs, testItem } from './testLayouts'
 import { walkwayChecks } from './walkway'
 
 const bed = testItem({ id: 'bed', kind: 'bed-single', label: 'Single bed', x: 50, y: 0, w: 200, d: 90, h: 50 })
@@ -25,6 +25,13 @@ describe('walkway', () => {
     expect(r?.status).toBe('fail')
     expect(r?.value).toBe(0)
     expect(r?.message).toContain('No path')
+  })
+
+  it('adds the strip behind a workstation chair as a walkway target', () => {
+    const results = walkwayChecks(resolveScene(demoAfterWs()))
+    const chair = results.find((r) => r.id.endsWith(':ws#chair'))
+    expect(chair?.status).toBe('pass')
+    expect(chair?.title).toContain('Chair at Workstation')
   })
 
   it('does not route through the bed to reach its far side', () => {

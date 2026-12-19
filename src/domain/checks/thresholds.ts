@@ -18,3 +18,20 @@ export const BLOCKING_HEIGHT = 90
 
 /** Walkway start points sit this far inside a doorway, and bed access points this far out from the bed side (cm). */
 export const ACCESS_OFFSET = 30
+
+/** Free width under the desk for your legs. Rule of thumb from office-furniture guides: 70 cm is comfortable, under 55 is cramped. */
+export const LEGROOM_PASS = 70
+export const LEGROOM_WARN = 55
+
+/** Clearance (cm) between a part under the desk and the desk underside, for air and cables. Below 0 it doesn't fit. */
+export const UNDER_DESK_GAP = 2
+
+/** Desk underside height (cm) that clears the knees of most seated adults. Rule of thumb. */
+export const KNEE_CLEARANCE = 63
+
+/** How far (cm) the monitor group may overhang a desk end: 0 passes, up to this warns, more fails. */
+export const OVERHANG_WARN = 10
+
+/** Free depth (cm) in front of the desk to pull the chair out and stand up. Rule of thumb: 90 is comfortable, under 75 is tight. */
+export const CHAIR_PULLOUT_PASS = 90
+export const CHAIR_PULLOUT_WARN = 75
