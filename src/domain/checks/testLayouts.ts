@@ -120,8 +120,8 @@ export function demoBefore(): Layout {
     wallFeatures: [],
     workstations: [],
     items: [
-      testItem({ id: 'drawer', label: 'Drawer unit', x: 97, y: 0, w: 40, d: 38, h: 56 }),
-      testItem({ id: 'desk', label: 'Desk', x: 137, y: 0, w: 137, d: 60, h: 74 }),
+      testItem({ id: 'drawer', kind: 'drawer-unit', label: 'Drawer unit', x: 97, y: 0, w: 40, d: 38, h: 56 }),
+      testItem({ id: 'desk', kind: 'nightstand', label: 'Desk', x: 137, y: 0, w: 137, d: 60, h: 74 }),
     ],
   }
 }
@@ -131,7 +131,7 @@ export function demoAfter(): Layout {
     ...demoBefore(),
     id: 'after',
     name: 'After',
-    items: [testItem({ id: 'desk', label: 'Desk', x: 119, y: 0, w: 155, d: 80, h: 74 })],
+    items: [testItem({ id: 'desk', kind: 'nightstand', label: 'Desk', x: 119, y: 0, w: 155, d: 80, h: 74 })],
   }
 }
 
