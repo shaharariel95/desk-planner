@@ -22,6 +22,13 @@ describe('clearance grid', () => {
     expect(r?.bottleneck.y).toBeLessThanOrEqual(60)
   })
 
+  it('stops at the edge of a goal region without counting its narrow cells', () => {
+    const bed = { x: 0, y: 0, w: 100, d: 40 }
+    const g = buildClearance(room, { boxes: [bed], segments: [] }, 5)
+    const r = widestPath(g, { x: 50, y: 90 }, { x: 0, y: 40, w: 100, d: 30 })
+    expect(r?.width).toBeGreaterThan(55)
+  })
+
   it('returns null when the goal cannot be reached', () => {
     const g = buildClearance(room, { boxes: [{ x: 0, y: 40, w: 100, d: 20 }], segments: [] }, 5)
     expect(widestPath(g, { x: 50, y: 10 }, { x: 50, y: 90 })).toBeNull()

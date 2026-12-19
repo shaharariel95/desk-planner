@@ -1,3 +1,4 @@
+import type { Box2 } from '../geometry/box'
 import { buildClearance, widestPath } from '../geometry/grid'
 import type { Vec2, Wall } from '../model'
 import type { Scene, SceneBox } from '../scene/types'
@@ -7,11 +8,11 @@ import { doorLabel, round } from './labels'
 import { ACCESS_OFFSET, BLOCKING_HEIGHT, GRID_CELL, WALKWAY_PASS, WALKWAY_WARN } from './thresholds'
 import { statusAtLeast, type CheckResult } from './types'
 
-interface Endpoint {
+interface Endpoint<G extends Vec2 | Box2 = Vec2 | Box2> {
   id: string
   label: string
-  point: Vec2
-  ignoreId: string | null
+  goal: G
+  sourceId: string
 }
 
 const WALLS: Wall[] = ['back', 'right', 'front', 'left']
@@ -48,7 +49,7 @@ function wallSegments(scene: Scene): [Vec2, Vec2][] {
   return segments
 }
 
-function doorEndpoints(scene: Scene): Endpoint[] {
+function doorEndpoints(scene: Scene): Endpoint<Vec2>[] {
   return [...scene.doors, ...scene.passages].map((o) => {
     const isDoor = 'hinge' in o
     const a = isDoor ? o.hinge : o.from
@@ -57,23 +58,25 @@ function doorEndpoints(scene: Scene): Endpoint[] {
     return {
       id: o.id,
       label: isDoor ? doorLabel(o.wall) : `Opening on the ${o.wall} wall`,
-      point: { x: (a.x + b.x) / 2 + inward.x * ACCESS_OFFSET, y: (a.y + b.y) / 2 + inward.y * ACCESS_OFFSET },
-      ignoreId: null,
+      goal: { x: (a.x + b.x) / 2 + inward.x * ACCESS_OFFSET, y: (a.y + b.y) / 2 + inward.y * ACCESS_OFFSET },
+      sourceId: o.id,
     }
   })
 }
 
+/** The strip of floor beside each long side of a bed, where you stand to get in. */
 function bedEndpoints(scene: Scene): Endpoint[] {
-  const inside = (p: Vec2): boolean => p.x > 0 && p.y > 0 && p.x < scene.room.width && p.y < scene.room.depth
+  const inside = (s: Box2): boolean => s.x >= 0 && s.y >= 0 && s.x + s.w <= scene.room.width && s.y + s.d <= scene.room.depth
+  const a = ACCESS_OFFSET
   return scene.boxes
     .filter((b): b is SceneBox => b.kind !== null && b.kind.startsWith('bed-'))
     .flatMap((b) => {
       const { x, y, w, d } = b.box
-      const sides: Vec2[] =
+      const strips: Box2[] =
         w >= d
-          ? [{ x: x + w / 2, y: y - ACCESS_OFFSET }, { x: x + w / 2, y: y + d + ACCESS_OFFSET }]
-          : [{ x: x - ACCESS_OFFSET, y: y + d / 2 }, { x: x + w + ACCESS_OFFSET, y: y + d / 2 }]
-      return sides.filter(inside).map((point, i) => ({ id: `${b.sourceId}#${i}`, label: b.label, point, ignoreId: b.sourceId }))
+          ? [{ x, y: y - a, w, d: a }, { x, y: y + d, w, d: a }]
+          : [{ x: x - a, y, w: a, d }, { x: x + w, y, w: a, d }]
+      return strips.filter(inside).map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: b.label, goal, sourceId: b.sourceId }))
     })
 }
 
@@ -90,17 +93,15 @@ export function walkwayChecks(scene: Scene): CheckResult[] {
   starts.forEach((start, i) => {
     const targets = [...starts.slice(i + 1), ...beds]
     for (const target of targets) {
-      const boxes = scene.boxes
-        .filter((b) => b.role !== 'rug' && b.box.z < BLOCKING_HEIGHT && b.sourceId !== target.ignoreId)
-        .map((b) => b.box)
+      const boxes = scene.boxes.filter((b) => b.role !== 'rug' && b.box.z < BLOCKING_HEIGHT).map((b) => b.box)
       const grid = buildClearance(scene.room, { boxes, segments }, GRID_CELL)
-      const path = widestPath(grid, start.point, target.point)
+      const path = widestPath(grid, start.goal, target.goal)
       const base = {
         id: `walkway:${start.id}:${target.id}`,
         title: `Walkway: ${start.label} to ${target.label}`,
         unit: 'cm' as const,
         threshold: `pass from ${WALKWAY_PASS} cm, warn from ${WALKWAY_WARN} cm (rule of thumb)`,
-        involves: [start.id, target.ignoreId ?? target.id],
+        involves: [start.sourceId, target.sourceId],
       }
       if (!path) {
         results.push({ ...base, status: 'fail', value: 0, message: `No path from the ${start.label.toLowerCase()} to the ${target.label.toLowerCase()}.` })

@@ -27,6 +27,16 @@ describe('walkway', () => {
     expect(r?.message).toContain('No path')
   })
 
+  it('does not route through the bed to reach its far side', () => {
+    const layout = corridorRoom([
+      testItem({ id: 'bed', kind: 'bed-queen', label: 'Queen bed', x: 0, y: 0, w: 160, d: 200, h: 50 }),
+      testItem({ id: 'w', x: 160, y: 150, w: 140, d: 60, h: 200 }),
+    ])
+    const r = walkwayChecks(resolveScene(layout))[0]
+    expect(r?.status).toBe('fail')
+    expect(r?.value).toBe(0)
+  })
+
   it('has no results when there is nothing to walk to', () => {
     expect(walkwayChecks(resolveScene(corridorRoom([])))).toEqual([])
   })
