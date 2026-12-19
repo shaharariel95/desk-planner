@@ -13,6 +13,7 @@ function layout(patch: Partial<Layout> = {}): Layout {
     ],
     wallFeatures: [],
     items: [],
+    workstations: [],
     ...patch,
   }
 }

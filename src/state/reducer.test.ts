@@ -71,6 +71,54 @@ describe('reducer', () => {
     expect(shrunk.layout.openings[0]).toMatchObject({ offset: 0, width: 50 })
   })
 
+  it('adds a workstation, selects it and rotates it about its centre', () => {
+    const s = reducer(initialEditorState(), { type: 'addWorkstation', at: { x: 0, y: 0 } })
+    const ws = s.layout.workstations[0]
+    expect(ws).toBeDefined()
+    expect(s.selectedId).toBe(ws?.id)
+    const id = ws?.id ?? ''
+    const placed = reducer(s, { type: 'moveWorkstation', id, x: 0, y: 0 })
+    const rotated = reducer(placed, { type: 'rotateWorkstation', id }).layout.workstations[0]
+    expect(rotated?.placement).toEqual({ x: 35, y: -35, rotation: 90 })
+  })
+
+  it('clamps desk sizes and orders a sit-stand range', () => {
+    const s = reducer(initialEditorState(), { type: 'addWorkstation', at: { x: 0, y: 0 } })
+    const id = s.layout.workstations[0]?.id ?? ''
+    const desk = s.layout.workstations[0]?.desk
+    if (!desk) {
+      throw new Error('no desk')
+    }
+    const next = reducer(s, {
+      type: 'updateWorkstation',
+      id,
+      patch: { desk: { ...desk, width: 0, depth: -4, thickness: 0, height: { min: 120, max: 65 }, legs: { ...desk.legs, width: 0 } } },
+    }).layout.workstations[0]?.desk
+    expect(next).toMatchObject({ width: 1, depth: 1, thickness: 1, height: { min: 65, max: 120 }, legs: { width: 1 } })
+  })
+
+  it('allows at most four monitors and four computers', () => {
+    let s = reducer(initialEditorState(), { type: 'addWorkstation', at: { x: 0, y: 0 } })
+    const workstationId = s.layout.workstations[0]?.id ?? ''
+    for (let i = 0; i < 5; i++) {
+      s = reducer(s, { type: 'addMonitor', workstationId, monitor: { id: `m${i}`, catalogueId: 'dell-u2724d', mount: 'stand', orientation: 'landscape' } })
+      s = reducer(s, {
+        type: 'addComputer',
+        workstationId,
+        computer: { id: `c${i}`, kind: 'tower', label: 'Tower', w: 22, d: 47, h: 48, place: 'under-right' },
+      })
+    }
+    expect(s.layout.workstations[0]?.monitors).toHaveLength(4)
+    expect(s.layout.workstations[0]?.computers).toHaveLength(4)
+  })
+
+  it('sets the power rating from a preset or a custom value', () => {
+    const us = reducer(initialEditorState(), { type: 'setPower', patch: { preset: '120v-15a' } })
+    expect(us.power).toEqual({ preset: '120v-15a', ratingW: 1800 })
+    const custom = reducer(us, { type: 'setPower', patch: { preset: 'custom', ratingW: 2500 } })
+    expect(custom.power).toEqual({ preset: 'custom', ratingW: 2500 })
+  })
+
   it('switches units and snap settings', () => {
     const s = reducer(reducer(initialEditorState(), { type: 'setUnits', units: 'in' }), { type: 'setSnap', patch: { grid: 1 } })
     expect(s.units).toBe('in')

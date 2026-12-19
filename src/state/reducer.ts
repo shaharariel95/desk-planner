@@ -1,7 +1,9 @@
 import { createItem } from '../data/furniture'
 import { rotatedFootprint } from '../domain/geometry/box'
-import { blankLayout, type FurnitureItem, type Layout, type Opening, type Rotation } from '../domain/model'
+import { POWER_PRESETS, defaultPerson, defaultPower, defaultWorkstation } from '../data/workstation'
+import { blankLayout, type Desk, type FurnitureItem, type Layout, type Opening, type Rotation, type Workstation } from '../domain/model'
 import { wallLength } from '../domain/walls'
+import { workstationSize } from '../domain/workstation'
 import type { Action, EditorState } from './actions'
 
 const MIN_SIZE = 1
@@ -13,8 +15,8 @@ function atLeast(value: number | undefined): number | undefined {
   return Math.max(MIN_SIZE, value)
 }
 
-function clampSizes<T extends Record<string, unknown>>(patch: T, keys: string[]): T {
-  const out: Record<string, unknown> = { ...patch }
+function clampSizes<T extends object>(patch: T, keys: (keyof T & string)[]): T {
+  const out = { ...patch } as Record<string, unknown>
   for (const key of keys) {
     if (typeof out[key] === 'number') {
       out[key] = atLeast(out[key] as number)
@@ -34,7 +36,51 @@ function fitOpenings(layout: Layout): Layout {
 }
 
 export function initialEditorState(): EditorState {
-  return { layout: blankLayout(), selectedId: null, units: 'cm', snap: { grid: 5, edges: true } }
+  return {
+    layout: blankLayout(),
+    selectedId: null,
+    units: 'cm',
+    snap: { grid: 5, edges: true },
+    person: defaultPerson(),
+    power: defaultPower(),
+  }
+}
+
+const MAX_PER_WORKSTATION = 4
+
+function clampDesk(desk: Desk): Desk {
+  const height =
+    typeof desk.height === 'number'
+      ? Math.max(MIN_SIZE, desk.height)
+      : { min: Math.max(MIN_SIZE, Math.min(desk.height.min, desk.height.max)), max: Math.max(MIN_SIZE, desk.height.min, desk.height.max) }
+  return {
+    ...clampSizes(desk, ['width', 'depth', 'thickness']),
+    height,
+    legs: clampSizes(desk.legs, ['width', 'depth']),
+    ...(desk.wing ? { wing: clampSizes(desk.wing, ['length', 'depth']) } : {}),
+  }
+}
+
+function mapWorkstation(layout: Layout, id: string, fn: (ws: Workstation) => Workstation): Layout {
+  return { ...layout, workstations: layout.workstations.map((ws) => (ws.id === id ? fn(ws) : ws)) }
+}
+
+function rotateWorkstation(ws: Workstation): Workstation {
+  const size = workstationSize(ws)
+  const before = rotatedFootprint(size.w, size.d, ws.placement.rotation)
+  const rotation = ((ws.placement.rotation + 90) % 360) as Rotation
+  const after = rotatedFootprint(size.w, size.d, rotation)
+  const cx = ws.placement.x + before.w / 2
+  const cy = ws.placement.y + before.d / 2
+  return { ...ws, placement: { rotation, x: cx - after.w / 2, y: cy - after.d / 2 } }
+}
+
+function withPart<K extends 'monitors' | 'computers' | 'underDesk'>(
+  ws: Workstation,
+  key: K,
+  fn: (parts: Workstation[K]) => Workstation[K],
+): Workstation {
+  return { ...ws, [key]: fn(ws[key]) }
 }
 
 function mapItem(layout: Layout, id: string, fn: (item: FurnitureItem) => FurnitureItem): Layout {
@@ -96,5 +142,109 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return { ...state, units: action.units }
     case 'setSnap':
       return { ...state, snap: { ...state.snap, ...action.patch } }
+    case 'addWorkstation': {
+      const ws = defaultWorkstation(crypto.randomUUID(), action.at)
+      return { ...state, layout: { ...layout, workstations: [...layout.workstations, ws] }, selectedId: ws.id }
+    }
+    case 'moveWorkstation':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.id, (ws) => ({ ...ws, placement: { ...ws.placement, x: action.x, y: action.y } })),
+      }
+    case 'nudgeWorkstation':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.id, (ws) => ({
+          ...ws,
+          placement: { ...ws.placement, x: ws.placement.x + action.dx, y: ws.placement.y + action.dy },
+        })),
+      }
+    case 'rotateWorkstation':
+      return { ...state, layout: mapWorkstation(layout, action.id, rotateWorkstation) }
+    case 'updateWorkstation': {
+      const { desk, chair } = action.patch
+      const patch = {
+        ...action.patch,
+        ...(desk ? { desk: clampDesk(desk) } : {}),
+        ...(chair ? { chair: clampSizes(chair, ['w', 'd', 'seatHeight']) } : {}),
+      }
+      return { ...state, layout: mapWorkstation(layout, action.id, (ws) => ({ ...ws, ...patch })) }
+    }
+    case 'removeWorkstation':
+      return {
+        ...state,
+        layout: { ...layout, workstations: layout.workstations.filter((ws) => ws.id !== action.id) },
+        selectedId: state.selectedId === action.id ? null : state.selectedId,
+      }
+    case 'addMonitor':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) =>
+          withPart(ws, 'monitors', (list) => (list.length >= MAX_PER_WORKSTATION ? list : [...list, action.monitor])),
+        ),
+      }
+    case 'updateMonitor':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) =>
+          withPart(ws, 'monitors', (list) => list.map((m) => (m.id === action.id ? { ...m, ...action.patch } : m))),
+        ),
+      }
+    case 'removeMonitor':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) => withPart(ws, 'monitors', (list) => list.filter((m) => m.id !== action.id))),
+      }
+    case 'addComputer':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) =>
+          withPart(ws, 'computers', (list) =>
+            list.length >= MAX_PER_WORKSTATION ? list : [...list, clampSizes(action.computer, ['w', 'd', 'h'])],
+          ),
+        ),
+      }
+    case 'updateComputer':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) =>
+          withPart(ws, 'computers', (list) =>
+            list.map((c) => (c.id === action.id ? { ...c, ...clampSizes(action.patch, ['w', 'd', 'h']) } : c)),
+          ),
+        ),
+      }
+    case 'removeComputer':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) => withPart(ws, 'computers', (list) => list.filter((c) => c.id !== action.id))),
+      }
+    case 'addUnderDesk':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) =>
+          withPart(ws, 'underDesk', (list) => [...list, clampSizes(action.unit, ['w', 'd', 'h'])]),
+        ),
+      }
+    case 'updateUnderDesk':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) =>
+          withPart(ws, 'underDesk', (list) =>
+            list.map((u) => (u.id === action.id ? { ...u, ...clampSizes(action.patch, ['w', 'd', 'h']) } : u)),
+          ),
+        ),
+      }
+    case 'removeUnderDesk':
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.workstationId, (ws) => withPart(ws, 'underDesk', (list) => list.filter((u) => u.id !== action.id))),
+      }
+    case 'updatePerson':
+      return { ...state, person: { ...state.person, ...clampSizes(action.patch, ['stature', 'seatHeight']) } }
+    case 'setPower': {
+      const preset = action.patch.preset ?? state.power.preset
+      const ratingW = preset === 'custom' ? Math.max(1, action.patch.ratingW ?? state.power.ratingW) : POWER_PRESETS[preset]
+      return { ...state, power: { preset, ratingW } }
+    }
   }
 }

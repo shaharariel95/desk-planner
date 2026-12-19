@@ -1,5 +1,18 @@
 import type { SnapOptions } from '../domain/snap'
-import type { FurnitureItem, FurnitureKind, Layout, Opening, Room, Vec2 } from '../domain/model'
+import type {
+  Computer,
+  FurnitureItem,
+  FurnitureKind,
+  Layout,
+  Monitor,
+  Opening,
+  Person,
+  PowerSettings,
+  Room,
+  UnderDeskUnit,
+  Vec2,
+  Workstation,
+} from '../domain/model'
 import type { Units } from '../domain/units'
 
 export interface EditorState {
@@ -7,7 +20,14 @@ export interface EditorState {
   selectedId: string | null
   units: Units
   snap: { grid: SnapOptions['grid']; edges: boolean }
+  person: Person
+  power: PowerSettings
 }
+
+export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair'>>
+export type MonitorPatch = Partial<Omit<Monitor, 'id'>>
+export type ComputerPatch = Partial<Omit<Computer, 'id'>>
+export type UnderDeskPatch = Partial<Omit<UnderDeskUnit, 'id'>>
 
 export type ItemPatch = Partial<Omit<FurnitureItem, 'id' | 'kind'>>
 
@@ -28,3 +48,20 @@ export type Action =
   | { type: 'select'; id: string | null }
   | { type: 'setUnits'; units: Units }
   | { type: 'setSnap'; patch: Partial<EditorState['snap']> }
+  | { type: 'addWorkstation'; at: Vec2 }
+  | { type: 'moveWorkstation'; id: string; x: number; y: number }
+  | { type: 'nudgeWorkstation'; id: string; dx: number; dy: number }
+  | { type: 'rotateWorkstation'; id: string }
+  | { type: 'updateWorkstation'; id: string; patch: WorkstationPatch }
+  | { type: 'removeWorkstation'; id: string }
+  | { type: 'addMonitor'; workstationId: string; monitor: Monitor }
+  | { type: 'updateMonitor'; workstationId: string; id: string; patch: MonitorPatch }
+  | { type: 'removeMonitor'; workstationId: string; id: string }
+  | { type: 'addComputer'; workstationId: string; computer: Computer }
+  | { type: 'updateComputer'; workstationId: string; id: string; patch: ComputerPatch }
+  | { type: 'removeComputer'; workstationId: string; id: string }
+  | { type: 'addUnderDesk'; workstationId: string; unit: UnderDeskUnit }
+  | { type: 'updateUnderDesk'; workstationId: string; id: string; patch: UnderDeskPatch }
+  | { type: 'removeUnderDesk'; workstationId: string; id: string }
+  | { type: 'updatePerson'; patch: Partial<Person> }
+  | { type: 'setPower'; patch: Partial<PowerSettings> }

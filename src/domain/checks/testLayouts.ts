@@ -13,6 +13,7 @@ export function demoBefore(): Layout {
     room: { width: 274, depth: 300, height: 250 },
     openings: [demoDoor],
     wallFeatures: [],
+    workstations: [],
     items: [
       testItem({ id: 'drawer', label: 'Drawer unit', x: 97, y: 0, w: 40, d: 38, h: 56 }),
       testItem({ id: 'desk', label: 'Desk', x: 137, y: 0, w: 137, d: 60, h: 74 }),
@@ -37,5 +38,6 @@ export function corridorRoom(items: FurnitureItem[]): Layout {
     openings: [{ kind: 'door', id: 'door', wall: 'front', offset: 110, width: 80, height: 200, hinge: 'start', swing: 'out' }],
     wallFeatures: [],
     items,
+    workstations: [],
   }
 }
