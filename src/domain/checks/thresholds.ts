@@ -46,3 +46,20 @@ export const LARGE_SCREEN_IN = 32
 
 /** The top of the screen should sit at eye height or up to this far (cm) below it. Rule of thumb. */
 export const SCREEN_TOP_BELOW_EYE_MAX = 10
+
+/** Desk top sag. Rule of thumb, not engineering: past this span between supports, more than this load may bow the top over time. */
+export const SAG_LIMITS = {
+  chipboard: { span: 120, kg: 10 },
+  plywood: { span: 150, kg: 20 },
+  'steel-frame': { span: Infinity, kg: 50 },
+} as const
+
+/** Weight (kg) a monitor arm adds per monitor it holds, clamp included. Rule of thumb. */
+export const ARM_KG = 4
+
+/** Share of the circuit rating: from this the circuit is busy (warn), at or past the second it is over (fail). */
+export const POWER_WARN = 0.8
+export const POWER_FAIL = 1.0
+
+/** Watts assumed for a computer when none is entered. Rule of thumb for a typical load, not the PSU rating. */
+export const DEFAULT_WATTS = { tower: 350, mini: 65, laptop: 90 } as const
