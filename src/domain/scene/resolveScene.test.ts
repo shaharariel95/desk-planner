@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import type { FurnitureItem, Layout } from '../model'
+import { resolveScene } from './resolveScene'
+import type { Scene } from './types'
+
+function layout(patch: Partial<Layout> = {}): Layout {
+  return {
+    id: 't',
+    name: 'Test',
+    room: { width: 274, depth: 300, height: 250 },
+    openings: [
+      { kind: 'door', id: 'door', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'end', swing: 'in' },
+    ],
+    wallFeatures: [],
+    items: [],
+    ...patch,
+  }
+}
+
+function item(patch: Partial<FurnitureItem> & { id: string }): FurnitureItem {
+  return { kind: 'bed-double', label: 'Item', layer: 'floor', x: 0, y: 0, rotation: 0, w: 10, d: 10, h: 10, ...patch }
+}
+
+function boxOf(scene: Scene, id: string) {
+  const found = scene.boxes.find((b) => b.sourceId === id)
+  if (!found) {
+    throw new Error(`no box for ${id}`)
+  }
+  return found
+}
+
+describe('resolveScene', () => {
+  it('places the demo door hinged at the back-left corner, opening toward the back wall', () => {
+    expect(resolveScene(layout()).doors[0]).toMatchObject({
+      hinge: { x: 0, y: 0 },
+      closedDir: { x: 0, y: 1 },
+      openDir: { x: 1, y: 0 },
+      width: 98,
+      height: 200,
+      swing: 'in',
+    })
+  })
+
+  it('puts the hinge at the offset end for hinge "start"', () => {
+    const l = layout({ openings: [{ kind: 'door', id: 'd', wall: 'front', offset: 20, width: 80, height: 200, hinge: 'start', swing: 'in' }] })
+    expect(resolveScene(l).doors[0]).toMatchObject({ hinge: { x: 254, y: 300 }, closedDir: { x: -1, y: 0 }, openDir: { x: 0, y: -1 } })
+  })
+
+  it('flips the open direction for out-swing doors', () => {
+    const l = layout({ openings: [{ kind: 'door', id: 'd', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'end', swing: 'out' }] })
+    expect(resolveScene(l).doors[0]?.openDir).toEqual({ x: -1, y: 0 })
+  })
+
+  it('rotates floor footprints', () => {
+    const scene = resolveScene(layout({ items: [item({ id: 'bed', x: 10, y: 20, w: 140, d: 200, h: 50, rotation: 90 })] }))
+    expect(boxOf(scene, 'bed').box).toMatchObject({ x: 10, y: 20, w: 200, d: 140, z: 0, h: 50 })
+    expect(boxOf(scene, 'bed').role).toBe('furniture')
+  })
+
+  it('places wall items flush against their wall', () => {
+    const scene = resolveScene(
+      layout({
+        items: [
+          item({ id: 'pic', layer: 'wall', w: 60, d: 3, h: 40, wall: { wall: 'back', offset: 50, z: 150 } }),
+          item({ id: 'pic2', layer: 'wall', w: 60, d: 3, h: 40, wall: { wall: 'right', offset: 50, z: 150 } }),
+        ],
+      }),
+    )
+    expect(boxOf(scene, 'pic').box).toMatchObject({ x: 50, y: 0, w: 60, d: 3, z: 150, h: 40 })
+    expect(boxOf(scene, 'pic').role).toBe('wall-item')
+    expect(boxOf(scene, 'pic2').box).toMatchObject({ x: 271, y: 50, w: 3, d: 60 })
+  })
+
+  it('gives rugs the rug role', () => {
+    const scene = resolveScene(layout({ items: [item({ id: 'rug', layer: 'rug', w: 160, d: 230, h: 1 })] }))
+    expect(boxOf(scene, 'rug').role).toBe('rug')
+  })
+
+  it('resolves wall features and windows', () => {
+    const scene = resolveScene(
+      layout({
+        openings: [{ kind: 'window', id: 'win', wall: 'back', offset: 100, width: 120, sill: 90, height: 120 }],
+        wallFeatures: [{ id: 'rad', kind: 'radiator', wall: 'back', offset: 100, width: 100, z: 15, height: 60, protrusion: 10 }],
+      }),
+    )
+    expect(scene.windows[0]).toMatchObject({ from: { x: 100, y: 0 }, to: { x: 220, y: 0 }, sill: 90, height: 120 })
+    expect(boxOf(scene, 'rad').box).toMatchObject({ x: 100, y: 0, w: 100, d: 10, z: 15, h: 60 })
+    expect(boxOf(scene, 'rad').role).toBe('wall-feature')
+  })
+})
