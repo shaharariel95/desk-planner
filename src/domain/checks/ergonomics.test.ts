@@ -51,6 +51,13 @@ describe('screen height', () => {
     expect(r?.message).toBe('Top of the screen is 4 cm above eye height at its lowest setting.')
   })
 
+  it('uses the panel’s real height, so a portrait screen on a stand sits higher', () => {
+    const portrait = { monitors: [{ id: 'm', custom: customMonitor('Portrait', 27, 61), mount: 'stand' as const, orientation: 'portrait' as const }] }
+    const r = check(withWs(demoAfterWs(), () => portrait), 'screen-height:ws:m')
+    expect(r?.status).toBe('warn')
+    expect(r?.message).toBe('Top of the screen is 9.7 cm above eye height at its lowest setting.')
+  })
+
   it('warns and names the stand range when it cannot rise far enough', () => {
     const low = { ...customMonitor('Low stand', 24, 54), stand: { baseD: 20, minTop: 33, maxTop: 36, weight: 2 } }
     const r = check(withWs(demoAfterWs(), () => onStand(low)), 'screen-height:ws:m')

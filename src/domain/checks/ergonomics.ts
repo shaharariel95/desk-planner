@@ -51,8 +51,9 @@ function screenHeightCheck(ws: SceneWorkstation, m: SceneMonitor, name: string, 
       message: `On an arm: set the top of the screen between ${band} from the floor.`,
     }
   }
-  const lowest = ws.desk.minTopZ + m.stand.minTop
-  const highest = ws.desk.maxTopZ + m.stand.maxTop
+  const panelAboveStand = Math.max(0, m.panel.h - m.stand.minTop)
+  const lowest = ws.desk.minTopZ + m.stand.minTop + panelAboveStand
+  const highest = ws.desk.maxTopZ + m.stand.maxTop + panelAboveStand
   const assumed = m.standAssumed ? ' The stand range is assumed: no stand figures were entered.' : ''
   if (lowest > eye) {
     return {
