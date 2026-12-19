@@ -12,9 +12,13 @@ export interface DragPreview {
 interface DragStart {
   id: string
   pointer: Vec2
+  client: Vec2
+  dragging: boolean
   origin: Box2
   others: Box2[]
 }
+
+const DRAG_THRESHOLD_PX = 3
 
 function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Vec2 {
   const matrix = svg.getScreenCTM()
@@ -40,6 +44,12 @@ export function useDrag(
     if (!s || !svg) {
       return null
     }
+    if (Math.hypot(e.clientX - s.client.x, e.clientY - s.client.y) >= DRAG_THRESHOLD_PX) {
+      s.dragging = true
+    }
+    if (!s.dragging) {
+      return null
+    }
     const p = toSvgPoint(svg, e.clientX, e.clientY)
     const moved = { ...s.origin, x: s.origin.x + p.x - s.pointer.x, y: s.origin.y + p.y - s.pointer.y }
     const snapped = snapPosition(moved, s.others, room, snap)
@@ -52,7 +62,14 @@ export function useDrag(
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    start.current = { id, pointer: toSvgPoint(svg, e.clientX, e.clientY), origin, others }
+    start.current = {
+      id,
+      pointer: toSvgPoint(svg, e.clientX, e.clientY),
+      client: { x: e.clientX, y: e.clientY },
+      dragging: false,
+      origin,
+      others,
+    }
   }
 
   const move = (e: ReactPointerEvent): void => {
