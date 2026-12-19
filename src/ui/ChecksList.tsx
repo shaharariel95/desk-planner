@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CheckResult, CheckStatus } from '../domain/checks/types'
 import { formatLength, localizeLengths, type Units } from '../domain/units'
+import { STATUS_WORD, announceChanges } from './announceChanges'
 
-const STATUS_WORD: Record<CheckStatus, string> = { pass: 'Pass', warn: 'Warning', fail: 'Fail' }
 const STATUS_ICON: Record<CheckStatus, string> = { pass: '✓', warn: '!', fail: '✕' }
 const ORDER: Record<CheckStatus, number> = { fail: 0, warn: 1, pass: 2 }
 
@@ -20,17 +20,14 @@ function formatValue(c: CheckResult, units: Units): string | null {
 }
 
 export function ChecksList({ checks, units }: { checks: CheckResult[]; units: Units }) {
-  const previous = useRef<Map<string, CheckStatus>>(new Map())
+  const previous = useRef<CheckResult[] | null>(null)
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
-    const changed = checks.filter((c) => {
-      const before = previous.current.get(c.id)
-      return before !== undefined && before !== c.status
-    })
-    previous.current = new Map(checks.map((c) => [c.id, c.status]))
-    if (changed.length > 0) {
-      setAnnouncement(changed.map((c) => `${STATUS_WORD[c.status]}: ${c.title}.`).join(' '))
+    const text = previous.current === null ? '' : announceChanges(previous.current, checks)
+    previous.current = checks
+    if (text !== '') {
+      setAnnouncement(text)
     }
   }, [checks])
 
