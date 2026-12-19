@@ -1,5 +1,5 @@
 import type { Box2, Box3 } from '../geometry/box'
-import type { Desk, FurnitureKind, Monitor, Person, Room, Rotation, Vec2, Wall } from '../model'
+import type { Desk, FurnitureKind, Monitor, Person, Room, Rotation, Vec2, Wall, WallFeature } from '../model'
 
 export type WorkstationRole =
   | 'desk-top'
@@ -22,6 +22,9 @@ export interface SceneBox {
   kind: FurnitureKind | null
   box: Box3
   workstationId?: string
+  /** Floor furniture: which way its front faces. */
+  rotation?: Rotation
+  feature?: { kind: WallFeature['kind']; wall: Wall }
 }
 
 export interface LocalPart {

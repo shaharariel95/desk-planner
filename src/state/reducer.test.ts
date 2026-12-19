@@ -125,3 +125,23 @@ describe('reducer', () => {
     expect(s.snap).toEqual({ grid: 1, edges: true })
   })
 })
+
+describe('wall features', () => {
+  const radiator = { id: 'rad', kind: 'radiator' as const, wall: 'back' as const, offset: 280, width: 100, z: 10, height: 60, protrusion: 10 }
+
+  it('adds a radiator, keeping it on its wall', () => {
+    const s = reducer(initialEditorState(), { type: 'addWallFeature', feature: radiator })
+    expect(s.layout.wallFeatures[0]).toMatchObject({ offset: 200, width: 100 })
+  })
+
+  it('clamps sizes to at least 1 cm and height above the floor to at least 0', () => {
+    const s = reducer(initialEditorState(), { type: 'addWallFeature', feature: radiator })
+    const u = reducer(s, { type: 'updateWallFeature', id: 'rad', patch: { protrusion: 0, width: -5, z: -3 } })
+    expect(u.layout.wallFeatures[0]).toMatchObject({ protrusion: 1, width: 1, z: 0 })
+  })
+
+  it('removes a radiator', () => {
+    const s = reducer(initialEditorState(), { type: 'addWallFeature', feature: radiator })
+    expect(reducer(s, { type: 'removeWallFeature', id: 'rad' }).layout.wallFeatures).toEqual([])
+  })
+})

@@ -11,6 +11,7 @@ import type {
   Room,
   UnderDeskUnit,
   Vec2,
+  WallFeature,
   Workstation,
 } from '../domain/model'
 import type { Units } from '../domain/units'
@@ -33,6 +34,7 @@ export type ItemPatch = Partial<Omit<FurnitureItem, 'id' | 'kind'>>
 
 type PatchOf<T> = T extends unknown ? Partial<Omit<T, 'id' | 'kind'>> : never
 export type OpeningPatch = PatchOf<Opening>
+export type WallFeaturePatch = Partial<Omit<WallFeature, 'id'>>
 
 export type Action =
   | { type: 'addItem'; kind: FurnitureKind; at: Vec2 }
@@ -45,6 +47,9 @@ export type Action =
   | { type: 'addOpening'; opening: Opening }
   | { type: 'updateOpening'; id: string; patch: OpeningPatch }
   | { type: 'removeOpening'; id: string }
+  | { type: 'addWallFeature'; feature: WallFeature }
+  | { type: 'updateWallFeature'; id: string; patch: WallFeaturePatch }
+  | { type: 'removeWallFeature'; id: string }
   | { type: 'select'; id: string | null }
   | { type: 'setUnits'; units: Units }
   | { type: 'setSnap'; patch: Partial<EditorState['snap']> }

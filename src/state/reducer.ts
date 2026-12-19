@@ -1,7 +1,17 @@
 import { createItem } from '../data/furniture'
 import { rotatedFootprint } from '../domain/geometry/box'
 import { POWER_PRESETS, defaultPerson, defaultPower, defaultWorkstation } from '../data/workstation'
-import { blankLayout, type Desk, type FurnitureItem, type Layout, type Opening, type Rotation, type Workstation } from '../domain/model'
+import {
+  blankLayout,
+  type Desk,
+  type FurnitureItem,
+  type Layout,
+  type Opening,
+  type Rotation,
+  type Wall,
+  type WallFeature,
+  type Workstation,
+} from '../domain/model'
 import { wallLength } from '../domain/walls'
 import { workstationSize } from '../domain/workstation'
 import type { Action, EditorState } from './actions'
@@ -25,14 +35,23 @@ function clampSizes<T extends object>(patch: T, keys: (keyof T & string)[]): T {
   return out as T
 }
 
+function fitToWall<T extends { wall: Wall; offset: number; width: number }>(room: Layout['room'], o: T): T {
+  const length = wallLength(room, o.wall)
+  const width = Math.min(o.width, length)
+  const offset = Math.min(Math.max(0, o.offset), length - width)
+  return width === o.width && offset === o.offset ? o : { ...o, width, offset }
+}
+
 function fitOpenings(layout: Layout): Layout {
-  const openings = layout.openings.map((o) => {
-    const length = wallLength(layout.room, o.wall)
-    const width = Math.min(o.width, length)
-    const offset = Math.min(Math.max(0, o.offset), length - width)
-    return width === o.width && offset === o.offset ? o : { ...o, width, offset }
-  })
-  return { ...layout, openings }
+  return {
+    ...layout,
+    openings: layout.openings.map((o) => fitToWall(layout.room, o)),
+    wallFeatures: layout.wallFeatures.map((f) => fitToWall(layout.room, f)),
+  }
+}
+
+function clampFeature(f: WallFeature): WallFeature {
+  return { ...clampSizes(f, ['width', 'height', 'protrusion']), z: Math.max(0, f.z) }
 }
 
 export function initialEditorState(): EditorState {
@@ -134,6 +153,18 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return {
         ...state,
         layout: { ...layout, openings: layout.openings.filter((o) => o.id !== action.id) },
+        selectedId: state.selectedId === action.id ? null : state.selectedId,
+      }
+    case 'addWallFeature':
+      return { ...state, layout: fitOpenings({ ...layout, wallFeatures: [...layout.wallFeatures, clampFeature(action.feature)] }) }
+    case 'updateWallFeature': {
+      const wallFeatures = layout.wallFeatures.map((f) => (f.id === action.id ? clampFeature({ ...f, ...action.patch }) : f))
+      return { ...state, layout: fitOpenings({ ...layout, wallFeatures }) }
+    }
+    case 'removeWallFeature':
+      return {
+        ...state,
+        layout: { ...layout, wallFeatures: layout.wallFeatures.filter((f) => f.id !== action.id) },
         selectedId: state.selectedId === action.id ? null : state.selectedId,
       }
     case 'select':

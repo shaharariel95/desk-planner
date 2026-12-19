@@ -63,3 +63,12 @@ export const POWER_FAIL = 1.0
 
 /** Watts assumed for a computer when none is entered. Rule of thumb for a typical load, not the PSU rating. */
 export const DEFAULT_WATTS = { tower: 350, mini: 65, laptop: 90 } as const
+
+/** Free depth (cm) in front of storage to open it and stand at it. Rule of thumb. */
+export const FRONT_CLEARANCE = { wardrobe: 60, 'drawer-unit': 45 } as const
+
+/** Keep furniture at least this far (cm) from a radiator, for air flow. Rule of thumb. */
+export const RADIATOR_CLEARANCE = 10
+
+/** Furniture taller than the sill within this distance (cm) of a window blocks reaching it. Rule of thumb. */
+export const WINDOW_ZONE = 10

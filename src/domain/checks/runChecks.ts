@@ -1,6 +1,7 @@
 import { defaultPower } from '../../data/workstation'
 import type { PowerSettings } from '../model'
 import type { Scene } from '../scene/types'
+import { clearanceChecks } from './clearance'
 import { collisionChecks } from './collisions'
 import { doorChecks } from './doorSwing'
 import { ergonomicsChecks } from './ergonomics'
@@ -15,5 +16,5 @@ export function runChecks(scene: Scene, power: PowerSettings = defaultPower()): 
     scene.workstations.length > 0
       ? [...workstationChecks(scene), ...ergonomicsChecks(scene), ...loadChecks(scene), ...powerChecks(scene, power)]
       : []
-  return [...doorChecks(scene), ...collisionChecks(scene), ...walkwayChecks(scene), ...desk]
+  return [...doorChecks(scene), ...collisionChecks(scene), ...walkwayChecks(scene), ...clearanceChecks(scene), ...desk]
 }

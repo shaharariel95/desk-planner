@@ -43,6 +43,7 @@ function resolveItem(room: Room, item: FurnitureItem): SceneBox {
     label: item.label,
     kind: item.kind,
     box: { x: item.x, y: item.y, w, d, z: 0, h: item.h },
+    rotation: item.rotation,
   }
 }
 
@@ -89,6 +90,7 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
       label: feature.label ?? feature.kind,
       kind: null,
       box: { ...footprint, z: feature.z, h: feature.height },
+      feature: { kind: feature.kind, wall: feature.wall },
     })
   }
 

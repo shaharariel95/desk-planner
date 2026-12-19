@@ -24,6 +24,17 @@ describe('accessibility', () => {
     expect(await violations(container)).toEqual([])
   })
 
+  it('adds, edits and removes a wall feature with no axe violations', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add wall feature' }))
+    const group = screen.getByRole('group', { name: 'Socket 1' })
+    fireEvent.change(within(group).getByLabelText('Kind'), { target: { value: 'radiator' } })
+    expect(screen.getByRole('group', { name: 'Radiator 1' })).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove radiator 1' }))
+    expect(screen.queryByRole('group', { name: 'Radiator 1' })).toBeNull()
+  })
+
   it('gives every form control an accessible name', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Wardrobe' }))
