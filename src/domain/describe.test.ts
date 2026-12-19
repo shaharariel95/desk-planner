@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { runChecks } from './checks/runChecks'
+import { demoBefore, testItem } from './checks/testLayouts'
+import { describeLayout } from './describe'
+import { resolveScene } from './scene/resolveScene'
+
+function lines(layout = demoBefore(), units: 'cm' | 'in' = 'cm') {
+  const scene = resolveScene(layout)
+  return describeLayout(scene, runChecks(scene), units)
+}
+
+describe('describeLayout', () => {
+  it('describes the room, doors and items in plain sentences', () => {
+    const text = lines()
+    expect(text).toContain('Room: 274 by 300 cm, ceiling 250 cm.')
+    expect(text).toContain('Door on the left wall, 98 cm wide, opening into the room.')
+    expect(text).toContain('Drawer unit, 40 by 38 cm, against the back wall, 97 cm from the left wall.')
+  })
+
+  it('states check results as words, not colours', () => {
+    expect(lines().some((l) => l.startsWith('Warning: Door on the left wall: opening angle.'))).toBe(true)
+  })
+
+  it('describes wall items by wall and height', () => {
+    const layout = { ...demoBefore(), items: [testItem({ id: 'pic', label: 'Picture', layer: 'wall', w: 60, d: 3, h: 40, wall: { wall: 'back', offset: 50, z: 150 } })] }
+    expect(lines(layout)).toContain('Picture on the back wall, 60 cm wide, bottom edge at 150 cm.')
+  })
+
+  it('uses the chosen units', () => {
+    expect(lines(demoBefore(), 'in')[0]).toBe('Room: 108″ by 118″, ceiling 98″.')
+  })
+})

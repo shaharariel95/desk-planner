@@ -1,0 +1,376 @@
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1.5px solid var(--graphite);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: var(--step-2);
+  letter-spacing: -0.01em;
+}
+
+.app-header p {
+  margin: 0;
+  color: var(--graphite-soft);
+  font-size: var(--step--1);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  min-height: 0;
+}
+
+.sheet {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  padding: 1rem;
+  border-right: 1.5px solid var(--graphite);
+}
+
+.sheet-drawing {
+  min-height: 0;
+  height: calc(100dvh - 11.5rem);
+}
+
+.sheet-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.title-block {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  margin: 0;
+  border: 1.5px solid var(--graphite);
+  background: var(--vellum-raised);
+  font-size: var(--step--1);
+}
+
+.title-block div {
+  padding: 0.25rem 0.6rem;
+  border-top: 1px solid var(--graphite-soft);
+  border-left: 1px solid var(--graphite-soft);
+}
+
+.title-block .tb-name {
+  grid-column: 1 / -1;
+  border-top: 0;
+}
+
+.title-block dt {
+  color: var(--graphite-soft);
+  font-size: 0.75rem;
+}
+
+.title-block dd {
+  margin: 0;
+  font-family: var(--font-figures);
+  font-weight: 700;
+}
+
+.title-block .tb-name dd {
+  font-family: var(--font-ui);
+  font-size: var(--step-0);
+}
+
+.as-text {
+  margin-top: 0.5rem;
+  font-size: var(--step--1);
+}
+
+.as-text summary {
+  cursor: pointer;
+  width: max-content;
+}
+
+.as-text ul {
+  max-width: 72ch;
+  padding-left: 1.25rem;
+}
+
+.panel {
+  overflow-y: auto;
+  max-height: calc(100dvh - 3.5rem);
+  background: var(--vellum-raised);
+}
+
+.panel-section {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--graphite-soft);
+}
+
+.panel-section h2 {
+  margin: 0 0 0.6rem;
+  font-size: var(--step-1);
+}
+
+.hint {
+  margin: 0 0 0.6rem;
+  color: var(--graphite-soft);
+  font-size: var(--step--1);
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1 1 6.5rem;
+  min-width: 0;
+}
+
+.field label {
+  font-size: var(--step--1);
+  color: var(--graphite-soft);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--graphite-soft);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--graphite);
+  font: inherit;
+}
+
+.field-input {
+  position: relative;
+  display: block;
+}
+
+.field-input input {
+  padding-right: 2.2rem;
+  font-family: var(--font-figures);
+}
+
+.field-input .unit {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--graphite-soft);
+  font-size: var(--step--1);
+  pointer-events: none;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  font-size: var(--step--1);
+}
+
+.check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--graphite);
+}
+
+button {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 1.5px solid var(--graphite);
+  border-radius: 3px;
+  background: var(--graphite);
+  color: var(--vellum-raised);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1d2125;
+}
+
+button.quiet,
+button.chip {
+  background: transparent;
+  color: var(--graphite);
+  font-weight: 400;
+}
+
+button.quiet:hover,
+button.chip:hover {
+  background: var(--vellum);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  border-width: 1px;
+  border-radius: 999px;
+  font-size: var(--step--1);
+}
+
+fieldset.opening {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--graphite-soft);
+  border-radius: 3px;
+}
+
+fieldset.opening legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+
+.item-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-list button {
+  background: transparent;
+  color: var(--graphite);
+  font-weight: 400;
+  border-width: 1px;
+}
+
+.item-list button.selected {
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.check-summary {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-figures);
+  font-size: var(--step--1);
+}
+
+.checks {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-item {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border-left: 3px solid var(--graphite-soft);
+  background: #fff;
+}
+
+.check-item p {
+  margin: 0;
+}
+
+.check-icon {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.check-fail {
+  border-left-color: var(--redline);
+}
+
+.check-fail .check-icon,
+.check-fail .check-status {
+  color: var(--redline);
+}
+
+.check-warn {
+  border-left-color: var(--ochre);
+}
+
+.check-warn .check-icon,
+.check-warn .check-status {
+  color: var(--ochre);
+}
+
+.check-pass .check-icon {
+  color: var(--graphite-soft);
+}
+
+.check-title {
+  font-weight: 700;
+}
+
+.check-value {
+  font-family: var(--font-figures);
+}
+
+.check-message {
+  font-size: var(--step--1);
+}
+
+.check-threshold {
+  color: var(--graphite-soft);
+  font-size: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet {
+    border-right: 0;
+    border-bottom: 1.5px solid var(--graphite);
+    padding: 0.5rem;
+  }
+
+  .sheet-drawing {
+    height: 62vh;
+  }
+
+  .panel {
+    max-height: none;
+  }
+}

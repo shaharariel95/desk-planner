@@ -1,0 +1,48 @@
+import type { Action, EditorState } from '../state/actions'
+import { LengthInput } from './LengthInput'
+import { SelectField } from './SelectField'
+
+interface RoomFormProps {
+  state: EditorState
+  dispatch: (action: Action) => void
+}
+
+export function RoomForm({ state, dispatch }: RoomFormProps) {
+  const { room } = state.layout
+  const { units } = state
+  return (
+    <section className="panel-section" aria-labelledby="room-heading">
+      <h2 id="room-heading">Room</h2>
+      <div className="field-row">
+        <LengthInput label="Width" valueCm={room.width} units={units} min={1} onChange={(width) => dispatch({ type: 'updateRoom', patch: { width } })} />
+        <LengthInput label="Depth" valueCm={room.depth} units={units} min={1} onChange={(depth) => dispatch({ type: 'updateRoom', patch: { depth } })} />
+        <LengthInput label="Ceiling" valueCm={room.height} units={units} min={1} onChange={(height) => dispatch({ type: 'updateRoom', patch: { height } })} />
+      </div>
+      <div className="field-row">
+        <SelectField
+          label="Units"
+          value={units}
+          options={[
+            { value: 'cm', label: 'Centimetres' },
+            { value: 'in', label: 'Inches' },
+          ]}
+          onChange={(u) => dispatch({ type: 'setUnits', units: u })}
+        />
+        <SelectField
+          label="Snap to grid"
+          value={String(state.snap.grid) as '0' | '1' | '5'}
+          options={[
+            { value: '0', label: 'Off' },
+            { value: '1', label: '1 cm' },
+            { value: '5', label: '5 cm' },
+          ]}
+          onChange={(g) => dispatch({ type: 'setSnap', patch: { grid: Number(g) as 0 | 1 | 5 } })}
+        />
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={state.snap.edges} onChange={(e) => dispatch({ type: 'setSnap', patch: { edges: e.currentTarget.checked } })} />
+        Snap to walls and other items
+      </label>
+    </section>
+  )
+}

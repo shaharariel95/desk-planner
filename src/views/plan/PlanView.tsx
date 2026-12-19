@@ -146,8 +146,9 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
       ref={svgRef}
       className="plan"
       viewBox={`${-MARGIN} ${-MARGIN} ${room.width + MARGIN * 2} ${room.depth + MARGIN * 2}`}
-      role="img"
-      aria-labelledby="plan-title plan-desc"
+      role="group"
+      aria-labelledby="plan-title"
+      aria-describedby="plan-desc"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) {
           dispatch({ type: 'select', id: null })

@@ -114,7 +114,7 @@ export function collisionChecks(scene: Scene): CheckResult[] {
       id: 'collisions',
       title: 'Overlaps',
       status: 'pass',
-      value: 0,
+      value: null,
       unit: 'cm',
       threshold: 'no overlap',
       message: 'Nothing overlaps, and everything is inside the room.',

@@ -1,0 +1,22 @@
+# Desk Planner
+
+> A free, to-scale planner for a room and a multi-computer desk setup. Everything is measured in centimetres, and the app checks door swings, walkways and overlaps with real numbers.
+
+The whole app runs in the browser. There is no account and no server-side data.
+
+## What it does
+
+- Draws the room to scale in a top-down plan view, with walls, doors, windows and furniture.
+- Checks how far each door can open and what stops it, how wide the doorway is when it's open, whether anything overlaps or sits outside the room, and how wide the narrowest walking route is.
+- Gives every check a status (pass, warning or fail), the measured value and the limit it was judged against.
+- The page includes a "Layout as text" section that lists the same information as the drawing, in plain sentences.
+
+## Using it
+
+- Set the room size and add doors and windows in the side panel.
+- Add furniture from the library, then drag it on the plan or select it and move it with the arrow keys. Shift moves 10 cm at a time and R rotates.
+
+## Links
+
+- [Desk Planner](https://desk.shaharariel.dev/): the app
+- [Source code](https://github.com/shaharariel95/desk-planner): the repository
