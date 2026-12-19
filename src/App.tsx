@@ -10,7 +10,7 @@ import './ui/app.css'
 
 function App() {
   const [state, dispatch] = useReducer(reducer, undefined, initialEditorState)
-  const scene = useMemo(() => resolveScene(state.layout), [state.layout])
+  const scene = useMemo(() => resolveScene(state.layout, state.person), [state.layout, state.person])
   const checks = useMemo(() => runChecks(scene), [scene])
   const description = useMemo(() => describeLayout(scene, checks, state.units), [scene, checks, state.units])
 

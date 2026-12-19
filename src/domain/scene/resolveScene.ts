@@ -1,5 +1,6 @@
 import { rotatedFootprint, type Box2 } from '../geometry/box'
-import type { Door, FurnitureItem, Layout, Room, Vec2, Wall } from '../model'
+import { defaultPerson } from '../../data/workstation'
+import type { Door, FurnitureItem, Layout, Person, Room, Vec2, Wall } from '../model'
 import { pointOnWall, wallFrame } from '../walls'
 import { workstationSize } from '../workstation'
 import { localToRoom } from './frame'
@@ -63,9 +64,9 @@ function resolveDoor(room: Room, door: Door): SceneDoor {
   }
 }
 
-export function resolveScene(layout: Layout): Scene {
+export function resolveScene(layout: Layout, person: Person = defaultPerson()): Scene {
   const { room } = layout
-  const scene: Scene = { room, boxes: [], doors: [], windows: [], passages: [], workstations: [] }
+  const scene: Scene = { room, boxes: [], doors: [], windows: [], passages: [], workstations: [], person }
 
   for (const opening of layout.openings) {
     const from = pointOnWall(room, opening.wall, opening.offset)

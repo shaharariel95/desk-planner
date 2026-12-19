@@ -1,5 +1,5 @@
 import type { Box2, Box3 } from '../geometry/box'
-import type { Desk, FurnitureKind, Monitor, Room, Rotation, Vec2, Wall } from '../model'
+import type { Desk, FurnitureKind, Monitor, Person, Room, Rotation, Vec2, Wall } from '../model'
 
 export type WorkstationRole =
   | 'desk-top'
@@ -103,4 +103,5 @@ export interface Scene {
   windows: SceneWindow[]
   passages: ScenePassage[]
   workstations: SceneWorkstation[]
+  person: Person
 }

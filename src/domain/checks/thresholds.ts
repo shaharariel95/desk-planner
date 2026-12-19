@@ -35,3 +35,14 @@ export const OVERHANG_WARN = 10
 /** Free depth (cm) in front of the desk to pull the chair out and stand up. Rule of thumb: 90 is comfortable, under 75 is tight. */
 export const CHAIR_PULLOUT_PASS = 90
 export const CHAIR_PULLOUT_WARN = 75
+
+/** Eye-to-screen distance (cm). Rule of thumb: about arm's length, 50–80; 32-inch and larger screens sit further back, 60–100. */
+export const VIEWING_MIN = 50
+export const VIEWING_MAX = 80
+export const VIEWING_MIN_LARGE = 60
+export const VIEWING_MAX_LARGE = 100
+/** Screens of this diagonal (inches) and up use the large viewing range. */
+export const LARGE_SCREEN_IN = 32
+
+/** The top of the screen should sit at eye height or up to this far (cm) below it. Rule of thumb. */
+export const SCREEN_TOP_BELOW_EYE_MAX = 10
