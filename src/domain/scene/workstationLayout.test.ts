@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { customMonitor, demoAfterWs, demoBeforeWs, testWorkstation } from '../checks/testLayouts'
+import type { Rotation, Workstation } from '../model'
+import { resolveScene } from './resolveScene'
+import { DEFAULT_STAND, layoutWorkstation } from './workstationLayout'
+
+function only(ws: Workstation[] | undefined): Workstation {
+  const first = ws?.[0]
+  if (!first) {
+    throw new Error('no workstation')
+  }
+  return first
+}
+
+function part(ws: ReturnType<typeof layoutWorkstation>, id: string) {
+  const p = ws.parts.find((x) => x.id === id)
+  if (!p) {
+    throw new Error(`no part ${id}`)
+  }
+  return p
+}
+
+describe('layoutWorkstation', () => {
+  it('puts legs at the ends and packs towers from the right leg inward', () => {
+    const ws = layoutWorkstation(only(demoAfterWs().workstations))
+    expect(ws.supports).toEqual([13, 142])
+    expect(part(ws, 't1').box).toMatchObject({ x: 115, y: 10, z: 0, w: 22 })
+    expect(part(ws, 't2').box).toMatchObject({ x: 91, y: 10, z: 0, w: 22 })
+  })
+
+  it('centres the monitor group on the desk centre plus its offset', () => {
+    const ws = layoutWorkstation(only(demoBeforeWs().workstations))
+    const left = ws.monitors[0]?.panel
+    const right = ws.monitors[1]?.panel
+    expect(left?.x).toBeCloseTo(-9)
+    expect((right?.x ?? 0) + (right?.w ?? 0)).toBeCloseTo(107)
+  })
+
+  it('puts the screen plane at the stand base depth, or at the arm setback', () => {
+    const before = layoutWorkstation(only(demoBeforeWs().workstations))
+    expect((before.monitors[0]?.panel.y ?? 0) + (before.monitors[0]?.panel.d ?? 0)).toBeCloseTo(20)
+    const after = layoutWorkstation(only(demoAfterWs().workstations))
+    expect((after.monitors[0]?.panel.y ?? 0) + (after.monitors[0]?.panel.d ?? 0)).toBeCloseTo(15)
+  })
+
+  it('falls back to a stated default stand for a custom monitor without stand figures', () => {
+    const custom = { ...customMonitor('Mine', 24, 54), stand: undefined }
+    const ws = layoutWorkstation(testWorkstation({ monitors: [{ id: 'm', custom, mount: 'stand', orientation: 'landscape' }] }))
+    expect(ws.monitors[0]?.standAssumed).toBe(true)
+    expect(ws.monitors[0]?.stand).toEqual({ minTop: DEFAULT_STAND.minTop, maxTop: DEFAULT_STAND.maxTop })
+    expect(Number.isNaN(ws.monitors[0]?.panel.z)).toBe(false)
+  })
+
+  it('keeps under-desk parts inside the desk even when they do not fit', () => {
+    const computers = [1, 2, 3].map((i) => ({ id: `t${i}`, kind: 'tower' as const, label: `Tower ${i}`, w: 50, d: 45, h: 45, place: 'under-left' as const }))
+    const ws = layoutWorkstation(testWorkstation({ computers }))
+    for (const p of ws.parts.filter((x) => x.role === 'tower')) {
+      expect(p.box.x).toBeGreaterThanOrEqual(0)
+      expect(p.box.x + p.box.w).toBeLessThanOrEqual(140)
+    }
+  })
+
+  it('centres the chair on the seam between two monitors, in front of the desk', () => {
+    const ws = layoutWorkstation(only(demoAfterWs().workstations))
+    const seam = (ws.monitors[0]?.panel.x ?? 0) + (ws.monitors[0]?.panel.w ?? 0)
+    expect((ws.chair?.x ?? 0) + (ws.chair?.w ?? 0) / 2).toBeCloseTo(seam)
+    expect(ws.chair?.y).toBe(85)
+  })
+})
+
+describe('workstation in the scene', () => {
+  it.each([0, 90, 180, 270] as Rotation[])('has the same parts at rotation %i, with desk parts inside the footprint', (rotation) => {
+    const base = only(demoAfterWs().workstations)
+    const turned = { ...base, placement: { x: 40, y: 40, rotation } }
+    const scene = resolveScene({ ...demoAfterWs(), workstations: [turned] })
+    const sw = scene.workstations[0]
+    expect(sw?.parts).toEqual(layoutWorkstation(base).parts)
+    const fp = sw?.footprint ?? { x: 0, y: 0, w: 0, d: 0 }
+    const inside = scene.boxes.filter((b) => b.workstationId === 'ws' && b.role !== 'chair')
+    expect(inside.length).toBeGreaterThan(5)
+    for (const b of inside) {
+      expect(b.box.x).toBeGreaterThanOrEqual(fp.x - 1e-9)
+      expect(b.box.y).toBeGreaterThanOrEqual(fp.y - 1e-9)
+      expect(b.box.x + b.box.w).toBeLessThanOrEqual(fp.x + fp.w + 1e-9)
+      expect(b.box.y + b.box.d).toBeLessThanOrEqual(fp.y + fp.d + 1e-9)
+    }
+  })
+})

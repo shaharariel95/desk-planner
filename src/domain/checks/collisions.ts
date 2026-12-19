@@ -8,6 +8,7 @@ import type { CheckResult } from './types'
 
 interface Solid {
   id: string
+  source: string
   label: string
   box: Box3
 }
@@ -30,16 +31,19 @@ function openingSolids(scene: Scene): Solid[] {
   return [
     ...scene.doors.map((d) => ({
       id: d.id,
+      source: d.id,
       label: `Doorway (${doorLabel(d.wall).toLowerCase()})`,
       box: { ...spanFootprint(room, d.wall, d.hinge, leafEnd(d, 0)), z: 0, h: d.height },
     })),
     ...scene.passages.map((p) => ({
       id: p.id,
+      source: p.id,
       label: `Opening on the ${p.wall} wall`,
       box: { ...spanFootprint(room, p.wall, p.from, p.to), z: 0, h: p.height },
     })),
     ...scene.windows.map((w) => ({
       id: w.id,
+      source: w.id,
       label: `Window on the ${w.wall} wall`,
       box: { ...spanFootprint(room, w.wall, w.from, w.to), z: w.sill, h: w.height },
     })),
@@ -55,7 +59,7 @@ function collisionResult(a: Solid, b: Solid, amount: number): CheckResult {
     unit: 'cm',
     threshold: 'no overlap',
     message: `${a.label} and ${b.label} overlap by ${round(amount)} cm.`,
-    involves: [a.id, b.id],
+    involves: [a.source, b.source],
   }
 }
 
@@ -68,13 +72,13 @@ export function collisionChecks(scene: Scene): CheckResult[] {
   const results: CheckResult[] = []
   const solids: Solid[] = scene.boxes
     .filter((b) => b.role !== 'rug')
-    .map((b) => ({ id: b.sourceId, label: b.label, box: b.box }))
+    .map((b) => ({ id: b.id, source: b.sourceId, label: b.label, box: b.box }))
 
   for (let i = 0; i < solids.length; i++) {
     for (let j = i + 1; j < solids.length; j++) {
       const a = solids[i]
       const b = solids[j]
-      if (!a || !b || !zOverlap(a.box, b.box)) {
+      if (!a || !b || a.source === b.source || !zOverlap(a.box, b.box)) {
         continue
       }
       const o = overlap2(a.box, b.box)
@@ -93,20 +97,26 @@ export function collisionChecks(scene: Scene): CheckResult[] {
     }
   }
 
+  const worstOutside = new Map<string, { label: string; out: number }>()
   for (const b of scene.boxes) {
     const out = outsideAmount(scene, b)
-    if (out > 0) {
-      results.push({
-        id: `outside:${b.sourceId}`,
-        title: `${b.label} is outside the room`,
-        status: 'fail',
-        value: round(out, 1),
-        unit: 'cm',
-        threshold: 'inside the room',
-        message: `${b.label} sticks ${round(out)} cm past the wall.`,
-        involves: [b.sourceId],
-      })
+    const prev = worstOutside.get(b.sourceId)
+    if (out > 0 && (!prev || out > prev.out)) {
+      const ws = scene.workstations.find((w) => w.id === b.workstationId)
+      worstOutside.set(b.sourceId, { label: ws ? ws.label : b.label, out })
     }
+  }
+  for (const [source, { label, out }] of worstOutside) {
+    results.push({
+      id: `outside:${source}`,
+      title: `${label} is outside the room`,
+      status: 'fail',
+      value: round(out, 1),
+      unit: 'cm',
+      threshold: 'inside the room',
+      message: `${label} sticks ${round(out)} cm past the wall.`,
+      involves: [source],
+    })
   }
 
   if (results.length === 0) {

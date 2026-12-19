@@ -2,11 +2,37 @@ import { describe, expect, it } from 'vitest'
 import type { Layout } from '../model'
 import { resolveScene } from '../scene/resolveScene'
 import { collisionChecks } from './collisions'
-import { demoBefore, testItem } from './testLayouts'
+import { demoAfterWs, demoBefore, demoBeforeWs, testItem } from './testLayouts'
 
 function run(layout: Layout) {
   return collisionChecks(resolveScene(layout))
 }
+
+describe('workstation collisions', () => {
+  it('does not report parts of one workstation against each other', () => {
+    expect(run(demoAfterWs()).map((r) => r.id)).toEqual(['collisions'])
+    expect(run(demoBeforeWs()).map((r) => r.id)).toEqual(['collisions'])
+  })
+
+  it('reports a workstation past the wall once, by its own name', () => {
+    const l = demoAfterWs()
+    const ws = l.workstations[0]
+    if (!ws) {
+      throw new Error('no workstation')
+    }
+    const out = run({ ...l, workstations: [{ ...ws, placement: { ...ws.placement, x: 200 } }] }).filter((r) => r.id.startsWith('outside:'))
+    expect(out.map((r) => r.id)).toEqual(['outside:ws'])
+    expect(out[0]?.title).toBe('Workstation is outside the room')
+  })
+
+  it('reports a wardrobe overlapping the desk with distinct ids per part', () => {
+    const l = demoAfterWs()
+    const results = run({ ...l, items: [testItem({ id: 'w', label: 'Wardrobe', x: 200, y: 20, w: 60, d: 60, h: 200 })] })
+    const ids = results.map((r) => r.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(results.some((r) => r.involves.includes('ws') && r.involves.includes('w'))).toBe(true)
+  })
+})
 
 describe('collisions', () => {
   it('reports a single pass when the touching drawer and desk do not overlap', () => {

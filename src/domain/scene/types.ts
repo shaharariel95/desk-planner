@@ -1,7 +1,18 @@
-import type { Box3 } from '../geometry/box'
-import type { FurnitureKind, Room, Vec2, Wall } from '../model'
+import type { Box2, Box3 } from '../geometry/box'
+import type { Desk, FurnitureKind, Monitor, Room, Rotation, Vec2, Wall } from '../model'
 
-export type SceneRole = 'furniture' | 'rug' | 'wall-item' | 'wall-feature'
+export type WorkstationRole =
+  | 'desk-top'
+  | 'leg'
+  | 'tower'
+  | 'mini'
+  | 'laptop'
+  | 'monitor-panel'
+  | 'monitor-stand'
+  | 'chair'
+  | 'under-desk'
+
+export type SceneRole = 'furniture' | 'rug' | 'wall-item' | 'wall-feature' | WorkstationRole
 
 export interface SceneBox {
   id: string
@@ -10,6 +21,51 @@ export interface SceneBox {
   label: string
   kind: FurnitureKind | null
   box: Box3
+  workstationId?: string
+}
+
+export interface LocalPart {
+  id: string
+  sourceId: string
+  role: WorkstationRole
+  label: string
+  /** Local coordinates: x along the desk from its left end seen from the chair, y from the back edge toward the user. */
+  box: Box3
+  watts?: number
+  kg?: number
+}
+
+export interface SceneMonitor {
+  id: string
+  label: string
+  diagonalIn: number
+  panel: Box3
+  mount: Monitor['mount']
+  stand: { minTop: number; maxTop: number } | null
+  standAssumed: boolean
+  kg: number
+  watts: number
+}
+
+export interface SceneWorkstation {
+  id: string
+  label: string
+  footprint: Box2
+  rotation: Rotation
+  desk: {
+    width: number
+    depth: number
+    thickness: number
+    topZ: number
+    minTopZ: number
+    maxTopZ: number
+    material: Desk['material']
+    shape: Desk['shape']
+  }
+  parts: LocalPart[]
+  supports: number[]
+  monitors: SceneMonitor[]
+  chair: Box3 | null
 }
 
 export interface SceneDoor {
@@ -46,4 +102,5 @@ export interface Scene {
   doors: SceneDoor[]
   windows: SceneWindow[]
   passages: ScenePassage[]
+  workstations: SceneWorkstation[]
 }

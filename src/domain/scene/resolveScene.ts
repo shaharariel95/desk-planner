@@ -1,6 +1,9 @@
 import { rotatedFootprint, type Box2 } from '../geometry/box'
 import type { Door, FurnitureItem, Layout, Room, Vec2, Wall } from '../model'
 import { pointOnWall, wallFrame } from '../walls'
+import { workstationSize } from '../workstation'
+import { localToRoom } from './frame'
+import { layoutWorkstation } from './workstationLayout'
 import type { Scene, SceneBox, SceneDoor } from './types'
 
 function vec(x: number, y: number): Vec2 {
@@ -62,7 +65,7 @@ function resolveDoor(room: Room, door: Door): SceneDoor {
 
 export function resolveScene(layout: Layout): Scene {
   const { room } = layout
-  const scene: Scene = { room, boxes: [], doors: [], windows: [], passages: [] }
+  const scene: Scene = { room, boxes: [], doors: [], windows: [], passages: [], workstations: [] }
 
   for (const opening of layout.openings) {
     const from = pointOnWall(room, opening.wall, opening.offset)
@@ -90,6 +93,24 @@ export function resolveScene(layout: Layout): Scene {
 
   for (const item of layout.items) {
     scene.boxes.push(resolveItem(room, item))
+  }
+
+  for (const ws of layout.workstations) {
+    const local = layoutWorkstation(ws)
+    const size = workstationSize(ws)
+    const fp = localToRoom({ x: 0, y: 0, z: 0, w: size.w, d: size.d, h: 0 }, size, ws.placement)
+    scene.workstations.push({ ...local, footprint: { x: fp.x, y: fp.y, w: fp.w, d: fp.d } })
+    for (const part of local.parts) {
+      scene.boxes.push({
+        id: part.id,
+        sourceId: ws.id,
+        role: part.role,
+        label: part.label,
+        kind: null,
+        box: localToRoom(part.box, size, ws.placement),
+        workstationId: ws.id,
+      })
+    }
   }
   return scene
 }
