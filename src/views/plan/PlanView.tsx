@@ -318,7 +318,12 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
         const selected = state.selectedId === ws.id
         const parts = scene.boxes.filter((b) => b.workstationId === ws.id)
         const underside = ws.desk.topZ - ws.desk.thickness
-        const layer = (b: SceneBox): number => (b.role === 'desk-top' ? 1 : b.box.z + b.box.h <= underside ? 0 : 2)
+        const layer = (b: SceneBox): number => {
+          if (b.role === 'desk-top') {
+            return 1
+          }
+          return b.role !== 'chair' && b.box.z + b.box.h <= underside ? 0 : 2
+        }
         const frame: Box2 = { ...fp, x: at.x, y: at.y }
         return (
           <g

@@ -6,15 +6,15 @@ interface ItemListProps {
 }
 
 export function ItemList({ state, dispatch }: ItemListProps) {
-  const { items } = state.layout
+  const entries = [...state.layout.workstations, ...state.layout.items]
   return (
     <section className="panel-section" aria-labelledby="items-heading">
       <h2 id="items-heading">In the room</h2>
-      {items.length === 0 ? (
+      {entries.length === 0 ? (
         <p className="hint">Nothing placed yet. Add furniture below, then drag it on the plan or move it with the arrow keys.</p>
       ) : (
         <ul className="item-list">
-          {items.map((item) => (
+          {entries.map((item) => (
             <li key={item.id}>
               <button
                 type="button"

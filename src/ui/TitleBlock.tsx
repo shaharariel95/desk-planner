@@ -25,7 +25,7 @@ export function TitleBlock({ layout, checks, units }: { layout: Layout; checks: 
       </div>
       <div>
         <dt>Items</dt>
-        <dd>{layout.items.length}</dd>
+        <dd>{layout.items.length + layout.workstations.length}</dd>
       </div>
       <div>
         <dt>Redlines</dt>

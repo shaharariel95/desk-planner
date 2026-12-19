@@ -43,6 +43,12 @@ describe('workstation in the plan', () => {
     expect(screen.queryByRole('button', { name: /Left leg|Tower 1|Chair/ })).toBeNull()
   })
 
+  it('draws parts under the desk dashed, but not the chair in front of it', () => {
+    const { ws } = renderWs()
+    expect(ws.querySelector('.ws-tower')?.classList.contains('ws-under')).toBe(true)
+    expect(ws.querySelector('.ws-chair')?.classList.contains('ws-under')).toBe(false)
+  })
+
   it('nudges, rotates and removes the whole workstation from the keyboard', () => {
     const { actions, ws } = renderWs()
     fireEvent.keyDown(ws, { key: 'ArrowLeft', shiftKey: true })

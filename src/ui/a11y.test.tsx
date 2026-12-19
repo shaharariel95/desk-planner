@@ -35,6 +35,52 @@ describe('accessibility', () => {
     expect(screen.queryByRole('group', { name: 'Radiator 1' })).toBeNull()
   })
 
+  describe('workstation panel', () => {
+    function addWorkstation() {
+      const view = render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'Add workstation' }))
+      fireEvent.change(screen.getByLabelText('Monitor to add'), { target: { value: 'dell-u2724d' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add monitor' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add computer' }))
+      return view
+    }
+
+    it('has no axe violations with a U2724D and a tower added', async () => {
+      const { container } = addWorkstation()
+      expect(screen.getByRole('heading', { name: 'Selected: Workstation' })).toBeTruthy()
+      expect(within(screen.getByRole('group', { name: 'Monitor 1' })).getByLabelText('Model')).toHaveProperty('value', 'dell-u2724d')
+      expect(screen.getByRole('group', { name: 'Computer 1' })).toBeTruthy()
+      expect(await violations(container)).toEqual([])
+    })
+
+    it('names every new control', () => {
+      addWorkstation()
+      for (const control of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>('input, select, button')) {
+        expect(control.getAttribute('aria-label') ?? control.labels?.[0]?.textContent ?? control.textContent).toBeTruthy()
+      }
+    })
+
+    it('groups the catalogue by brand and reveals custom fields for a custom monitor', () => {
+      addWorkstation()
+      const picker = screen.getByLabelText('Monitor to add')
+      expect([...picker.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Dell', 'BenQ', 'ASUS', 'LG'])
+      expect(within(picker).getByRole('option', { name: 'Custom monitor' })).toBeTruthy()
+      const monitor = screen.getByRole('group', { name: 'Monitor 1' })
+      expect(within(monitor).queryByLabelText('Diagonal')).toBeNull()
+      fireEvent.change(within(monitor).getByLabelText('Model'), { target: { value: 'custom' } })
+      expect(within(screen.getByRole('group', { name: 'Monitor 1' })).getByLabelText('Diagonal')).toBeTruthy()
+    })
+
+    it('lists the workstation in the room and shows the person and power settings', () => {
+      addWorkstation()
+      const list = screen.getByRole('region', { name: 'In the room' })
+      expect(within(list).getByRole('button', { name: 'Workstation' })).toBeTruthy()
+      expect(screen.getByLabelText('Your height')).toBeTruthy()
+      expect(screen.getByLabelText('Circuit')).toBeTruthy()
+      expect(within(screen.getByLabelText('Drawing details')).getByText('Items').nextElementSibling?.textContent).toBe('1')
+    })
+  })
+
   it('gives every form control an accessible name', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Wardrobe' }))
