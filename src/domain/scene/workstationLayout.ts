@@ -99,6 +99,17 @@ function chairCentre(ws: Workstation, monitors: SceneMonitor[]): number {
   return mid ? mid.panel.x + mid.panel.w / 2 : ws.desk.width / 2
 }
 
+function clearOfWing(ws: Workstation, cx: number, chairW: number): number {
+  const { desk } = ws
+  if (desk.shape !== 'L' || !desk.wing || desk.wing.length <= desk.depth) {
+    return cx
+  }
+  if (desk.wing.side === 'left') {
+    return Math.max(cx, desk.wing.depth + chairW / 2)
+  }
+  return Math.min(cx, desk.width - desk.wing.depth - chairW / 2)
+}
+
 export function layoutWorkstation(ws: Workstation): Layout {
   const { desk } = ws
   const range = deskHeightRange(ws)
@@ -156,7 +167,7 @@ export function layoutWorkstation(ws: Workstation): Layout {
 
   let chair: Box3 | null = null
   if (ws.chair) {
-    const cx = chairCentre(ws, placed.monitors)
+    const cx = clearOfWing(ws, chairCentre(ws, placed.monitors), ws.chair.w)
     chair = box(cx - ws.chair.w / 2, desk.depth + CHAIR_GAP, 0, ws.chair.w, ws.chair.d, ws.chair.seatHeight)
     parts.push({ id: `${ws.id}:chair`, sourceId: ws.id, role: 'chair', label: 'Chair', box: chair })
   }

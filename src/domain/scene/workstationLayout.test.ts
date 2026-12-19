@@ -66,6 +66,16 @@ describe('layoutWorkstation', () => {
     expect((ws.chair?.x ?? 0) + (ws.chair?.w ?? 0) / 2).toBeCloseTo(seam)
     expect(ws.chair?.y).toBe(85)
   })
+
+  it.each(['left', 'right'] as const)('keeps the chair clear of an L-desk wing on the %s', (side) => {
+    const base = testWorkstation({ chair: { w: 50, d: 50, seatHeight: 45 } })
+    const ws = layoutWorkstation({ ...base, desk: { ...base.desk, shape: 'L', wing: { side, length: 150, depth: 60 } } })
+    const wing = part(ws, 'ws:wing').box
+    const chair = ws.chair
+    expect(chair).not.toBeNull()
+    const overlaps = (chair?.x ?? 0) < wing.x + wing.w && wing.x < (chair?.x ?? 0) + (chair?.w ?? 0)
+    expect(overlaps).toBe(false)
+  })
 })
 
 describe('workstation in the scene', () => {
