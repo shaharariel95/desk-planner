@@ -90,11 +90,14 @@ export function walkwayChecks(scene: Scene): CheckResult[] {
     }
   }
   const results: CheckResult[] = []
+  if (starts.length === 0 || starts.length + beds.length < 2) {
+    return results
+  }
+  const boxes = scene.boxes.filter((b) => b.role !== 'rug' && b.box.z < BLOCKING_HEIGHT).map((b) => b.box)
+  const grid = buildClearance(scene.room, { boxes, segments }, GRID_CELL)
   starts.forEach((start, i) => {
     const targets = [...starts.slice(i + 1), ...beds]
     for (const target of targets) {
-      const boxes = scene.boxes.filter((b) => b.role !== 'rug' && b.box.z < BLOCKING_HEIGHT).map((b) => b.box)
-      const grid = buildClearance(scene.room, { boxes, segments }, GRID_CELL)
       const path = widestPath(grid, start.goal, target.goal)
       const base = {
         id: `walkway:${start.id}:${target.id}`,

@@ -37,6 +37,28 @@ describe('walkway', () => {
     expect(r?.value).toBe(0)
   })
 
+  it('checks a large furnished room quickly enough to run on every edit', () => {
+    const beds = [0, 1, 2, 3].map((i) =>
+      testItem({ id: `bed${i}`, kind: 'bed-single', label: 'Single bed', x: 50 + i * 230, y: 0, w: 90, d: 200, h: 50 }),
+    )
+    const boxes = Array.from({ length: 16 }, (_, i) =>
+      testItem({ id: `box${i}`, x: 40 + (i % 4) * 240, y: 350 + Math.floor(i / 4) * 150, w: 60, d: 60, h: 100 }),
+    )
+    const layout = {
+      ...corridorRoom([...beds, ...boxes]),
+      room: { width: 1000, depth: 1000, height: 250 },
+      openings: [
+        { kind: 'door' as const, id: 'd1', wall: 'front' as const, offset: 100, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const },
+        { kind: 'door' as const, id: 'd2', wall: 'left' as const, offset: 100, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const },
+      ],
+    }
+    const scene = resolveScene(layout)
+    const t0 = performance.now()
+    const results = walkwayChecks(scene)
+    expect(results.length).toBeGreaterThan(10)
+    expect(performance.now() - t0).toBeLessThan(500)
+  })
+
   it('has no results when there is nothing to walk to', () => {
     expect(walkwayChecks(resolveScene(corridorRoom([])))).toEqual([])
   })
