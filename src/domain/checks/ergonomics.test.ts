@@ -26,6 +26,12 @@ describe('viewing distance', () => {
     expect(check(demoAfterWs(), 'viewing:ws:mL')).toMatchObject({ value: 75, status: 'pass' })
   })
 
+  it('tells two identical monitors apart by their number', () => {
+    const titles = ergonomicsChecks(resolveScene(demoAfterWs())).map((r) => r.title)
+    expect(new Set(titles).size).toBe(titles.length)
+    expect(titles).toContain('Workstation, monitor 2: viewing distance')
+  })
+
   it('warns when a 34″ screen is 55 cm away', () => {
     const big = { ...customMonitor('Ultrawide', 34, 80), stand: { baseD: 30, minTop: 40, maxTop: 52, weight: 3 } }
     const layout = withWs(demoAfterWs(), (ws) => ({ ...onStand(big), desk: { ...ws.desk, depth: 75 } }))

@@ -12,7 +12,7 @@ import {
 } from './thresholds'
 import type { CheckResult } from './types'
 
-function viewingCheck(ws: SceneWorkstation, m: SceneMonitor, person: Person): CheckResult {
+function viewingCheck(ws: SceneWorkstation, m: SceneMonitor, name: string, person: Person): CheckResult {
   const large = m.diagonalIn >= LARGE_SCREEN_IN
   const min = large ? VIEWING_MIN_LARGE : VIEWING_MIN
   const max = large ? VIEWING_MAX_LARGE : VIEWING_MAX
@@ -21,7 +21,7 @@ function viewingCheck(ws: SceneWorkstation, m: SceneMonitor, person: Person): Ch
   const advice = value < min ? 'closer than' : 'further than'
   return {
     id: `viewing:${ws.id}:${m.id}`,
-    title: `${m.label}: viewing distance`,
+    title: `${name}: viewing distance`,
     status: inside ? 'pass' : 'warn',
     value,
     unit: 'cm',
@@ -33,12 +33,12 @@ function viewingCheck(ws: SceneWorkstation, m: SceneMonitor, person: Person): Ch
   }
 }
 
-function screenHeightCheck(ws: SceneWorkstation, m: SceneMonitor, eye: number): CheckResult {
+function screenHeightCheck(ws: SceneWorkstation, m: SceneMonitor, name: string, eye: number): CheckResult {
   const bandLow = eye - SCREEN_TOP_BELOW_EYE_MAX
   const band = `${round(bandLow)}–${round(eye)} cm`
   const base = {
     id: `screen-height:${ws.id}:${m.id}`,
-    title: `${m.label}: screen height`,
+    title: `${name}: screen height`,
     unit: 'cm' as const,
     threshold: `top at eye height or up to ${SCREEN_TOP_BELOW_EYE_MAX} cm below`,
     involves: [ws.id],
@@ -81,6 +81,9 @@ function screenHeightCheck(ws: SceneWorkstation, m: SceneMonitor, eye: number): 
 export function ergonomicsChecks(scene: Scene): CheckResult[] {
   const eye = seatedEyeHeight(scene.person)
   return scene.workstations.flatMap((ws) =>
-    ws.monitors.flatMap((m) => [viewingCheck(ws, m, scene.person), screenHeightCheck(ws, m, eye)]),
+    ws.monitors.flatMap((m, i) => {
+      const name = `${ws.label}, monitor ${i + 1}`
+      return [viewingCheck(ws, m, name, scene.person), screenHeightCheck(ws, m, name, eye)]
+    }),
   )
 }
