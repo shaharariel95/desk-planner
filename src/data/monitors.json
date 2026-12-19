@@ -1,0 +1,118 @@
+[
+  {
+    "id": "dell-u2724d", "brand": "Dell", "model": "U2724D", "label": "Dell U2724D 27″ QHD 120 Hz",
+    "diagonalIn": 27, "width": 61.2, "panelHeight": 35.3, "depthNoStand": 5.1, "weightNoStand": 4.49,
+    "stand": { "baseD": 19.2, "minTop": 38.56, "maxTop": 53.56, "weight": 2.07 },
+    "vesa": "100x100", "inputs": ["dp-1.4", "hdmi"], "resolution": [2560, 1440], "maxRefresh": 120, "typicalWatts": 23.9,
+    "usbcUpstream": "data",
+    "source": "https://www.dell.com/en-us/shop/dell-ultrasharp-27-monitor-u2724d/apd/210-bksf/monitors-monitor-accessories",
+    "checked": "2026-12-20",
+    "note": "Inch and lb figures from the page converted to cm and kg. Stand weight = with stand minus panel only. DP out listed; MST not stated."
+  },
+  {
+    "id": "dell-u2723qe", "brand": "Dell", "model": "U2723QE", "label": "Dell U2723QE 27″ 4K USB-C",
+    "diagonalIn": 27, "width": 61.2, "panelHeight": 35.3, "depthNoStand": 5.3, "weightNoStand": 4.49,
+    "stand": { "baseD": 18.5, "minTop": 38.61, "maxTop": 53.59, "weight": 2.13 },
+    "vesa": "100x100", "inputs": ["dp-1.4", "hdmi", "usb-c-dp-alt"], "resolution": [3840, 2160], "maxRefresh": 60, "typicalWatts": 25.9,
+    "usbcUpstream": "video+power",
+    "source": "https://www.dell.com/en-us/shop/dell-ultrasharp-27-4k-usb-c-hub-monitor-u2723qe/apd/210-bdpf/monitors-monitor-accessories",
+    "checked": "2026-12-20",
+    "note": "Derived: maxTop = height with stand (15.2 in) + height adjustment (5.9 in). Power is the page's On-mode figure. HDMI version not published."
+  },
+  {
+    "id": "benq-pd2705u", "brand": "BenQ", "model": "PD2705U", "label": "BenQ PD2705U 27″ 4K USB-C",
+    "diagonalIn": 27, "width": 61.4, "panelHeight": 36.57, "depthNoStand": 8.6, "weightNoStand": 6.0,
+    "stand": { "baseD": 25.68, "minTop": 45.09, "maxTop": 56.09, "weight": 3.3 },
+    "vesa": "100x100", "inputs": ["hdmi-2.0", "dp-1.4", "usb-c-dp-alt"], "resolution": [3840, 2160], "maxRefresh": 60, "typicalWatts": 27.5,
+    "usbcUpstream": "video+power",
+    "source": "https://www.benq.com/en-us/monitor/creative-pro/pd2705u/spec.html",
+    "checked": "2026-12-20",
+    "note": "Power is the page's 'normal' figure."
+  },
+  {
+    "id": "benq-pd2706u", "brand": "BenQ", "model": "PD2706U", "label": "BenQ PD2706U 27″ 4K USB-C",
+    "diagonalIn": 27, "width": 61.38, "panelHeight": 36.76, "depthNoStand": 8.77, "weightNoStand": 5.3,
+    "stand": { "baseD": 23.83, "minTop": 45.09, "maxTop": 56.09, "weight": 3.0 },
+    "vesa": "100x100", "inputs": ["hdmi-2.0", "dp-1.4", "usb-c-dp-alt"], "resolution": [3840, 2160], "maxRefresh": 60, "typicalWatts": 45,
+    "usbcUpstream": "video+power",
+    "source": "https://www.benq.com/en-us/monitor/creative-pro/pd2706u/spec.html",
+    "checked": "2026-12-20",
+    "note": "Power is the page's 'normal' figure."
+  },
+  {
+    "id": "benq-gw2790qt", "brand": "BenQ", "model": "GW2790QT", "label": "BenQ GW2790QT 27″ QHD USB-C",
+    "diagonalIn": 27, "width": 61.4, "panelHeight": 37.23, "depthNoStand": 6.2, "weightNoStand": 5.5,
+    "stand": { "baseD": 23.85, "minTop": 42.47, "maxTop": 53.43, "weight": 2.9 },
+    "vesa": "100x100", "inputs": ["hdmi-1.4", "dp-1.2", "usb-c-dp-alt"], "resolution": [2560, 1440], "maxRefresh": 75, "typicalWatts": 20,
+    "dpOutMst": true, "usbcUpstream": "video+power",
+    "source": "https://www.benq.com/en-us/monitor/home/gw2790qt/spec.html",
+    "checked": "2026-12-20",
+    "note": "Power is the page's 'normal' figure."
+  },
+  {
+    "id": "benq-gw2790", "brand": "BenQ", "model": "GW2790", "label": "BenQ GW2790 27″ FHD (tilt-only stand)",
+    "diagonalIn": 27, "width": 61.2, "panelHeight": 38.4, "depthNoStand": 6.4, "weightNoStand": 4.5,
+    "stand": { "baseD": 18.2, "minTop": 44.9, "maxTop": 44.9, "weight": 0.5 },
+    "vesa": "100x100", "inputs": ["hdmi-1.4", "dp-1.2"], "resolution": [1920, 1080], "maxRefresh": 100, "typicalWatts": 25,
+    "source": "https://www.benq.com/en-ap/monitor/home/gw2790/spec.html",
+    "checked": "2026-12-20",
+    "note": "The stand tilts only, so the top of the screen is fixed. Power is the page's 'normal' figure."
+  },
+  {
+    "id": "asus-pa278cv", "brand": "ASUS", "model": "ProArt PA278CV", "label": "ASUS ProArt PA278CV 27″ QHD USB-C",
+    "diagonalIn": 27, "width": 61.5, "panelHeight": 37.2, "depthNoStand": 5.4, "weightNoStand": 5.8,
+    "stand": { "baseD": 22.8, "minTop": 37.4, "maxTop": 52.4, "weight": 2.9 },
+    "vesa": "100x100", "inputs": ["usb-c-dp-alt", "dp-1.2", "hdmi-1.4"], "resolution": [2560, 1440], "maxRefresh": 75, "typicalWatts": 15.18,
+    "dpOutMst": true, "usbcUpstream": "video+power",
+    "source": "https://www.asus.com/displays-desktops/monitors/proart/proart-display-pa278cv/techspec/",
+    "checked": "2026-12-20",
+    "note": "Derived: the page gives one height with stand (52.4 cm), taken as the top setting; minTop = that minus the 15 cm adjustment. Daisy chain listed. Figures marked estimated by ASUS."
+  },
+  {
+    "id": "asus-pa279crv", "brand": "ASUS", "model": "ProArt PA279CRV", "label": "ASUS ProArt PA279CRV 27″ 4K USB-C",
+    "diagonalIn": 27, "width": 61.22, "panelHeight": 36.29, "depthNoStand": 4.41, "weightNoStand": 4.07,
+    "stand": { "baseD": 21.5, "minTop": 40.81, "maxTop": 53.81, "weight": 1.71 },
+    "vesa": "100x100", "inputs": ["usb-c-dp-alt", "dp-1.4", "hdmi-2.0"], "resolution": [3840, 2160], "maxRefresh": 60, "typicalWatts": 26.14,
+    "dpOutMst": true, "usbcUpstream": "video+power",
+    "source": "https://www.asus.com/displays-desktops/monitors/proart/proart-display-pa279crv/techspec/",
+    "checked": "2026-12-20",
+    "note": "Derived: one height with stand (53.81 cm) taken as the top setting; minTop = that minus the 13 cm adjustment. Daisy chain listed. Figures marked estimated by ASUS."
+  },
+  {
+    "id": "asus-pa248qv", "brand": "ASUS", "model": "ProArt PA248QV", "label": "ASUS ProArt PA248QV 24.1″ WUXGA",
+    "diagonalIn": 24.1, "width": 53.3, "panelHeight": 36.0, "depthNoStand": 4.7, "weightNoStand": 3.9,
+    "stand": { "baseD": 21.1, "minTop": 37.5, "maxTop": 50.5, "weight": 2.2 },
+    "vesa": "100x100", "inputs": ["dp-1.2", "hdmi-1.4"], "resolution": [1920, 1200], "maxRefresh": 75, "typicalWatts": 9.4,
+    "source": "https://www.asus.com/displays-desktops/monitors/proart/proart-display-pa248qv/techspec/",
+    "checked": "2026-12-20",
+    "note": "Derived: one height with stand (50.5 cm) taken as the top setting; minTop = that minus the 13 cm adjustment. Also has VGA. Figures marked estimated by ASUS."
+  },
+  {
+    "id": "asus-vg27aq", "brand": "ASUS", "model": "TUF Gaming VG27AQ", "label": "ASUS TUF Gaming VG27AQ 27″ QHD 165 Hz",
+    "diagonalIn": 27, "width": 62.0, "panelHeight": 36.3, "depthNoStand": 6.6, "weightNoStand": 3.5,
+    "stand": { "baseD": 21.1, "minTop": 37.7, "maxTop": 50.7, "weight": 2.3 },
+    "vesa": "100x100", "inputs": ["dp-1.2", "hdmi-2.0"], "resolution": [2560, 1440], "maxRefresh": 165, "typicalWatts": 27,
+    "source": "https://www.asus.com/ca-en/displays-desktops/monitors/tuf-gaming/tuf-gaming-vg27aq/techspec/",
+    "checked": "2026-12-20",
+    "note": "Derived: one height with stand (50.7 cm) taken as the top setting; minTop = that minus the 13 cm adjustment. Power listed as '<27W'."
+  },
+  {
+    "id": "lg-27up850n", "brand": "LG", "model": "27UP850N-W", "label": "LG 27UP850N 27″ 4K USB-C",
+    "diagonalIn": 27, "width": 61.35, "panelHeight": 36.35, "depthNoStand": 4.54, "weightNoStand": 4.1,
+    "stand": { "baseD": 23.93, "minTop": 45.93, "maxTop": 56.93, "weight": 1.8 },
+    "vesa": "100x100", "inputs": ["hdmi", "dp-1.4", "usb-c-dp-alt"], "resolution": [3840, 2160], "maxRefresh": 60, "typicalWatts": 44,
+    "usbcUpstream": "video+power",
+    "source": "https://www.lg.com/ae/monitors/uhd-4k-5k/27up850n-w/",
+    "checked": "2026-12-20",
+    "note": "HDMI version not published (2 ports)."
+  },
+  {
+    "id": "lg-27gp850", "brand": "LG", "model": "27GP850-B", "label": "LG 27GP850 27″ QHD 165 Hz",
+    "diagonalIn": 27, "width": 61.42, "panelHeight": 36.48, "depthNoStand": 5.17, "weightNoStand": 4.2,
+    "stand": { "baseD": 29.12, "minTop": 46.59, "maxTop": 57.59, "weight": 2.1 },
+    "vesa": "100x100", "inputs": ["hdmi", "dp-1.4"], "resolution": [2560, 1440], "maxRefresh": 180, "typicalWatts": 48,
+    "source": "https://www.lg.com/in/monitors/gaming/27gp850-b/",
+    "checked": "2026-12-20",
+    "note": "180 Hz is the overclocked maximum (165 Hz native). HDMI version not published (2 ports)."
+  }
+]

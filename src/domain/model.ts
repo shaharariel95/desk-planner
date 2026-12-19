@@ -88,7 +88,8 @@ export interface Desk {
   legs: { type: 'frame' | 'panel' | 'pedestal' | 'sitstand'; width: number; depth: number; insetFromEnds: number; offsetFromBack: number }
 }
 
-export type VideoPort = 'dp-1.2' | 'dp-1.4' | 'dp-2.1' | 'hdmi-1.4' | 'hdmi-2.0' | 'hdmi-2.1' | 'usb-c-dp-alt'
+/** 'hdmi' = an HDMI port whose version the manufacturer doesn't publish. */
+export type VideoPort = 'dp-1.2' | 'dp-1.4' | 'dp-2.1' | 'hdmi' | 'hdmi-1.4' | 'hdmi-2.0' | 'hdmi-2.1' | 'usb-c-dp-alt'
 
 export interface MonitorSpec {
   label: string
@@ -97,7 +98,7 @@ export interface MonitorSpec {
   panelHeight: number
   depthNoStand: number
   weightNoStand: number
-  stand?: { baseW: number; baseD: number; minTop: number; maxTop: number; weight: number }
+  stand?: { baseW?: number; baseD: number; minTop: number; maxTop: number; weight: number }
   vesa?: string
   inputs: VideoPort[]
   resolution: [number, number]
