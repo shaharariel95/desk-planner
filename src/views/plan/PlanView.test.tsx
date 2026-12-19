@@ -2,6 +2,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import App from '../../App'
+import { demoAfterWs } from '../../domain/checks/testLayouts'
+import { resolveScene } from '../../domain/scene/resolveScene'
+import type { Action } from '../../state/actions'
+import { initialEditorState } from '../../state/reducer'
+import { PlanView } from './PlanView'
 
 beforeAll(() => {
   Element.prototype.setPointerCapture = () => {}
@@ -21,5 +26,42 @@ describe('plan pointer interaction', () => {
     fireEvent.pointerDown(item(), { button: 0, pointerId: 1, clientX: 100, clientY: 100 })
     fireEvent.pointerUp(item(), { button: 0, pointerId: 1, clientX: 100, clientY: 100 })
     expect(item().getAttribute('aria-label')).toBe(before)
+  })
+})
+
+describe('workstation in the plan', () => {
+  function renderWs() {
+    const actions: Action[] = []
+    const state = { ...initialEditorState(), layout: demoAfterWs(), selectedId: null }
+    const scene = resolveScene(state.layout)
+    render(<PlanView scene={scene} checks={[]} state={state} dispatch={(a) => actions.push(a)} description="" />)
+    return { actions, ws: screen.getByRole('button', { name: /^Workstation, 155 by 80 cm, at 119, 0/ }) }
+  }
+
+  it('is one button, with no separately focusable parts', () => {
+    renderWs()
+    expect(screen.queryByRole('button', { name: /Left leg|Tower 1|Chair/ })).toBeNull()
+  })
+
+  it('nudges, rotates and removes the whole workstation from the keyboard', () => {
+    const { actions, ws } = renderWs()
+    fireEvent.keyDown(ws, { key: 'ArrowLeft', shiftKey: true })
+    fireEvent.keyDown(ws, { key: 'r' })
+    fireEvent.keyDown(ws, { key: 'Delete' })
+    expect(actions.filter((a) => a.type !== 'select')).toEqual([
+      { type: 'nudgeWorkstation', id: 'ws', dx: -10, dy: 0 },
+      { type: 'rotateWorkstation', id: 'ws' },
+      { type: 'removeWorkstation', id: 'ws' },
+    ])
+  })
+
+  it('drags the whole workstation with moveWorkstation', () => {
+    const { actions, ws } = renderWs()
+    fireEvent.pointerDown(ws, { button: 0, pointerId: 1, clientX: 200, clientY: 40 })
+    fireEvent.pointerMove(ws, { button: 0, pointerId: 1, clientX: 180, clientY: 60 })
+    fireEvent.pointerUp(ws, { button: 0, pointerId: 1, clientX: 180, clientY: 60 })
+    const moves = actions.filter((a) => a.type === 'moveWorkstation')
+    expect(moves).toHaveLength(1)
+    expect(moves[0]).toMatchObject({ id: 'ws' })
   })
 })

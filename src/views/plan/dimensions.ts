@@ -23,11 +23,12 @@ export function dimensionLines(scene: Scene, selectedId: string | null): DimLine
     line({ x: 0, y: 0 }, { x: width, y: 0 }, ROOM_OFFSET),
     line({ x: 0, y: depth }, { x: 0, y: 0 }, ROOM_OFFSET),
   ]
-  const selected = scene.boxes.find((b) => b.sourceId === selectedId)
+  const ws = scene.workstations.find((s) => s.id === selectedId)
+  const selected = ws ? ws.footprint : scene.boxes.find((b) => b.sourceId === selectedId)?.box
   if (!selected) {
     return lines
   }
-  const { x, y, w, d } = selected.box
+  const { x, y, w, d } = selected
   const cx = x + w / 2
   const cy = y + d / 2
   lines.push(line({ x, y }, { x: x + w, y }, ITEM_OFFSET), line({ x, y: y + d }, { x, y }, ITEM_OFFSET))

@@ -110,6 +110,62 @@
   stroke-width: 1.8;
 }
 
+.plan .workstation {
+  cursor: grab;
+  outline: none;
+}
+
+.plan .workstation:active {
+  cursor: grabbing;
+}
+
+.plan .ws-part {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 0.7;
+}
+
+.plan .ws-under {
+  stroke-dasharray: 2 1.5;
+}
+
+.plan .ws-desk-top {
+  fill: #fbfcfc;
+  fill-opacity: 0.75;
+  stroke-width: 0.9;
+}
+
+.plan .ws-leg {
+  fill: var(--graphite-soft);
+}
+
+.plan .ws-tower,
+.plan .ws-mini,
+.plan .ws-under-desk {
+  fill: url(#rug-hatch);
+}
+
+.plan .ws-monitor-panel {
+  fill: var(--graphite);
+  stroke-width: 0.4;
+}
+
+.plan .ws-monitor-stand {
+  stroke-dasharray: 1.6 1.2;
+  stroke-width: 0.5;
+}
+
+.plan .ws-chair {
+  fill: var(--vellum-raised);
+  stroke-width: 0.8;
+}
+
+.plan .workstation.selected .ws-desk-top,
+.plan .workstation:focus-visible .ws-desk-top {
+  stroke: var(--focus);
+  stroke-width: 1.8;
+}
+
 .plan .redline {
   fill: none;
   stroke: var(--redline);

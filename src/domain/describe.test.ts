@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { runChecks } from './checks/runChecks'
-import { demoBefore, testItem } from './checks/testLayouts'
+import { demoAfterWs, demoBefore, testItem } from './checks/testLayouts'
 import { describeLayout } from './describe'
 import { resolveScene } from './scene/resolveScene'
 
@@ -15,6 +15,14 @@ describe('describeLayout', () => {
     expect(text).toContain('Room: 274 by 300 cm, ceiling 250 cm.')
     expect(text).toContain('Door on the left wall, 98 cm wide, opening into the room.')
     expect(text).toContain('Drawer unit, 40 by 38 cm, against the back wall, 97 cm from the left wall.')
+  })
+
+  it('describes a workstation in one sentence instead of part by part', () => {
+    const text = lines(demoAfterWs())
+    expect(text).toContain(
+      'Workstation: desk 155 by 80 cm, against the back wall, against the right wall; 2 monitors; 2 computers under the right end, 1 on the desk.',
+    )
+    expect(text.some((l) => l.startsWith('Left leg'))).toBe(false)
   })
 
   it('states check results as words, not colours', () => {

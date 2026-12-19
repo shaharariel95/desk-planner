@@ -103,7 +103,35 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
   const svgRef = useRef<SVGSVGElement | null>(null)
   const { room } = scene
   const status = worstStatusById(checks)
-  const drag = useDrag(svgRef, room, state.snap, (id, x, y) => dispatch({ type: 'moveItem', id, x, y }))
+  const isWorkstation = (id: string): boolean => scene.workstations.some((w) => w.id === id)
+  const drag = useDrag(svgRef, room, state.snap, (id, x, y) =>
+    dispatch(isWorkstation(id) ? { type: 'moveWorkstation', id, x, y } : { type: 'moveItem', id, x, y }),
+  )
+  const othersThan = (id: string): Box2[] =>
+    scene.boxes.filter((o) => o.sourceId !== id && o.role !== 'wall-item' && o.role !== 'chair').map((o) => o.box)
+
+  const onWorkstationKey = (e: KeyboardEvent, id: string): void => {
+    const step = e.shiftKey ? 10 : 1
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    }
+    const move = moves[e.key]
+    if (move) {
+      e.preventDefault()
+      dispatch({ type: 'nudgeWorkstation', id, dx: move[0], dy: move[1] })
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault()
+      dispatch({ type: 'rotateWorkstation', id })
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      dispatch({ type: 'removeWorkstation', id })
+    } else if (e.key === 'Escape') {
+      dispatch({ type: 'select', id: null })
+    }
+  }
 
   const boxFor = (b: SceneBox): Box2 => {
     if (drag.preview && drag.preview.id === b.sourceId) {
@@ -139,7 +167,9 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
   for (let v = 10; v < Math.max(room.width, room.depth); v += 10) {
     gridLines.push(v)
   }
-  const ordered = [...scene.boxes].sort((a, b) => Number(b.role === 'rug') - Number(a.role === 'rug'))
+  const ordered = scene.boxes
+    .filter((b) => b.workstationId === undefined)
+    .sort((a, b) => Number(b.role === 'rug') - Number(a.role === 'rug'))
 
   return (
     <svg
@@ -243,7 +273,7 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
         const box = boxFor(b)
         const flagged = status.get(b.sourceId)
         const selected = state.selectedId === b.sourceId
-        const others = scene.boxes.filter((o) => o.sourceId !== b.sourceId && o.role !== 'wall-item').map((o) => o.box)
+        const others = othersThan(b.sourceId)
         const size = Math.max(3.5, Math.min(7, box.w / 7, box.d / 2.2))
         return (
           <g
@@ -275,6 +305,59 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
             {flagged === 'warn' && (
               <rect x={box.x - 4} y={box.y - 4} width={box.w + 8} height={box.d + 8} className="warnline" />
             )}
+          </g>
+        )
+      })}
+
+      {scene.workstations.map((ws) => {
+        const fp = ws.footprint
+        const at = drag.preview && drag.preview.id === ws.id ? drag.preview : fp
+        const dx = at.x - fp.x
+        const dy = at.y - fp.y
+        const flagged = status.get(ws.id)
+        const selected = state.selectedId === ws.id
+        const parts = scene.boxes.filter((b) => b.workstationId === ws.id)
+        const underside = ws.desk.topZ - ws.desk.thickness
+        const layer = (b: SceneBox): number => (b.role === 'desk-top' ? 1 : b.box.z + b.box.h <= underside ? 0 : 2)
+        const frame: Box2 = { ...fp, x: at.x, y: at.y }
+        return (
+          <g
+            key={ws.id}
+            className={`workstation${selected ? ' selected' : ''}`}
+            tabIndex={0}
+            role="button"
+            aria-pressed={selected}
+            aria-label={`${ws.label}, ${Math.round(fp.w)} by ${Math.round(fp.d)} cm, at ${Math.round(at.x)}, ${Math.round(at.y)}`}
+            onFocus={() => dispatch({ type: 'select', id: ws.id })}
+            onKeyDown={(e) => onWorkstationKey(e, ws.id)}
+            onPointerDown={(e) => {
+              dispatch({ type: 'select', id: ws.id })
+              drag.begin(e, ws.id, fp, othersThan(ws.id))
+            }}
+            onPointerMove={drag.move}
+            onPointerUp={drag.end}
+            onPointerCancel={drag.end}
+          >
+            <g transform={`translate(${dx} ${dy})`}>
+              {[...parts]
+                .sort((a, b) => layer(a) - layer(b))
+                .map((p) => (
+                  <rect
+                    key={p.id}
+                    x={p.box.x}
+                    y={p.box.y}
+                    width={p.box.w}
+                    height={p.box.d}
+                    rx={p.role === 'chair' ? 6 : 0}
+                    className={`ws-part ws-${p.role}${layer(p) === 0 ? ' ws-under' : ''}`}
+                  />
+                ))}
+            </g>
+            <text x={frame.x + frame.w / 2} y={frame.y + frame.d / 2} className="item-label" style={{ fontSize: 6 }}>
+              {ws.label}
+            </text>
+            {flagged === 'fail' && <path d={cloudPath(frame)} className="redline" />}
+            {flagged === 'warn' && <rect x={frame.x - 4} y={frame.y - 4} width={frame.w + 8} height={frame.d + 8} className="warnline" />}
           </g>
         )
       })}
