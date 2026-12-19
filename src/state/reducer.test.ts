@@ -61,6 +61,16 @@ describe('reducer', () => {
     expect(reducer(updated, { type: 'removeOpening', id: 'w' }).layout.openings).toHaveLength(1)
   })
 
+  it('keeps an opening within the length of its wall', () => {
+    const s = initialEditorState()
+    const past = reducer(s, { type: 'updateOpening', id: 'door-1', patch: { offset: 280 } })
+    expect(past.layout.openings[0]).toMatchObject({ offset: 220, width: 80 })
+    const negative = reducer(s, { type: 'updateOpening', id: 'door-1', patch: { offset: -10 } })
+    expect(negative.layout.openings[0]).toMatchObject({ offset: 0 })
+    const shrunk = reducer(past, { type: 'updateRoom', patch: { width: 50 } })
+    expect(shrunk.layout.openings[0]).toMatchObject({ offset: 0, width: 50 })
+  })
+
   it('switches units and snap settings', () => {
     const s = reducer(reducer(initialEditorState(), { type: 'setUnits', units: 'in' }), { type: 'setSnap', patch: { grid: 1 } })
     expect(s.units).toBe('in')
