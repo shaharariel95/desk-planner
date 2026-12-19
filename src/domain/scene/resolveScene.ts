@@ -22,7 +22,14 @@ export function wallStripFootprint(room: Room, wall: Wall, offset: number, width
 function resolveItem(room: Room, item: FurnitureItem): SceneBox {
   if (item.layer === 'wall' && item.wall) {
     const footprint = wallStripFootprint(room, item.wall.wall, item.wall.offset, item.w, item.d)
-    return { id: item.id, sourceId: item.id, role: 'wall-item', label: item.label, box: { ...footprint, z: item.wall.z, h: item.h } }
+    return {
+      id: item.id,
+      sourceId: item.id,
+      role: 'wall-item',
+      label: item.label,
+      kind: item.kind,
+      box: { ...footprint, z: item.wall.z, h: item.h },
+    }
   }
   const { w, d } = rotatedFootprint(item.w, item.d, item.rotation)
   return {
@@ -30,6 +37,7 @@ function resolveItem(room: Room, item: FurnitureItem): SceneBox {
     sourceId: item.id,
     role: item.layer === 'rug' ? 'rug' : 'furniture',
     label: item.label,
+    kind: item.kind,
     box: { x: item.x, y: item.y, w, d, z: 0, h: item.h },
   }
 }
@@ -64,7 +72,7 @@ export function resolveScene(layout: Layout): Scene {
     } else if (opening.kind === 'window') {
       scene.windows.push({ id: opening.id, wall: opening.wall, from, to, sill: opening.sill, height: opening.height })
     } else {
-      scene.passages.push({ id: opening.id, wall: opening.wall, from, to })
+      scene.passages.push({ id: opening.id, wall: opening.wall, from, to, height: opening.height })
     }
   }
 
@@ -75,6 +83,7 @@ export function resolveScene(layout: Layout): Scene {
       sourceId: feature.id,
       role: 'wall-feature',
       label: feature.label ?? feature.kind,
+      kind: null,
       box: { ...footprint, z: feature.z, h: feature.height },
     })
   }

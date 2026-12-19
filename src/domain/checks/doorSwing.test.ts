@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import type { Layout } from '../model'
+import { resolveScene } from '../scene/resolveScene'
+import { doorChecks } from './doorSwing'
+import { demoAfter, demoBefore, testItem } from './testLayouts'
+
+function find(layout: Layout, prefix: string) {
+  const r = doorChecks(resolveScene(layout)).find((c) => c.id.startsWith(prefix))
+  if (!r) {
+    throw new Error(`no ${prefix} result`)
+  }
+  return r
+}
+
+describe('door swing', () => {
+  it('stops on the drawer unit in the demo "before" room', () => {
+    const r = find(demoBefore(), 'door-swing:')
+    expect(r.value).toBeCloseTo(81.8, 1)
+    expect(r.unit).toBe('deg')
+    expect(r.status).toBe('warn')
+    expect(r.message).toContain('Drawer unit')
+    expect(r.involves).toContain('drawer')
+  })
+
+  it('opens fully with 21 cm to spare in the demo "after" room', () => {
+    const r = find(demoAfter(), 'door-swing:')
+    expect(r.value).toBe(90)
+    expect(r.status).toBe('pass')
+    expect(r.message).toContain('21 cm')
+  })
+
+  it('fails when the door cannot open at all', () => {
+    const l = { ...demoAfter(), items: [testItem({ id: 'box', label: 'Box', x: 0, y: 40, w: 30, d: 30 })] }
+    const r = find(l, 'door-swing:')
+    expect(r.value).toBe(0)
+    expect(r.status).toBe('fail')
+  })
+
+  it('ignores rugs and items mounted above the door', () => {
+    const l = {
+      ...demoAfter(),
+      items: [
+        testItem({ id: 'rug', layer: 'rug', x: 20, y: 20, w: 100, d: 100, h: 1 }),
+        testItem({ id: 'shelf', layer: 'wall', w: 80, d: 25, h: 3, wall: { wall: 'back', offset: 10, z: 210 } }),
+      ],
+    }
+    expect(find(l, 'door-swing:').value).toBe(90)
+  })
+
+  it('passes out-swing doors without a swing check inside the room', () => {
+    const l: Layout = { ...demoBefore(), openings: [{ kind: 'door', id: 'door', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'end', swing: 'out' }] }
+    expect(find(l, 'door-swing:').status).toBe('pass')
+  })
+})
+
+describe('door passage', () => {
+  it('gives the clear width through the doorway at the max angle', () => {
+    const r = find(demoBefore(), 'door-passage:')
+    expect(r.value).toBeCloseTo(84.0, 0)
+    expect(r.status).toBe('pass')
+  })
+
+  it('is the full door width when the door opens fully', () => {
+    expect(find(demoAfter(), 'door-passage:').value).toBeCloseTo(98)
+  })
+})
+
+describe('door swing overlap', () => {
+  it('warns when two door swings overlap', () => {
+    const l: Layout = {
+      ...demoAfter(),
+      items: [],
+      openings: [
+        { kind: 'door', id: 'a', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'end', swing: 'in' },
+        { kind: 'door', id: 'b', wall: 'back', offset: 20, width: 90, height: 200, hinge: 'start', swing: 'in' },
+      ],
+    }
+    const overlap = doorChecks(resolveScene(l)).find((c) => c.id.startsWith('door-overlap:'))
+    expect(overlap?.status).toBe('warn')
+    expect(overlap?.involves).toEqual(['a', 'b'])
+  })
+})

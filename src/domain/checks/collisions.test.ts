@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import type { Layout } from '../model'
+import { resolveScene } from '../scene/resolveScene'
+import { collisionChecks } from './collisions'
+import { demoBefore, testItem } from './testLayouts'
+
+function run(layout: Layout) {
+  return collisionChecks(resolveScene(layout))
+}
+
+describe('collisions', () => {
+  it('reports a single pass when the touching drawer and desk do not overlap', () => {
+    const results = run(demoBefore())
+    expect(results).toHaveLength(1)
+    expect(results[0]?.status).toBe('pass')
+  })
+
+  it('fails with the overlap amount', () => {
+    const l = { ...demoBefore(), items: [testItem({ id: 'a', x: 0, y: 100, w: 50, d: 50 }), testItem({ id: 'b', x: 40, y: 100, w: 50, d: 50 })] }
+    const r = run(l).find((c) => c.status === 'fail')
+    expect(r?.value).toBe(10)
+    expect(r?.involves).toEqual(['a', 'b'])
+  })
+
+  it('does not report items at different heights', () => {
+    const l = {
+      ...demoBefore(),
+      items: [
+        testItem({ id: 'bed', x: 0, y: 100, w: 140, d: 200, h: 50 }),
+        testItem({ id: 'pic', layer: 'wall', w: 60, d: 3, h: 40, wall: { wall: 'left', offset: 0, z: 150 } }),
+      ],
+    }
+    expect(run(l).every((c) => c.status === 'pass')).toBe(true)
+  })
+
+  it('fails when an item sticks out of the room', () => {
+    const l = { ...demoBefore(), items: [testItem({ id: 'bed', x: 150, y: 50, w: 140, d: 200 })] }
+    const r = run(l).find((c) => c.id === 'outside:bed')
+    expect(r?.status).toBe('fail')
+    expect(r?.value).toBe(16)
+  })
+
+  it('fails when furniture blocks a doorway', () => {
+    const l = { ...demoBefore(), items: [testItem({ id: 'box', x: 0, y: 200, w: 30, d: 30 })], openings: [{ kind: 'door' as const, id: 'd', wall: 'left' as const, offset: 50, width: 80, height: 200, hinge: 'start' as const, swing: 'out' as const }] }
+    const r = run(l).find((c) => c.id === 'collision:box:d')
+    expect(r?.status).toBe('fail')
+  })
+
+  it('fails when a wall item overlaps a window', () => {
+    const l: Layout = {
+      ...demoBefore(),
+      items: [testItem({ id: 'tv', layer: 'wall', w: 120, d: 7, h: 70, wall: { wall: 'right', offset: 100, z: 100 } })],
+      openings: [{ kind: 'window', id: 'win', wall: 'right', offset: 150, width: 100, sill: 90, height: 120 }],
+    }
+    expect(run(l).find((c) => c.id === 'collision:tv:win')?.status).toBe('fail')
+  })
+})

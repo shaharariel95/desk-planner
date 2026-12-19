@@ -1,0 +1,157 @@
+import type { Room, Vec2 } from '../model'
+import { pointBoxDistance, pointSegmentDistance, type Box2 } from './box'
+
+export interface ClearanceGrid {
+  cols: number
+  rows: number
+  cell: number
+  /** Distance (cm) from each cell centre to the nearest obstacle; 0 = blocked. */
+  clearance: Float32Array
+}
+
+export interface Obstacles {
+  boxes: Box2[]
+  segments: [Vec2, Vec2][]
+}
+
+export function buildClearance(room: Room, obstacles: Obstacles, cell: number): ClearanceGrid {
+  const cols = Math.max(1, Math.ceil(room.width / cell))
+  const rows = Math.max(1, Math.ceil(room.depth / cell))
+  const clearance = new Float32Array(cols * rows)
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const p = { x: (c + 0.5) * cell, y: (r + 0.5) * cell }
+      let best = Infinity
+      for (const b of obstacles.boxes) {
+        best = Math.min(best, pointBoxDistance(p, b))
+      }
+      for (const [a, b] of obstacles.segments) {
+        best = Math.min(best, pointSegmentDistance(p, a, b))
+      }
+      clearance[r * cols + c] = best === Infinity ? Math.max(room.width, room.depth) : best
+    }
+  }
+  return { cols, rows, cell, clearance }
+}
+
+function cellIndex(grid: ClearanceGrid, p: Vec2): number | null {
+  const c = Math.floor(p.x / grid.cell)
+  const r = Math.floor(p.y / grid.cell)
+  if (c < 0 || r < 0 || c >= grid.cols || r >= grid.rows) {
+    return null
+  }
+  return r * grid.cols + c
+}
+
+/** Max-heap of [bottleneck, cell] pairs. */
+class MaxHeap {
+  private items: [number, number][] = []
+
+  get size(): number {
+    return this.items.length
+  }
+
+  push(item: [number, number]): void {
+    const a = this.items
+    a.push(item)
+    let i = a.length - 1
+    while (i > 0) {
+      const parent = (i - 1) >> 1
+      const p = a[parent]
+      const cur = a[i]
+      if (!p || !cur || p[0] >= cur[0]) {
+        break
+      }
+      a[parent] = cur
+      a[i] = p
+      i = parent
+    }
+  }
+
+  pop(): [number, number] | undefined {
+    const a = this.items
+    const top = a[0]
+    const last = a.pop()
+    if (a.length > 0 && last) {
+      a[0] = last
+      let i = 0
+      for (;;) {
+        const l = 2 * i + 1
+        const r = l + 1
+        let m = i
+        if ((a[l]?.[0] ?? -Infinity) > (a[m]?.[0] ?? -Infinity)) {
+          m = l
+        }
+        if ((a[r]?.[0] ?? -Infinity) > (a[m]?.[0] ?? -Infinity)) {
+          m = r
+        }
+        if (m === i) {
+          break
+        }
+        const tmp = a[m] as [number, number]
+        a[m] = a[i] as [number, number]
+        a[i] = tmp
+        i = m
+      }
+    }
+    return top
+  }
+}
+
+/** Maximin path: the route whose narrowest point is as wide as possible. Width = 2 × clearance. */
+export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2): { width: number; bottleneck: Vec2 } | null {
+  const start = cellIndex(grid, from)
+  const goal = cellIndex(grid, to)
+  if (start === null || goal === null) {
+    return null
+  }
+  const { cols, rows, clearance } = grid
+  const best = new Float32Array(cols * rows).fill(-1)
+  const via = new Int32Array(cols * rows).fill(-1)
+  const startClear = clearance[start] ?? 0
+  if (startClear <= 0) {
+    return null
+  }
+  best[start] = startClear
+  const heap = new MaxHeap()
+  heap.push([startClear, start])
+  while (heap.size > 0) {
+    const [width, idx] = heap.pop() as [number, number]
+    if (width < (best[idx] ?? -1)) {
+      continue
+    }
+    if (idx === goal) {
+      break
+    }
+    const r = Math.floor(idx / cols)
+    const c = idx % cols
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const nr = r + dr
+        const nc = c + dc
+        if ((dr === 0 && dc === 0) || nr < 0 || nc < 0 || nr >= rows || nc >= cols) {
+          continue
+        }
+        const n = nr * cols + nc
+        const w = Math.min(width, clearance[n] ?? 0)
+        if (w > 0 && w > (best[n] ?? -1)) {
+          best[n] = w
+          via[n] = idx
+          heap.push([w, n])
+        }
+      }
+    }
+  }
+  const reached = best[goal] ?? -1
+  if (reached <= 0) {
+    return null
+  }
+  let narrowest = goal
+  for (let i = goal; i !== -1; i = via[i] ?? -1) {
+    if ((clearance[i] ?? 0) < (clearance[narrowest] ?? 0)) {
+      narrowest = i
+    }
+  }
+  const bottleneck = { x: ((narrowest % cols) + 0.5) * grid.cell, y: (Math.floor(narrowest / cols) + 0.5) * grid.cell }
+  return { width: 2 * reached, bottleneck }
+}

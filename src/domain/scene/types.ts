@@ -1,5 +1,5 @@
 import type { Box3 } from '../geometry/box'
-import type { Room, Vec2, Wall } from '../model'
+import type { FurnitureKind, Room, Vec2, Wall } from '../model'
 
 export type SceneRole = 'furniture' | 'rug' | 'wall-item' | 'wall-feature'
 
@@ -8,6 +8,7 @@ export interface SceneBox {
   sourceId: string
   role: SceneRole
   label: string
+  kind: FurnitureKind | null
   box: Box3
 }
 
@@ -36,6 +37,7 @@ export interface ScenePassage {
   wall: Wall
   from: Vec2
   to: Vec2
+  height: number
 }
 
 export interface Scene {
