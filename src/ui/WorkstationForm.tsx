@@ -53,6 +53,21 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
         />
       </div>
 
+      <div className="field-row">
+        <LengthInput
+          label="From the left wall"
+          valueCm={ws.placement.x}
+          units={units}
+          onChange={(x) => dispatch({ type: 'moveWorkstation', id: ws.id, x, y: ws.placement.y })}
+        />
+        <LengthInput
+          label="From the back wall"
+          valueCm={ws.placement.y}
+          units={units}
+          onChange={(y) => dispatch({ type: 'moveWorkstation', id: ws.id, x: ws.placement.x, y })}
+        />
+      </div>
+
       <fieldset className="opening">
         <legend>Desk</legend>
         <div className="field-row">

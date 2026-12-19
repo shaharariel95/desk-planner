@@ -71,6 +71,13 @@ describe('accessibility', () => {
       expect(within(screen.getByRole('group', { name: 'Monitor 1' })).getByLabelText('Diagonal')).toBeTruthy()
     })
 
+    it('places the workstation by typed distances from the walls', () => {
+      addWorkstation()
+      fireEvent.change(screen.getByLabelText('From the left wall'), { target: { value: '119' } })
+      fireEvent.change(screen.getByLabelText('From the back wall'), { target: { value: '20' } })
+      expect(screen.getByRole('button', { name: /^Workstation, 140 by 70 cm, at 119, 20/ })).toBeTruthy()
+    })
+
     it('lists the workstation in the room and shows the person and power settings', () => {
       addWorkstation()
       const list = screen.getByRole('region', { name: 'In the room' })
