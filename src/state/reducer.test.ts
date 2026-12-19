@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { resolveScene } from '../domain/scene/resolveScene'
 import { initialEditorState, reducer } from './reducer'
 import type { EditorState } from './actions'
 
@@ -82,7 +83,19 @@ describe('reducer', () => {
     expect(rotated?.placement).toEqual({ x: 35, y: -35, rotation: 90 })
   })
 
-  it('clamps desk sizes and orders a sit-stand range', () => {
+  it('keeps the lowest sit-stand height while the highest is being typed', () => {
+    const s = reducer(initialEditorState(), { type: 'addWorkstation', at: { x: 0, y: 0 } })
+    const id = s.layout.workstations[0]?.id ?? ''
+    const desk = s.layout.workstations[0]?.desk
+    if (!desk) {
+      throw new Error('no desk')
+    }
+    const next = reducer(s, { type: 'updateWorkstation', id, patch: { desk: { ...desk, height: { min: 65, max: 1 } } } })
+    expect(next.layout.workstations[0]?.desk.height).toEqual({ min: 65, max: 1 })
+    expect(resolveScene(next.layout).workstations[0]?.desk).toMatchObject({ minTopZ: 1, maxTopZ: 65 })
+  })
+
+  it('clamps desk sizes, including both ends of a sit-stand range', () => {
     const s = reducer(initialEditorState(), { type: 'addWorkstation', at: { x: 0, y: 0 } })
     const id = s.layout.workstations[0]?.id ?? ''
     const desk = s.layout.workstations[0]?.desk
@@ -92,9 +105,9 @@ describe('reducer', () => {
     const next = reducer(s, {
       type: 'updateWorkstation',
       id,
-      patch: { desk: { ...desk, width: 0, depth: -4, thickness: 0, height: { min: 120, max: 65 }, legs: { ...desk.legs, width: 0 } } },
+      patch: { desk: { ...desk, width: 0, depth: -4, thickness: 0, height: { min: 0, max: -5 }, legs: { ...desk.legs, width: 0 } } },
     }).layout.workstations[0]?.desk
-    expect(next).toMatchObject({ width: 1, depth: 1, thickness: 1, height: { min: 65, max: 120 }, legs: { width: 1 } })
+    expect(next).toMatchObject({ width: 1, depth: 1, thickness: 1, height: { min: 1, max: 1 }, legs: { width: 1 } })
   })
 
   it('allows at most four monitors and four computers', () => {

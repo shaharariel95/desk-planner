@@ -71,7 +71,7 @@ function clampDesk(desk: Desk): Desk {
   const height =
     typeof desk.height === 'number'
       ? Math.max(MIN_SIZE, desk.height)
-      : { min: Math.max(MIN_SIZE, Math.min(desk.height.min, desk.height.max)), max: Math.max(MIN_SIZE, desk.height.min, desk.height.max) }
+      : { min: Math.max(MIN_SIZE, desk.height.min), max: Math.max(MIN_SIZE, desk.height.max) }
   return {
     ...clampSizes(desk, ['width', 'depth', 'thickness']),
     height,

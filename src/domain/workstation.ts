@@ -11,5 +11,5 @@ export function workstationSize(ws: Workstation): { w: number; d: number } {
 
 export function deskHeightRange(ws: Workstation): { min: number; max: number } {
   const h = ws.desk.height
-  return typeof h === 'number' ? { min: h, max: h } : h
+  return typeof h === 'number' ? { min: h, max: h } : { min: Math.min(h.min, h.max), max: Math.max(h.min, h.max) }
 }
