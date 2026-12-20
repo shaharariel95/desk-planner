@@ -213,6 +213,20 @@ describe('wall features', () => {
   })
 })
 
+describe('wall items', () => {
+  it('hangs a wall item on a wall the room still has', () => {
+    let s = reducer(initialEditorState(), { type: 'removeCorner', id: 'back' })
+    s = reducer(s, { type: 'addItem', kind: 'picture', at: { x: 50, y: 50 } })
+    expect(() => resolveScene(s.layout)).not.toThrow()
+    expect(s.layout.items.at(-1)!.wall!.wall).toBe('right')
+  })
+
+  it('hangs a wall item where the action says', () => {
+    const s = reducer(initialEditorState(), { type: 'addItem', kind: 'picture', at: { x: 50, y: 50 }, mount: { wall: 'left', offset: 40 } })
+    expect(s.layout.items.at(-1)!.wall).toEqual({ wall: 'left', offset: 40, z: 150 })
+  })
+})
+
 describe('compare', () => {
   function named(name: string): EditorState {
     const s = initialEditorState()
