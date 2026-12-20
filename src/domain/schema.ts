@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import type { CompareState, EditorState } from '../state/actions'
-import type { Layout, Person, PowerSettings } from './model'
+import type { Layout, Person, PowerSettings, Room } from './model'
+import { isValidRoom } from './geometry/polygon'
+import { MAX_CORNERS, rectRoom } from './walls'
 import type { Units } from './units'
 
 // Must run before any schema is built: zod probes `new Function` then, which the CSP (no unsafe-eval) reports.
 z.config({ jitless: true })
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 export const MAX_LENGTH_CM = 2000
 export const MAX_ITEMS = 300
 const MAX_WORKSTATIONS = 20
@@ -26,14 +28,34 @@ export type ParseResult = { ok: true; state: PersistedState } | { ok: false; rea
 
 export type Migrations = Record<number, (old: unknown) => unknown>
 
+interface Version2Layout {
+  room: { width: number; depth: number; height: number; floorTile?: { size: number } }
+}
+
+function cornersOf<T extends Version2Layout>(layout: T): Omit<T, 'room'> & { room: Room } {
+  const { width, depth, height, floorTile } = layout.room
+  const room = rectRoom(width, depth, height)
+  return { ...layout, room: floorTile ? { ...room, floorTile } : room }
+}
+
 export const migrations: Migrations = {
   1: (old) => ({ ...(old as object), version: 2 }),
+  2: (old) => {
+    const v2 = old as { layout: Version2Layout; compare: { other: Version2Layout } | null }
+    return {
+      ...v2,
+      version: 3,
+      layout: cornersOf(v2.layout),
+      compare: v2.compare && { ...v2.compare, other: cornersOf(v2.compare.other) },
+    }
+  },
 }
 
 const size = z.number().min(1).max(MAX_LENGTH_CM)
 const amount = z.number().min(0)
 const coord = z.number()
-const wall = z.enum(['back', 'right', 'front', 'left'])
+const wall = z.string()
+const corner = z.object({ id: z.string(), name: z.string(), x: z.number().min(-MAX_LENGTH_CM).max(MAX_LENGTH_CM), y: z.number().min(-MAX_LENGTH_CM).max(MAX_LENGTH_CM) })
 const rotation = z.number().int().min(0).max(359)
 
 const opening = z.discriminatedUnion('kind', [
@@ -168,11 +190,20 @@ const workstation = z.object({
 const layout = z.object({
   id: z.string(),
   name: z.string(),
-  room: z.object({ width: size, depth: size, height: size, floorTile: z.object({ size }).optional() }),
+  room: z.object({ corners: z.array(corner).min(3).max(MAX_CORNERS), height: size, floorTile: z.object({ size }).optional() }),
   openings: z.array(opening).max(MAX_WALL_ELEMENTS),
   wallFeatures: z.array(wallFeature).max(MAX_WALL_ELEMENTS),
   items: z.array(item).max(MAX_ITEMS),
   workstations: z.array(workstation).max(MAX_WORKSTATIONS),
+}).superRefine((l, ctx) => {
+  const ids = new Set(l.room.corners.map((c) => c.id))
+  const refs = [...l.openings.map((o) => o.wall), ...l.wallFeatures.map((f) => f.wall), ...l.items.flatMap((i) => (i.wall ? [i.wall.wall] : []))]
+  if (ids.size !== l.room.corners.length || refs.some((r) => !ids.has(r))) {
+    ctx.addIssue({ code: 'custom', message: 'Every wall must be one of the room’s walls' })
+  }
+  if (!isValidRoom(l.room)) {
+    ctx.addIssue({ code: 'custom', message: 'The walls must not cross, and must run clockwise' })
+  }
 }) satisfies z.ZodType<Layout>
 
 const persisted = z.object({

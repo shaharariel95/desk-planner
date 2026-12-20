@@ -1,6 +1,8 @@
 import type { CheckResult } from '../domain/checks/types'
 import type { Layout } from '../domain/model'
 import { formatLength, type Units } from '../domain/units'
+import { polygonArea, roomPolygon } from '../domain/geometry/polygon'
+import { isRectangle, roomBounds, roomWalls } from '../domain/walls'
 
 interface TitleBlockProps {
   layout: Layout
@@ -10,8 +12,10 @@ interface TitleBlockProps {
 }
 
 export function TitleBlock({ layout, checks, units, drawing }: TitleBlockProps) {
-  const { room } = layout
-  const area = (room.width * room.depth) / 10000
+  const room = roomBounds(layout.room)
+  const area = polygonArea(roomPolygon(layout.room)) / 10000
+  const size = `${formatLength(room.w, units)} × ${formatLength(room.d, units)}`
+  const walls = roomWalls(layout.room).length
   const failing = checks.filter((c) => c.status === 'fail').length
   const warnings = checks.filter((c) => c.status === 'warn').length
   return (
@@ -24,9 +28,7 @@ export function TitleBlock({ layout, checks, units, drawing }: TitleBlockProps) 
       </div>
       <div>
         <dt>Room</dt>
-        <dd>
-          {formatLength(room.width, units)} × {formatLength(room.depth, units)}
-        </dd>
+        <dd>{isRectangle(layout.room) ? size : `${walls} walls, ${size} overall`}</dd>
       </div>
       <div>
         <dt>Floor</dt>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MAX_MONITORS, MONITORS, monitorById } from '../data/monitors'
-import type { Computer, Room, Wall } from '../domain/model'
-import type { OnboardingAnswers } from '../domain/presets/onboarding'
+import type { Computer, Wall } from '../domain/model'
+import type { OnboardingAnswers, RoomAnswer } from '../domain/presets/onboarding'
 import type { Units } from '../domain/units'
 import { LengthInput } from './LengthInput'
 import { ModelSelect } from './MonitorsForm'
@@ -39,7 +39,7 @@ type Desk = NonNullable<OnboardingAnswers['desk']>
 export function Onboarding({ units, onUnits, onFinish, onDemo, onSkip }: OnboardingProps) {
   const [step, setStep] = useState(0)
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set())
-  const [room, setRoom] = useState<Room>({ width: 300, depth: 300, height: 250 })
+  const [room, setRoom] = useState<RoomAnswer>({ width: 300, depth: 300, height: 250 })
   const [door, setDoor] = useState<Door>({ wall: 'front', offset: 20, width: 80, height: 200, hinge: 'start', swing: 'in' })
   const [hasWindow, setHasWindow] = useState(false)
   const [windowDraft, setWindowDraft] = useState<WindowAnswer>({ wall: 'back', offset: 50, width: 100, sill: 90, height: 120 })

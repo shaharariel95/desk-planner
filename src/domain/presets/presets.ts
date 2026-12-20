@@ -1,5 +1,6 @@
 import { defaultWorkstation } from '../../data/workstation'
 import { blankLayout, type FurnitureItem, type Layout, type Opening, type Workstation } from '../model'
+import { rectRoom } from '../walls'
 
 export interface Preset {
   id: 'small-office-before' | 'small-office-after' | 'bedroom-office' | 'blank'
@@ -25,7 +26,7 @@ function office(id: string, name: string, items: FurnitureItem[], ws: Workstatio
   return {
     id,
     name,
-    room: { width: 274, depth: 300, height: 250 },
+    room: rectRoom(274, 300, 250),
     openings: [officeDoor],
     wallFeatures: [],
     items: [...items, ...officeWallItems()],
@@ -134,7 +135,7 @@ function bedroomOffice(): Layout {
   return {
     id: 'bedroom-office',
     name: 'Bedroom office',
-    room: { width: 360, depth: 320, height: 250 },
+    room: rectRoom(360, 320, 250),
     openings: [
       { kind: 'door', id: 'door', wall: 'front', offset: 20, width: 80, height: 200, hinge: 'start', swing: 'in' },
       { kind: 'window', id: 'window', wall: 'left', offset: 60, width: 120, sill: 90, height: 120 },

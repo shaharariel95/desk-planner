@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { FurnitureItem, Layout } from '../model'
+import type { FurnitureItem, Layout, Room } from '../model'
 import { demoAfterWs } from '../checks/testLayouts'
 import { quadOfBox } from '../geometry/shape'
+import { rectRoom } from '../walls'
 import { resolveScene } from './resolveScene'
 import type { Scene } from './types'
 
@@ -9,7 +10,7 @@ function layout(patch: Partial<Layout> = {}): Layout {
   return {
     id: 't',
     name: 'Test',
-    room: { width: 274, depth: 300, height: 250 },
+    room: rectRoom(274, 300, 250),
     openings: [
       { kind: 'door', id: 'door', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'end', swing: 'in' },
     ],
@@ -76,6 +77,28 @@ describe('resolveScene', () => {
     for (const ws of scene.workstations) {
       expect(sorted(ws.shape)).toEqual(sorted(quadOfBox(ws.footprint)))
     }
+  })
+
+  it('lays a wall item along an angled wall', () => {
+    const room: Room = {
+      corners: [
+        { id: 'k0', name: 'Wall 1', x: 0, y: 0 },
+        { id: 'k1', name: 'Wall 2', x: 200, y: 200 },
+        { id: 'k2', name: 'Wall 3', x: 0, y: 200 },
+      ],
+      height: 250,
+    }
+    const scene = resolveScene({ ...layout({ items: [item({ id: 'shelf', layer: 'wall', w: 80, d: 25, h: 20, wall: { wall: 'k0', offset: 20, z: 120 } })] }), openings: [], room })
+    const b = boxOf(scene, 'shelf')
+    expect(b.angle).toBe(45)
+    expect(b.wall).toBe('k0')
+    const [p, q, qIn, pIn] = b.shape
+    expect(Math.abs(p.x - p.y)).toBeLessThan(1e-9)
+    expect(Math.abs(q.x - q.y)).toBeLessThan(1e-9)
+    expect(Math.hypot(q.x - p.x, q.y - p.y)).toBeCloseTo(80, 9)
+    expect(Math.hypot(p.x, p.y)).toBeCloseTo(20, 9)
+    expect((pIn.y - pIn.x) / Math.SQRT2).toBeCloseTo(25, 9)
+    expect((qIn.y - qIn.x) / Math.SQRT2).toBeCloseTo(25, 9)
   })
 
   it('rotates floor footprints', () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Layout } from '../model'
+import type { Layout, Room } from '../model'
 import { resolveScene } from '../scene/resolveScene'
 import { doorChecks } from './doorSwing'
-import { demoAfter, demoBefore, testItem } from './testLayouts'
+import { demoAfter, demoBefore, lRoom, testItem } from './testLayouts'
 
 function find(layout: Layout, prefix: string) {
   const r = doorChecks(resolveScene(layout)).find((c) => c.id.startsWith(prefix))
@@ -13,6 +13,23 @@ function find(layout: Layout, prefix: string) {
 }
 
 describe('door swing', () => {
+  it('stops at a wall leaning over the door, and names that wall', () => {
+    const room: Room = {
+      corners: [
+        { id: 'k0', name: 'Back wall', x: 0, y: 0 },
+        { id: 'k1', name: 'Slope wall', x: 300, y: 0 },
+        { id: 'k2', name: 'Left wall', x: 0, y: 300 },
+      ],
+      height: 250,
+    }
+    const door = { kind: 'door' as const, id: 'd', wall: 'k0', offset: 200, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const }
+    const layout = { ...demoBefore(), room, items: [], workstations: [], wallFeatures: [], openings: [door] }
+    const r = find(layout, 'door-swing:')
+    // The tip (200 + 80 cos θ, 80 sin θ) meets x + y = 300 at θ = asin(1.25 / √2) − 45°.
+    expect(r.value).toBeCloseTo((Math.asin(1.25 / Math.SQRT2) * 180) / Math.PI - 45, 1)
+    expect(r.message).toContain('Slope wall stops it')
+  })
+
   it('stops on the drawer unit in the demo "before" room', () => {
     const r = find(demoBefore(), 'door-swing:')
     expect(r.value).toBeCloseTo(81.8, 1)
@@ -93,5 +110,18 @@ describe('door swing overlap', () => {
     const overlap = doorChecks(resolveScene(l)).find((c) => c.id.startsWith('door-overlap:'))
     expect(overlap?.status).toBe('warn')
     expect(overlap?.involves).toEqual(['a', 'b'])
+  })
+})
+
+describe('door wording on any outline', () => {
+  it('names a door by its wall, keeping "Wall 4" capitalised inside a sentence', () => {
+    const door = (id: string, wall: string, offset: number) =>
+      ({ kind: 'door', id, wall, offset, width: 80, height: 200, hinge: 'start', swing: 'in' }) as const
+    const l: Layout = { ...demoBefore(), room: lRoom(), items: [], openings: [door('a', 'c3', 10), door('b', 'c4', 10)] }
+    const checks = doorChecks(resolveScene(l))
+    expect(checks.map((c) => c.title)).toContain('Door on Wall 4: opening angle')
+    expect(checks.find((c) => c.id.startsWith('door-overlap:'))?.message).toBe(
+      'The door on Wall 4 and the door on the front wall swing through the same floor space, so they can hit each other.',
+    )
   })
 })

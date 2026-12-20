@@ -28,6 +28,8 @@ export interface SceneBox {
   workstationId?: string
   /** Floor furniture: which way its front faces. */
   rotation?: Rotation
+  /** Wall items and wall features: the wall they hang on. */
+  wall?: Wall
   feature?: { kind: WallFeature['kind']; wall: Wall }
 }
 

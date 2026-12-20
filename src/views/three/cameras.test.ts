@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { demoAfterWs, testWorkstation } from '../../domain/checks/testLayouts'
 import { blankLayout, type Rotation } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
+import { rectRoom } from '../../domain/walls'
 import { cameraFor } from './cameras'
 import { M } from './space'
 
@@ -43,7 +44,7 @@ describe('cameraFor', () => {
   })
 
   it('fits the whole room, wall tops included, in the top view', () => {
-    const scene = resolveScene({ ...blankLayout(), room: { ...blankLayout().room, width: 400, depth: 300, height: 250 } })
+    const scene = resolveScene({ ...blankLayout(), room: rectRoom(400, 300, 250) })
     const cam = cameraFor(scene, 'top')
     const above = (cam?.position[1] ?? 0) - 250 * M
     const halfAngle = Math.atan((200 * M) / above) * (180 / Math.PI)
@@ -63,5 +64,20 @@ describe('cameraFor', () => {
       expect(outside, preset).toBe(true)
       expect(cam?.target).toEqual([1.5, 1.25, 1.5])
     }
+  })
+
+  it('frames a room whose outline does not start at the origin', () => {
+    const base = rectRoom(300, 200, 250)
+    const room = { ...base, corners: base.corners.map((c) => ({ ...c, x: c.x + 100, y: c.y + 50 })) }
+    const scene = resolveScene({ ...blankLayout(), room, openings: [] })
+    for (const preset of ['isometric', 'top', 'front'] as const) {
+      const cam = cameraFor(scene, preset)
+      expect(cam?.target, preset).toEqual([2.5, 1.25, 1.5])
+      const [x = 0, , z = 0] = cam?.position ?? []
+      const outside = x < 1 || x > 4 || z < 0.5 || z > 2.5
+      expect(outside || preset === 'top', preset).toBe(true)
+    }
+    const [tx = 0, , tz = 0] = cameraFor(scene, 'top')?.position ?? []
+    expect([tx, tz]).toEqual([2.5, expect.closeTo(1.51, 2)])
   })
 })

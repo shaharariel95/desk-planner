@@ -53,6 +53,17 @@ describe('history', () => {
     expect(deskOf(historyReducer(h, { type: 'undo' }).present).w).toBe(137)
   })
 
+  it('merges quick typing into one wall length or one corner angle', () => {
+    let h = start()
+    h = edit(h, { type: 'setWallLength', wall: 'back', length: 30 }, 0)
+    h = edit(h, { type: 'setWallLength', wall: 'back', length: 300 }, 300)
+    h = edit(h, { type: 'setCornerAngle', wall: 'right', angle: 80 }, 600)
+    h = edit(h, { type: 'setCornerAngle', wall: 'right', angle: 85 }, 900)
+    expect(h.past).toHaveLength(2)
+    h = edit(h, { type: 'setWallLength', wall: 'right', length: 280 }, 1000)
+    expect(h.past).toHaveLength(3)
+  })
+
   it('does not merge updates more than a second apart, or to different fields', () => {
     let h = start()
     h = edit(h, { type: 'updateItem', id: 'desk', patch: { w: 150 } }, 0)
@@ -118,6 +129,23 @@ describe('history', () => {
     h = edit(h, { type: 'turnItem', id: 'desk', rotation: 10 }, 0)
     h = edit(h, { type: 'turnItem', id: 'desk', rotation: 20 }, 10)
     expect(h.past).toHaveLength(2)
+  })
+
+  it('one corner drag is one undo step, however long it pauses', () => {
+    let h = start()
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 280, y: 0 }, gesture: 'g' }, 0)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 290, y: 0 }, gesture: 'g' }, 2000)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 300, y: 0 }, gesture: 'g' }, 5000)
+    expect(h.past).toHaveLength(1)
+    expect(historyReducer(h, { type: 'undo' }).present.layout.room.corners[1]).toMatchObject({ x: 274, y: 0 })
+  })
+
+  it('never merges typed corner moves', () => {
+    let h = start()
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 280, y: 0 } }, 0)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 290, y: 0 } }, 10)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 300, y: 0 } }, 20)
+    expect(h.past).toHaveLength(3)
   })
 
   it('caps the history at 100 steps', () => {

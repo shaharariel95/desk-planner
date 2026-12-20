@@ -7,6 +7,8 @@ export interface DoorSweepInput {
   openDir: Vec2
   length: number
   obstacles: { id: string; shape: Quad }[]
+  /** Room walls other than the door's own. */
+  walls?: { id: string; a: Vec2; b: Vec2 }[]
 }
 
 export interface DoorSweepResult {
@@ -17,6 +19,7 @@ export interface DoorSweepResult {
 
 const EPS = 1e-9
 const ANGLE_EPS = 1e-6
+const WALL_ANGLE_EPS = 1e-3
 
 function circleSegmentHits(centre: Vec2, r: number, a: Vec2, b: Vec2): Vec2[] {
   const dx = b.x - a.x
@@ -41,7 +44,7 @@ function circleSegmentHits(centre: Vec2, r: number, a: Vec2, b: Vec2): Vec2[] {
  * convex box is a box corner landing on the leaf, or the leaf tip landing on a box edge.
  */
 export function sweepDoor(input: DoorSweepInput): DoorSweepResult {
-  const { hinge, closedDir, openDir, length, obstacles } = input
+  const { hinge, closedDir, openDir, length, obstacles, walls = [] } = input
   const angleOf = (p: Vec2): number => {
     const vx = p.x - hinge.x
     const vy = p.y - hinge.y
@@ -73,6 +76,24 @@ export function sweepDoor(input: DoorSweepInput): DoorSweepResult {
       for (const p of circleSegmentHits(hinge, length, a, b)) {
         consider(angleOf(p), id, p)
       }
+    }
+  }
+
+  // A wall that meets the doorway at a corner touches the leaf only at 0° or 90°, which is no contact.
+  const considerWall = (p: Vec2, id: string): void => {
+    const angle = angleOf(p)
+    if (angle > WALL_ANGLE_EPS && angle < 90 - WALL_ANGLE_EPS) {
+      consider(angle, id, p)
+    }
+  }
+  for (const { id, a, b } of walls) {
+    for (const end of [a, b]) {
+      if (Math.hypot(end.x - hinge.x, end.y - hinge.y) <= length + EPS) {
+        considerWall(end, id)
+      }
+    }
+    for (const p of circleSegmentHits(hinge, length, a, b)) {
+      considerWall(p, id)
     }
   }
   return best

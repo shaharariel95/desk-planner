@@ -1,16 +1,8 @@
-import type { Wall, WallFeature } from '../domain/model'
+import type { WallFeature } from '../domain/model'
 import type { Action, EditorState, WallFeaturePatch } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
-
-const START_CORNER: Record<Wall, string> = { back: 'left', right: 'back', front: 'right', left: 'front' }
-
-const WALL_OPTIONS: { value: Wall; label: string }[] = [
-  { value: 'back', label: 'Back wall' },
-  { value: 'right', label: 'Right wall' },
-  { value: 'front', label: 'Front wall' },
-  { value: 'left', label: 'Left wall' },
-]
+import { neighbourRef, wallOptions } from './wallOptions'
 
 const KIND_LABEL: Record<WallFeature['kind'], string> = {
   socket: 'Socket',
@@ -29,8 +21,10 @@ interface WallFeaturesFormProps {
 
 export function WallFeaturesForm({ state, dispatch }: WallFeaturesFormProps) {
   const { units } = state
+  const { room } = state.layout
+  const walls = wallOptions(room)
   const add = (): void => {
-    const feature: WallFeature = { id: crypto.randomUUID(), kind: 'socket', wall: 'back', offset: 20, width: 8, z: 30, height: 8, protrusion: 1 }
+    const feature: WallFeature = { id: crypto.randomUUID(), kind: 'socket', wall: walls[0]!.value, offset: 20, width: 8, z: 30, height: 8, protrusion: 1 }
     dispatch({ type: 'addWallFeature', feature })
   }
 
@@ -46,10 +40,10 @@ export function WallFeaturesForm({ state, dispatch }: WallFeaturesFormProps) {
             <legend>{name}</legend>
             <div className="field-row">
               <SelectField label="Kind" value={f.kind} options={KIND_OPTIONS} onChange={(kind) => update({ kind })} />
-              <SelectField label="Wall" value={f.wall} options={WALL_OPTIONS} onChange={(wall) => update({ wall })} />
+              <SelectField label="Wall" value={f.wall} options={walls} onChange={(wall) => update({ wall })} />
             </div>
             <div className="field-row">
-              <LengthInput label={`From the ${START_CORNER[f.wall]} corner`} valueCm={f.offset} units={units} onChange={(offset) => update({ offset })} />
+              <LengthInput label={`From the corner with ${neighbourRef(room, f.wall, 'start')}`} valueCm={f.offset} units={units} onChange={(offset) => update({ offset })} />
               <LengthInput label="Width" valueCm={f.width} units={units} min={1} onChange={(width) => update({ width })} />
             </div>
             <div className="field-row">

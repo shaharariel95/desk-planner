@@ -77,11 +77,6 @@ export function quadOverlapDepth(a: Quad, b: Quad): number | null {
   return depth
 }
 
-export function quadOutsideAmount(q: Quad, room: { width: number; depth: number }): number {
-  const out = Math.max(...q.map((p) => Math.max(-p.x, -p.y, p.x - room.width, p.y - room.depth)), 0)
-  return out <= EPS ? 0 : out
-}
-
 /** Keeps the part of a convex polygon where (p − on) · normal ≥ 0 (Sutherland–Hodgman, one edge). */
 export function clipHalfPlane(poly: readonly Vec2[], on: Vec2, normal: Vec2): Vec2[] {
   const side = (p: Vec2): number => (p.x - on.x) * normal.x + (p.y - on.y) * normal.y

@@ -1,21 +1,8 @@
-import type { Opening, Wall } from '../domain/model'
+import type { Opening } from '../domain/model'
 import type { Action, EditorState } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
-
-const CORNERS: Record<Wall, { start: string; end: string }> = {
-  back: { start: 'left', end: 'right' },
-  right: { start: 'back', end: 'front' },
-  front: { start: 'right', end: 'left' },
-  left: { start: 'front', end: 'back' },
-}
-
-const WALL_OPTIONS: { value: Wall; label: string }[] = [
-  { value: 'back', label: 'Back wall' },
-  { value: 'right', label: 'Right wall' },
-  { value: 'front', label: 'Front wall' },
-  { value: 'left', label: 'Left wall' },
-]
+import { neighbourRef, wallOptions } from './wallOptions'
 
 const KIND_LABEL: Record<Opening['kind'], string> = { door: 'Door', window: 'Window', opening: 'Open doorway' }
 
@@ -26,9 +13,11 @@ interface OpeningsFormProps {
 
 export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
   const { units } = state
+  const { room } = state.layout
+  const walls = wallOptions(room)
   const add = (kind: Opening['kind']): void => {
     const id = crypto.randomUUID()
-    const base = { id, wall: 'back' as const, offset: 20 }
+    const base = { id, wall: walls[0]!.value, offset: 20 }
     const opening: Opening =
       kind === 'door'
         ? { ...base, kind, width: 80, height: 200, hinge: 'start', swing: 'in' }
@@ -43,7 +32,8 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
       <h2 id="openings-heading">Doors and windows</h2>
       {state.layout.openings.length === 0 && <p className="hint">No doors or windows yet. Add one so the checks know how people get in.</p>}
       {state.layout.openings.map((o, index) => {
-        const corners = CORNERS[o.wall]
+        const start = neighbourRef(room, o.wall, 'start')
+        const end = neighbourRef(room, o.wall, 'end')
         const update = (patch: Record<string, unknown>): void => dispatch({ type: 'updateOpening', id: o.id, patch })
         return (
           <fieldset key={o.id} className="opening">
@@ -51,8 +41,8 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
               {KIND_LABEL[o.kind]} {index + 1}
             </legend>
             <div className="field-row">
-              <SelectField label="Wall" value={o.wall} options={WALL_OPTIONS} onChange={(wall) => update({ wall })} />
-              <LengthInput label={`From the ${corners.start} corner`} valueCm={o.offset} units={units} onChange={(offset) => update({ offset })} />
+              <SelectField label="Wall" value={o.wall} options={walls} onChange={(wall) => update({ wall })} />
+              <LengthInput label={`From the corner with ${start}`} valueCm={o.offset} units={units} onChange={(offset) => update({ offset })} />
             </div>
             <div className="field-row">
               <LengthInput label="Width" valueCm={o.width} units={units} min={1} onChange={(width) => update({ width })} />
@@ -65,8 +55,8 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
                   label="Hinges"
                   value={o.hinge}
                   options={[
-                    { value: 'start', label: `${corners.start[0]?.toUpperCase()}${corners.start.slice(1)} side` },
-                    { value: 'end', label: `${corners.end[0]?.toUpperCase()}${corners.end.slice(1)} side` },
+                    { value: 'start', label: `By ${start}` },
+                    { value: 'end', label: `By ${end}` },
                   ]}
                   onChange={(hinge) => update({ hinge })}
                 />

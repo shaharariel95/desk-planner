@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { lRoom } from './checks/testLayouts'
 import { snapPosition } from './snap'
+import { rectRoom } from './walls'
 
-const room = { width: 274, depth: 300, height: 250 }
+const room = rectRoom(274, 300, 250)
 
 describe('snapPosition', () => {
   it('snaps to a nearby wall', () => {
@@ -18,6 +20,11 @@ describe('snapPosition', () => {
 
   it('rounds to the grid when edge snapping is off', () => {
     expect(snapPosition({ x: 12.4, y: 7.6, w: 40, d: 40 }, [], room, { grid: 5, edges: false })).toEqual({ x: 10, y: 10 })
+  })
+
+  it('snaps to the inner wall of an L', () => {
+    const at = snapPosition({ x: 107, y: 200, w: 40, d: 40 }, [], lRoom(), { grid: 0, edges: true })
+    expect(at.x + 40).toBe(150)
   })
 
   it('leaves the position alone with nothing in range', () => {

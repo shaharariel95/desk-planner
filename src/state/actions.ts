@@ -11,10 +11,13 @@ import type {
   Room,
   UnderDeskUnit,
   Vec2,
+  Wall,
   WallFeature,
   Workstation,
 } from '../domain/model'
 import type { Units } from '../domain/units'
+
+export type RoomPatch = Partial<Pick<Room, 'height' | 'floorTile'>>
 
 export interface CompareState {
   other: Layout
@@ -31,6 +34,8 @@ export interface EditorState {
   person: Person
   power: PowerSettings
   compare: CompareState | null
+  /** The plan shows corner handles; a view setting, never saved. */
+  editingRoom: boolean
 }
 
 export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair'>>
@@ -52,7 +57,13 @@ export type Action =
   | { type: 'turnItem'; id: string; rotation: number; gesture?: string }
   | { type: 'updateItem'; id: string; patch: ItemPatch }
   | { type: 'removeItem'; id: string }
-  | { type: 'updateRoom'; patch: Partial<Room> }
+  | { type: 'updateRoom'; patch: RoomPatch }
+  | { type: 'moveCorner'; id: string; to: Vec2; gesture?: string }
+  | { type: 'setWallLength'; wall: Wall; length: number }
+  | { type: 'setCornerAngle'; wall: Wall; angle: number }
+  | { type: 'splitWall'; wall: Wall }
+  | { type: 'removeCorner'; id: string }
+  | { type: 'setEditingRoom'; on: boolean }
   | { type: 'addOpening'; opening: Opening }
   | { type: 'updateOpening'; id: string; patch: OpeningPatch }
   | { type: 'removeOpening'; id: string }

@@ -2,11 +2,14 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { demoAfterWs, demoBeforeWs, testItem } from '../../domain/checks/testLayouts'
+import { demoAfterWs, demoBeforeWs, lRoom, testItem } from '../../domain/checks/testLayouts'
 import { quadCentre } from '../../domain/geometry/shape'
-import { blankLayout } from '../../domain/model'
+import { useReducer } from 'react'
+import { blankLayout, type Layout } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
+import { rectRoom } from '../../domain/walls'
 import type { Action } from '../../state/actions'
+import { historyReducer, initialHistory } from '../../state/history'
 import { initialEditorState } from '../../state/reducer'
 import { PlanView } from './PlanView'
 import { LONG_PRESS_MS } from './useDrag'
@@ -245,6 +248,112 @@ describe('touch drags', () => {
     fireEvent.pointerMove(ws, { ...touch, clientX: 170, clientY: 70 })
     fireEvent.pointerUp(ws, { ...touch, clientX: 170, clientY: 70 })
     expect(moves()).toHaveLength(1)
+  })
+})
+
+describe('corner handles', () => {
+  function Harness({ layout }: { layout: Layout }) {
+    const [h, send] = useReducer(historyReducer, initialHistory({ ...initialEditorState(), layout, editingRoom: true }))
+    return (
+      <>
+        <PlanView
+          scene={resolveScene(h.present.layout)}
+          checks={[]}
+          state={h.present}
+          dispatch={(action) => send({ type: 'edit', action, at: Date.now() })}
+          description="Room."
+        />
+        <output data-testid="corners">{JSON.stringify(h.present.layout.room.corners.map((c) => [c.id, c.x, c.y]))}</output>
+        <button type="button" onClick={() => send({ type: 'undo' })}>
+          Undo
+        </button>
+      </>
+    )
+  }
+
+  const rect = (): Layout => ({ ...blankLayout(), room: rectRoom(274, 300, 250), openings: [] })
+  const corners = (): [string, number, number][] => JSON.parse(screen.getByTestId('corners').textContent ?? '[]')
+  const rightCorner = () => screen.getByRole('button', { name: /^Corner of the back wall and the right wall/ })
+
+  it('shows the handles when room editing is switched on', () => {
+    render(<App />)
+    const toggle = screen.getByRole('button', { name: 'Edit room shape' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryAllByRole('button', { name: /^Corner of / })).toHaveLength(0)
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByRole('button', { name: /^Corner of / })).toHaveLength(4)
+    expect(screen.getAllByRole('button', { name: /^Add a corner to / })).toHaveLength(4)
+  })
+
+  it('moves a corner with the arrow keys, and Shift moves it 10 cm', () => {
+    render(<Harness layout={rect()} />)
+    expect(rightCorner().getAttribute('aria-label')).toBe('Corner of the back wall and the right wall, at 274, 0')
+    fireEvent.keyDown(rightCorner(), { key: 'ArrowRight' })
+    expect(corners()[1]).toEqual(['right', 275, 0])
+    fireEvent.keyDown(rightCorner(), { key: 'ArrowDown', shiftKey: true })
+    expect(corners()[1]).toEqual(['right', 275, 10])
+  })
+
+  it('removes a corner with Delete, but never below three', () => {
+    render(<Harness layout={rect()} />)
+    fireEvent.keyDown(rightCorner(), { key: 'Delete' })
+    expect(corners()).toHaveLength(3)
+    fireEvent.keyDown(screen.getAllByRole('button', { name: /^Corner of / })[0]!, { key: 'Delete' })
+    expect(corners()).toHaveLength(3)
+  })
+
+  it('adds a corner in the middle of a wall', () => {
+    render(<Harness layout={rect()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a corner to the back wall' }))
+    expect(corners()).toHaveLength(5)
+    expect(corners()[1]?.slice(1)).toEqual([137, 0])
+  })
+
+  it('drags a corner as one undo step, and Escape puts it back', () => {
+    const { container } = render(<Harness layout={rect()} />)
+    const hit = () => rightCorner().querySelector('.corner-hit')!
+    fireEvent.pointerDown(hit(), { button: 0, pointerId: 1, clientX: 274, clientY: 0 })
+    fireEvent.pointerMove(hit(), { pointerId: 1, clientX: 290, clientY: 5 })
+    fireEvent.pointerMove(hit(), { pointerId: 1, clientX: 300, clientY: 10 })
+    fireEvent.pointerUp(hit(), { pointerId: 1 })
+    expect(corners()[1]).toEqual(['right', 300, 10])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(corners()[1]).toEqual(['right', 274, 0])
+    fireEvent.pointerDown(hit(), { button: 0, pointerId: 2, clientX: 274, clientY: 0 })
+    fireEvent.pointerMove(hit(), { pointerId: 2, clientX: 290, clientY: 5 })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(corners()[1]).toEqual(['right', 274, 0])
+    expect(container.querySelector('[data-testid="rotate-knob"]')).toBeNull()
+  })
+})
+
+describe('room outline', () => {
+  function renderL() {
+    const layout = {
+      ...blankLayout(),
+      room: lRoom(),
+      openings: [{ kind: 'window' as const, id: 'win', wall: 'c3', offset: 40, width: 60, sill: 90, height: 120 }],
+    }
+    const state = { ...initialEditorState(), layout }
+    return render(<PlanView scene={resolveScene(layout)} checks={[]} state={state} dispatch={() => {}} description="Room." />)
+  }
+
+  it('draws an L as a six-cornered floor with its walls around it', () => {
+    const { container } = renderL()
+    expect(container.querySelector('polygon.floor')?.getAttribute('points')?.trim().split(/\s+/)).toHaveLength(6)
+    expect(container.querySelector('title')?.textContent).toBe('Plan view of the room, 6 walls, 300 by 300 cm overall')
+  })
+
+  it('draws a window turned to its wall', () => {
+    const { container } = renderL()
+    expect(container.querySelector('g.window')?.getAttribute('transform')).toMatch(/rotate\(90 /)
+  })
+
+  it('keeps the rectangle title', () => {
+    const state = initialEditorState()
+    const { container } = render(<PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={() => {}} description="Room." />)
+    expect(container.querySelector('title')?.textContent).toBe('Plan view of the room, 300 by 300 cm')
   })
 })
 

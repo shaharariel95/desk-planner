@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveScene } from '../../domain/scene/resolveScene'
-import { demoAfterWs, demoBefore, testItem } from '../../domain/checks/testLayouts'
+import { demoAfterWs, demoBefore, lRoom, testItem } from '../../domain/checks/testLayouts'
 import { blankLayout } from '../../domain/model'
 import { dimensionLines, type DimLine } from './dimensions'
 
@@ -49,6 +49,20 @@ describe('dimensionLines', () => {
     const lDesk = { ...ws, desk: { ...ws.desk, shape: 'L' as const, wing: { side: 'right' as const, length: 120, depth: 50 } } }
     const lLines = dimensionLines(resolveScene({ ...l, workstations: [lDesk] }), 'ws')
     expect(lLines.map((x) => x.label)).toContain(120)
+  })
+
+  it('dimensions every wall of an L, outside it', () => {
+    const lines = dimensionLines(resolveScene({ ...blankLayout(), openings: [], room: lRoom() }), null)
+    expect(lines.map((l) => l.label)).toEqual([300, 150, 150, 150, 150, 300])
+    expect(lines.every((l) => l.offset > 0)).toBe(true)
+  })
+
+  it('measures an item in an L to its two nearest walls, square to each', () => {
+    const layout = { ...blankLayout(), openings: [], room: lRoom(), items: [testItem({ id: 'box', x: 100, y: 200, w: 30, d: 30 })] }
+    const gaps = dimensionLines(resolveScene(layout), 'box').filter((l) => l.offset === 0)
+    expect(gaps.map((l) => l.label).sort((a, b) => a - b)).toEqual([20, 70])
+    const inner = gaps.find((l) => l.label === 20)
+    expect(inner?.from.x === 150 || inner?.to.x === 150).toBe(true)
   })
 
   it('draws the left-wall distance from the wall to the item edge', () => {

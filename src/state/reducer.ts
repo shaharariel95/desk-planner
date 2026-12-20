@@ -9,11 +9,10 @@ import {
   type Layout,
   type Opening,
   type Rotation,
-  type Wall,
   type WallFeature,
   type Workstation,
 } from '../domain/model'
-import { wallLength } from '../domain/walls'
+import { fitOpenings, moveCorner, removeCorner, setCornerAngle, setWallLength, splitWall } from '../domain/roomEdit'
 import { workstationSize } from '../domain/workstation'
 import type { Action, EditorState } from './actions'
 
@@ -36,19 +35,9 @@ function clampSizes<T extends object>(patch: T, keys: (keyof T & string)[]): T {
   return out as T
 }
 
-function fitToWall<T extends { wall: Wall; offset: number; width: number }>(room: Layout['room'], o: T): T {
-  const length = wallLength(room, o.wall)
-  const width = Math.min(o.width, length)
-  const offset = Math.min(Math.max(0, o.offset), length - width)
-  return width === o.width && offset === o.offset ? o : { ...o, width, offset }
-}
-
-function fitOpenings(layout: Layout): Layout {
-  return {
-    ...layout,
-    openings: layout.openings.map((o) => fitToWall(layout.room, o)),
-    wallFeatures: layout.wallFeatures.map((f) => fitToWall(layout.room, f)),
-  }
+/** A refused room edit leaves the state as it was. */
+function withLayout(state: EditorState, layout: Layout | null): EditorState {
+  return layout ? { ...state, layout } : state
 }
 
 function clampFeature(f: WallFeature): WallFeature {
@@ -64,6 +53,7 @@ export function initialEditorState(): EditorState {
     person: defaultPerson(),
     power: defaultPower(),
     compare: null,
+    editingRoom: false,
   }
 }
 
@@ -144,10 +134,18 @@ export function reducer(state: EditorState, action: Action): EditorState {
         layout: { ...layout, items: layout.items.filter((i) => i.id !== action.id) },
         selectedId: state.selectedId === action.id ? null : state.selectedId,
       }
-    case 'updateRoom': {
-      const room = { ...layout.room, ...clampSizes(action.patch, ['width', 'depth', 'height']) }
-      return { ...state, layout: fitOpenings({ ...layout, room }) }
-    }
+    case 'updateRoom':
+      return { ...state, layout: { ...layout, room: { ...layout.room, ...clampSizes(action.patch, ['height']) } } }
+    case 'moveCorner':
+      return withLayout(state, moveCorner(layout, action.id, action.to))
+    case 'setWallLength':
+      return withLayout(state, setWallLength(layout, action.wall, action.length))
+    case 'setCornerAngle':
+      return withLayout(state, setCornerAngle(layout, action.wall, action.angle))
+    case 'splitWall':
+      return withLayout(state, splitWall(layout, action.wall, crypto.randomUUID()))
+    case 'removeCorner':
+      return withLayout(state, removeCorner(layout, action.id))
     case 'addOpening':
       return { ...state, layout: fitOpenings({ ...layout, openings: [...layout.openings, action.opening] }) }
     case 'updateOpening': {
@@ -177,6 +175,8 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return { ...state, selectedId: action.id }
     case 'setUnits':
       return { ...state, units: action.units }
+    case 'setEditingRoom':
+      return { ...state, editingRoom: action.on }
     case 'setSnap':
       return { ...state, snap: { ...state.snap, ...action.patch } }
     case 'addWorkstation': {

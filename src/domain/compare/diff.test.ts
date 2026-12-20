@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { demoAfter, demoAfterWs, demoBefore, demoBeforeWs, testItem } from '../checks/testLayouts'
 import { turnedBounds } from '../geometry/shape'
 import type { FurnitureItem } from '../model'
+import { removeCorner, splitWall } from '../roomEdit'
+import { rectRoom } from '../walls'
 import { describeChange, diffLayouts } from './diff'
 
 describe('diffLayouts', () => {
@@ -49,10 +51,18 @@ describe('diffLayouts', () => {
     expect(describeChange(changes[0]!, 'cm')).toBe('Turned Desk from 0° to 32°.')
   })
 
+  it('reports walls added, removed and changed by name', () => {
+    const before = { ...demoBefore(), room: rectRoom(274, 300, 250) }
+    const split = splitWall(before, 'back', 'new')!
+    expect(diffLayouts(before, split).map((c) => describeChange(c, 'cm'))).toEqual(['Changed the back wall from 274 cm to 137 cm.', 'Added Wall 1.'])
+    const removed = removeCorner(split, 'right')!
+    expect(diffLayouts(split, removed).map((c) => describeChange(c, 'cm'))).toEqual(['Changed Wall 1 from 137 cm to 330 cm.', 'Removed the right wall.'])
+  })
+
   it('reports a room resize and a changed door', () => {
     const before = demoBefore()
     const door = before.openings[0]!
-    const after = { ...before, room: { ...before.room, width: 300 }, openings: [{ ...door, offset: 150 }] }
+    const after = { ...before, room: rectRoom(300, 300, 250), openings: [{ ...door, offset: 150 }] }
     expect(diffLayouts(before, after)).toEqual([
       { kind: 'room', from: { w: 274, d: 300, h: 250 }, to: { w: 300, d: 300, h: 250 } },
       { kind: 'opening', id: 'door', label: 'Door on the left wall' },

@@ -4,11 +4,13 @@ import axe from 'axe-core'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../App'
 import { runChecks } from '../domain/checks/runChecks'
-import { demoAfterWs } from '../domain/checks/testLayouts'
+import { demoAfterWs, lRoom } from '../domain/checks/testLayouts'
+import { blankLayout } from '../domain/model'
 import { presetById } from '../domain/presets/presets'
 import { resolveScene } from '../domain/scene/resolveScene'
 import { toPersisted } from '../domain/schema'
 import { initialEditorState, reducer } from '../state/reducer'
+import { PlanView } from '../views/plan/PlanView'
 import { PrintSheet } from '../views/print/PrintSheet'
 
 afterEach(cleanup)
@@ -28,6 +30,20 @@ describe('accessibility', () => {
     const { container } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Double bed' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add window' }))
+    expect(await violations(container)).toEqual([])
+  })
+
+  it('keeps axe clean on an L-shaped plan', async () => {
+    const layout = { ...blankLayout(), room: lRoom(), openings: [{ kind: 'window' as const, id: 'w', wall: 'c3', offset: 40, width: 60, sill: 90, height: 120 }] }
+    const state = { ...initialEditorState(), layout }
+    const { container } = render(<PlanView scene={resolveScene(layout)} checks={[]} state={state} dispatch={() => {}} description="An L-shaped room." />)
+    expect(await violations(container)).toEqual([])
+  })
+
+  it('keeps axe clean with the corner handles showing', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit room shape' }))
+    expect(screen.getAllByRole('button', { name: /^Corner of / })).toHaveLength(4)
     expect(await violations(container)).toEqual([])
   })
 
@@ -224,7 +240,7 @@ describe('accessibility', () => {
     render(<App />)
     let state = initialEditorState()
     state = reducer({ ...state, layout: { ...state.layout, name: 'My room' } }, { type: 'startCompare' })
-    state = reducer(state, { type: 'updateRoom', patch: { width: 400 } })
+    state = reducer(state, { type: 'setWallLength', wall: 'back', length: 400 })
     state = reducer(state, { type: 'switchLayout' })
     const file = new File([JSON.stringify(toPersisted(state))], 'my-room.json', { type: 'application/json' })
     fireEvent.change(screen.getByLabelText('Open file'), { target: { files: [file] } })

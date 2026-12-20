@@ -1,7 +1,7 @@
 import { turnedBounds } from '../geometry/shape'
-import type { Layout, Opening, Rotation, Vec2, WallFeature, Workstation } from '../model'
+import type { Layout, Opening, Room, Rotation, Vec2, WallFeature, Workstation } from '../model'
 import { formatLength, type Units } from '../units'
-import { wallName } from '../walls'
+import { isRectangle, roomBounds, roomWalls, wallRef, wallRefOf } from '../walls'
 import { workstationSize } from '../workstation'
 
 export interface Size3 {
@@ -15,6 +15,8 @@ export type Change =
   | { kind: 'moved'; id: string; label: string; dx: number; dy: number; from: Rotation; to: Rotation }
   | { kind: 'resized'; id: string; label: string; from: Size3; to: Size3 }
   | { kind: 'room'; from: Size3; to: Size3 }
+  /** A wall by name; `from` is null for a new wall, `to` for a removed one. */
+  | { kind: 'wall'; id: string; label: string; from: number | null; to: number | null }
   | { kind: 'opening'; id: string; label: string }
   | { kind: 'setup'; id: string; label: string; parts: string[] }
   | { kind: 'gear'; label: string; count: number }
@@ -42,14 +44,35 @@ const GEAR = [
   { mount: 'stand', label: 'monitor stand' },
 ] as const
 
-function onWall(name: string, wall: Opening['wall']): string {
-  return `${name} on the ${wallName(wall).toLowerCase()}`
+function onWall(room: Room, name: string, wall: Opening['wall']): string {
+  return `${name} on ${wallRefOf(room, wall)}`
+}
+
+function wallChanges(before: Room, after: Room): Change[] {
+  const was = roomWalls(before)
+  const now = new Map(roomWalls(after).map((w) => [w.id, w]))
+  const changes: Change[] = []
+  for (const w of was) {
+    const n = now.get(w.id)
+    if (!n) {
+      changes.push({ kind: 'wall', id: w.id, label: w.name, from: w.length, to: null })
+    } else if (Math.abs(n.length - w.length) >= 0.5) {
+      changes.push({ kind: 'wall', id: w.id, label: n.name, from: w.length, to: n.length })
+    }
+  }
+  const ids = new Set(was.map((w) => w.id))
+  for (const n of now.values()) {
+    if (!ids.has(n.id)) {
+      changes.push({ kind: 'wall', id: n.id, label: n.name, from: null, to: n.length })
+    }
+  }
+  return changes
 }
 
 function wallElements(layout: Layout): Map<string, { label: string; json: string }> {
   const entries = [
-    ...layout.openings.map((o) => [o.id, { label: onWall(OPENING_NAMES[o.kind], o.wall), json: JSON.stringify(o) }] as const),
-    ...layout.wallFeatures.map((f) => [f.id, { label: onWall(f.label ?? FEATURE_NAMES[f.kind], f.wall), json: JSON.stringify(f) }] as const),
+    ...layout.openings.map((o) => [o.id, { label: onWall(layout.room, OPENING_NAMES[o.kind], o.wall), json: JSON.stringify(o) }] as const),
+    ...layout.wallFeatures.map((f) => [f.id, { label: onWall(layout.room, f.label ?? FEATURE_NAMES[f.kind], f.wall), json: JSON.stringify(f) }] as const),
   ]
   return new Map(entries)
 }
@@ -122,10 +145,19 @@ function mountCount(layout: Layout, mount: 'arm' | 'stand'): number {
 
 export function diffLayouts(before: Layout, after: Layout): Change[] {
   const changes: Change[] = []
-  const roomBefore = { w: before.room.width, d: before.room.depth, h: before.room.height }
-  const roomAfter = { w: after.room.width, d: after.room.depth, h: after.room.height }
-  if (!sameSize(roomBefore, roomAfter)) {
-    changes.push({ kind: 'room', from: roomBefore, to: roomAfter })
+  const boundsBefore = roomBounds(before.room)
+  const boundsAfter = roomBounds(after.room)
+  const roomBefore = { w: boundsBefore.w, d: boundsBefore.d, h: before.room.height }
+  const roomAfter = { w: boundsAfter.w, d: boundsAfter.d, h: after.room.height }
+  if (isRectangle(before.room) && isRectangle(after.room)) {
+    if (!sameSize(roomBefore, roomAfter)) {
+      changes.push({ kind: 'room', from: roomBefore, to: roomAfter })
+    }
+  } else {
+    if (roomBefore.h !== roomAfter.h) {
+      changes.push({ kind: 'room', from: roomBefore, to: roomAfter })
+    }
+    changes.push(...wallChanges(before.room, after.room))
   }
 
   const wallsBefore = wallElements(before)
@@ -213,6 +245,16 @@ export function describeChange(c: Change, units: Units): string {
       return `Resized ${c.label} from ${formatSize(c.from, units)} to ${formatSize(c.to, units)}.`
     case 'room':
       return `Resized the room from ${formatSize(c.from, units)} to ${formatSize(c.to, units)}.`
+    case 'wall': {
+      const ref = wallRef(c.label)
+      if (c.from === null) {
+        return `Added ${ref}.`
+      }
+      if (c.to === null) {
+        return `Removed ${ref}.`
+      }
+      return `Changed ${ref} from ${formatLength(c.from, units)} to ${formatLength(c.to, units)}.`
+    }
     case 'opening':
       return `Changed the ${lowerFirst(c.label)}.`
     case 'setup': {

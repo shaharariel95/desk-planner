@@ -1,8 +1,21 @@
 import { FURNITURE_LIBRARY } from '../data/furniture'
 import { defaultWorkstation } from '../data/workstation'
+import { interiorPoint } from '../domain/geometry/polygon'
+import type { Room, Vec2 } from '../domain/model'
+import { isRectangle, roomBounds } from '../domain/walls'
 import type { Action, EditorState } from '../state/actions'
 
-const DEFAULT_DESK_WIDTH = defaultWorkstation('', { x: 0, y: 0 }).desk.width
+const DEFAULT_DESK = defaultWorkstation('', { x: 0, y: 0 }).desk
+
+/** A rectangle's workstation goes against the middle of the back wall; any other shape's, around a point on its floor. */
+function workstationSpot(room: Room): Vec2 {
+  if (isRectangle(room)) {
+    const b = roomBounds(room)
+    return { x: Math.max(b.x, Math.round(b.x + b.w / 2 - DEFAULT_DESK.width / 2)), y: b.y }
+  }
+  const p = interiorPoint(room)
+  return { x: Math.round(p.x - DEFAULT_DESK.width / 2), y: Math.round(p.y - DEFAULT_DESK.depth / 2) }
+}
 
 interface AddFurnitureProps {
   state: EditorState
@@ -11,13 +24,14 @@ interface AddFurnitureProps {
 
 export function AddFurniture({ state, dispatch }: AddFurnitureProps) {
   const { room } = state.layout
+  const centre = interiorPoint(room)
   return (
     <section className="panel-section" aria-labelledby="add-heading">
       <h2 id="add-heading">Add furniture</h2>
       <div className="button-row add-workstation">
         <button
           type="button"
-          onClick={() => dispatch({ type: 'addWorkstation', at: { x: Math.max(0, Math.round(room.width / 2 - DEFAULT_DESK_WIDTH / 2)), y: 0 } })}
+          onClick={() => dispatch({ type: 'addWorkstation', at: workstationSpot(room) })}
         >
           Add workstation
         </button>
@@ -33,7 +47,7 @@ export function AddFurniture({ state, dispatch }: AddFurnitureProps) {
               dispatch({
                 type: 'addItem',
                 kind: t.kind,
-                at: { x: Math.round(room.width / 2 - t.w / 2), y: Math.round(room.depth / 2 - t.d / 2) },
+                at: { x: Math.round(centre.x - t.w / 2), y: Math.round(centre.y - t.d / 2) },
               })
             }
           >

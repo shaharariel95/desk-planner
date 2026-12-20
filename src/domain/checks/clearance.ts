@@ -1,12 +1,10 @@
-import type { Rotation, Vec2, Wall } from '../model'
+import type { Vec2 } from '../model'
 import type { Scene, SceneBox } from '../scene/types'
+import { wallBearing, wallRefOf } from '../walls'
 import { aheadDistance, facingOf, facingShape, frontEdgeOf, wallDistance } from './ahead'
 import { round } from './labels'
 import { BLOCKING_HEIGHT, FRONT_CLEARANCE, RADIATOR_CLEARANCE, WINDOW_ZONE } from './thresholds'
 import type { CheckResult } from './types'
-
-/** The rotation whose front faces into the room from this wall. */
-const FACING: Record<Wall, Rotation> = { back: 0, right: 90, front: 180, left: 270 }
 
 function isObstacle(b: SceneBox): boolean {
   return b.role !== 'rug' && b.role !== 'wall-item' && b.role !== 'wall-feature' && b.role !== 'chair'
@@ -65,7 +63,7 @@ function radiatorChecks(scene: Scene): CheckResult[] {
     if (b.feature?.kind !== 'radiator') {
       return []
     }
-    const rotation = FACING[b.feature.wall]
+    const rotation = wallBearing(scene.room, b.feature.wall)
     const near = ahead(scene, frontEdgeOf(facingShape(b.box, rotation)), facingOf(rotation), b.sourceId)[0]
     const tooClose = near !== undefined && near.distance < RADIATOR_CLEARANCE
     return [
@@ -88,7 +86,7 @@ function radiatorChecks(scene: Scene): CheckResult[] {
 function windowChecks(scene: Scene): CheckResult[] {
   return scene.windows.flatMap((w) => {
     const tall = new Map<string, SceneBox>()
-    for (const { box, distance } of ahead(scene, [w.from, w.to], facingOf(FACING[w.wall]), w.id)) {
+    for (const { box, distance } of ahead(scene, [w.from, w.to], facingOf(wallBearing(scene.room, w.wall)), w.id)) {
       if (distance <= WINDOW_ZONE && box.box.z + box.box.h > w.sill && !tall.has(box.sourceId)) {
         tall.set(box.sourceId, box)
       }
@@ -100,7 +98,7 @@ function windowChecks(scene: Scene): CheckResult[] {
       value: round(b.box.z + b.box.h, 1),
       unit: 'cm' as const,
       threshold: `no taller than the ${round(w.sill)} cm sill within ${WINDOW_ZONE} cm`,
-      message: `${labelOf(scene, b)} is ${round(b.box.z + b.box.h)} cm tall, above the ${round(w.sill)} cm sill of the window on the ${w.wall} wall.`,
+      message: `${labelOf(scene, b)} is ${round(b.box.z + b.box.h)} cm tall, above the ${round(w.sill)} cm sill of the window on ${wallRefOf(scene.room, w.wall)}.`,
       involves: [b.sourceId],
     }))
   })

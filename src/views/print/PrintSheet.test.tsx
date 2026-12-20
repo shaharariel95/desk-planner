@@ -2,8 +2,10 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { runChecks } from '../../domain/checks/runChecks'
-import { demoAfterWs } from '../../domain/checks/testLayouts'
+import { demoAfterWs, lRoom } from '../../domain/checks/testLayouts'
+import { blankLayout } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
+import { rectRoom } from '../../domain/walls'
 import { initialEditorState } from '../../state/reducer'
 import { STATUS_WORD } from '../../ui/announceChanges'
 import { PrintSheet } from './PrintSheet'
@@ -39,7 +41,7 @@ describe('PrintSheet', () => {
   })
 
   it('says not to scale when the room is too big', () => {
-    const layout = { ...demoAfterWs(), room: { width: 1200, depth: 900, height: 250 } }
+    const layout = { ...demoAfterWs(), room: rectRoom(1200, 900, 250) }
     renderSheet(layout)
     expect(screen.getAllByText('Not to scale').length).toBeGreaterThan(0)
   })
@@ -50,5 +52,25 @@ describe('PrintSheet', () => {
       expect(screen.getByRole('img', { name: new RegExp(`^${wall} wall elevation`) })).toBeTruthy()
     }
     expect(screen.getByText('Scale 1:50')).toBeTruthy()
+  })
+
+  it('shows an elevation for every wall of an L', () => {
+    renderSheet({ ...blankLayout(), room: lRoom(), openings: [] })
+    expect(screen.getAllByRole('img', { name: / elevation, / })).toHaveLength(6)
+    expect(screen.getByRole('img', { name: /^Wall 3 elevation, 150 cm by 250 cm/ })).toBeTruthy()
+  })
+
+  it('gives an L its wall count, overall size and true floor area', () => {
+    renderSheet({ ...blankLayout(), room: lRoom(), openings: [] })
+    const block = screen.getAllByLabelText('Drawing details')[0]!
+    expect(block.textContent).toContain('6 walls, 300 cm × 300 cm overall')
+    expect(block.textContent).toContain('6.8 m²')
+  })
+
+  it('keeps a rectangle’s title block as it was', () => {
+    renderSheet()
+    const block = screen.getAllByLabelText('Drawing details')[0]!
+    expect(block.textContent).toContain('274 cm × 300 cm')
+    expect(block.textContent).toContain('8.2 m²')
   })
 })

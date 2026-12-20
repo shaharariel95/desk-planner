@@ -4,6 +4,7 @@ import type { Action, EditorState, ItemPatch } from '../state/actions'
 import { AngleInput } from './AngleInput'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
+import { wallOptions } from './wallOptions'
 
 interface ItemPropsProps {
   state: EditorState
@@ -31,12 +32,7 @@ export function ItemProps({ state, dispatch }: ItemPropsProps) {
           <SelectField<Wall>
             label="Wall"
             value={mount.wall}
-            options={[
-              { value: 'back', label: 'Back wall' },
-              { value: 'right', label: 'Right wall' },
-              { value: 'front', label: 'Front wall' },
-              { value: 'left', label: 'Left wall' },
-            ]}
+            options={wallOptions(state.layout.room)}
             onChange={(wall) => update({ wall: { ...mount, wall } })}
           />
           <LengthInput label="Along the wall" valueCm={mount.offset} units={units} onChange={(offset) => update({ wall: { ...mount, offset } })} />

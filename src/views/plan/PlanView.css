@@ -198,7 +198,8 @@
   pointer-events: none;
 }
 
-.plan .ghost rect {
+.plan .ghost rect,
+.plan .ghost .ghost-room {
   fill: none;
   stroke: var(--focus);
   stroke-width: 0.7;
@@ -232,6 +233,39 @@
 
 .plan .rotate-knob .knob-hit:active {
   cursor: grabbing;
+}
+
+.plan .corner-handles .corner-hit {
+  fill: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.plan .corner-add .corner-hit {
+  cursor: pointer;
+}
+
+.plan .corner-handles .corner-dot {
+  fill: var(--sheet);
+  stroke: var(--graphite);
+  pointer-events: none;
+}
+
+.plan .corner-handles .corner-add-dot {
+  fill: var(--sheet);
+  stroke: var(--focus);
+  stroke-dasharray: 1.5 1;
+  pointer-events: none;
+}
+
+.plan .corner-handles g:focus {
+  outline: none;
+}
+
+.plan .corner-handles g:focus-visible .corner-dot,
+.plan .corner-handles g:focus-visible .corner-add-dot {
+  fill: var(--highlighter);
+  stroke: var(--focus);
 }
 
 .plan .rotate-knob .knob-readout {

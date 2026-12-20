@@ -32,7 +32,7 @@ describe('share link', () => {
 
   it('reports a decodable but invalid state as invalid', async () => {
     const state = demoState()
-    const broken = { ...state, layout: { ...state.layout, room: { ...state.layout.room, width: -1 } } }
+    const broken = { ...state, layout: { ...state.layout, room: { ...state.layout.room, height: -1 } } }
     expect(await decodeShare(await encodeShare(broken))).toEqual({ ok: false, reason: 'invalid' })
   })
 

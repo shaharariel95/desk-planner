@@ -17,7 +17,7 @@ export type HistoryAction =
   | { type: 'undo' }
   | { type: 'redo' }
 
-const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost'])
+const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost', 'setEditingRoom'])
 
 export function initialHistory(state: EditorState): History {
   return { past: [], present: state, future: [], lastKey: null, lastAt: 0 }
@@ -26,6 +26,12 @@ export function initialHistory(state: EditorState): History {
 function mergeKey(action: Action): string | null {
   if (action.type === 'turnItem' || action.type === 'turnWorkstation') {
     return action.gesture === undefined ? null : `turn:${action.id}:${action.gesture}`
+  }
+  if (action.type === 'moveCorner') {
+    return action.gesture === undefined ? null : `corner:${action.id}:${action.gesture}`
+  }
+  if (action.type === 'setWallLength' || action.type === 'setCornerAngle') {
+    return `${action.type}|${action.wall}`
   }
   const mergeable =
     action.type.startsWith('update') || action.type.startsWith('nudge') || action.type === 'setPower' || action.type === 'renameLayout'
@@ -43,7 +49,14 @@ function mergeKey(action: Action): string | null {
 function restore(snapshot: EditorState, current: EditorState): EditorState {
   const keep = current.selectedId !== null && layoutHas(snapshot.layout, current.selectedId)
   const compare = snapshot.compare && current.compare ? { ...snapshot.compare, ghost: current.compare.ghost } : snapshot.compare
-  return { ...snapshot, units: current.units, snap: current.snap, compare, selectedId: keep ? current.selectedId : null }
+  return {
+    ...snapshot,
+    units: current.units,
+    snap: current.snap,
+    editingRoom: current.editingRoom,
+    compare,
+    selectedId: keep ? current.selectedId : null,
+  }
 }
 
 function applyEdit(h: History, action: Action, at: number): History {
@@ -55,7 +68,7 @@ function applyEdit(h: History, action: Action, at: number): History {
     return { ...h, present: next }
   }
   const key = mergeKey(action)
-  const sameGesture = key !== null && key.startsWith('turn:')
+  const sameGesture = key !== null && (key.startsWith('turn:') || key.startsWith('corner:'))
   if (key !== null && key === h.lastKey && (sameGesture || at - h.lastAt <= MERGE_WINDOW_MS)) {
     return { ...h, present: next, future: [], lastAt: at }
   }

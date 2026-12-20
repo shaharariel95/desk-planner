@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { pointInPolygon, roomPolygon } from '../geometry/polygon'
 import { resolveScene } from '../scene/resolveScene'
-import { corridorRoom, demoAfterWs, testItem } from './testLayouts'
+import { rectRoom } from '../walls'
+import { corridorRoom, demoAfterWs, lRoom, testItem } from './testLayouts'
 import { walkwayChecks } from './walkway'
 
 const bed = testItem({ id: 'bed', kind: 'bed-single', label: 'Single bed', x: 50, y: 0, w: 200, d: 90, h: 50 })
@@ -63,7 +65,7 @@ describe('walkway', () => {
     )
     const layout = {
       ...corridorRoom([...beds, ...boxes]),
-      room: { width: 1000, depth: 1000, height: 250 },
+      room: rectRoom(1000, 1000, 250),
       openings: [
         { kind: 'door' as const, id: 'd1', wall: 'front' as const, offset: 100, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const },
         { kind: 'door' as const, id: 'd2', wall: 'left' as const, offset: 100, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const },
@@ -74,6 +76,23 @@ describe('walkway', () => {
     const results = walkwayChecks(scene)
     expect(results.length).toBeGreaterThan(10)
     expect(performance.now() - t0).toBeLessThan(500)
+  })
+
+  it('walks round the corner of an L and finds its bottleneck on the floor', () => {
+    const layout = {
+      ...corridorRoom([]),
+      room: lRoom(),
+      openings: [
+        { kind: 'door' as const, id: 'd1', wall: 'c1', offset: 30, width: 80, height: 200, hinge: 'start' as const, swing: 'out' as const },
+        { kind: 'door' as const, id: 'd2', wall: 'c5', offset: 20, width: 80, height: 200, hinge: 'start' as const, swing: 'out' as const },
+      ],
+    }
+    const r = walkwayChecks(resolveScene(layout))[0]
+    expect(r?.value).toBeGreaterThan(50)
+    expect(r?.value).toBeLessThanOrEqual(150)
+    const at = r?.message.match(/at (-?\d+), (-?\d+) cm/)
+    expect(at).not.toBeNull()
+    expect(pointInPolygon({ x: Number(at?.[1]), y: Number(at?.[2]) }, roomPolygon(lRoom()))).toBe(true)
   })
 
   it('has no results when there is nothing to walk to', () => {

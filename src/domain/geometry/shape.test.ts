@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { rectRoom } from '../walls'
+import { quadOutsideRoom } from './polygon'
 import {
   insetQuad,
   pointInQuad,
@@ -8,7 +10,6 @@ import {
   quadCentre,
   quadOfBox,
   quadOpeningOverlap,
-  quadOutsideAmount,
   quadOverlapDepth,
   turnedBounds,
   turnedRect,
@@ -72,14 +73,14 @@ describe('turned shapes', () => {
     expect(quadOverlapDepth(a, next)).toBeNull()
     const lift = quadBounds(a).y
     const atWall = a.map((p) => ({ x: p.x, y: p.y - lift })) as unknown as Quad
-    expect(quadOutsideAmount(atWall, { width: 400, depth: 400 })).toBe(0)
+    expect(quadOutsideRoom(atWall, rectRoom(400, 400, 250))).toBe(0)
   })
 
   it('reports a turned corner past the wall', () => {
     const a = turnedRect({ x: 50, y: 50, ...turnedBounds(100, 50, 30) }, 100, 50, 30)
     const lift = quadBounds(a).y + 7
     const past = a.map((p) => ({ x: p.x, y: p.y - lift })) as unknown as Quad
-    expect(quadOutsideAmount(past, { width: 400, depth: 400 })).toBeCloseTo(7, 9)
+    expect(quadOutsideRoom(past, rectRoom(400, 400, 250))).toBeCloseTo(7, 9)
   })
 
   it('measures a turned item in a window strip along and across the wall', () => {

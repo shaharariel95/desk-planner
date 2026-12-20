@@ -3,7 +3,8 @@ import { initialEditorState } from '../state/reducer'
 import type { EditorState } from '../state/actions'
 import { demoAfterWs, demoBeforeWs } from './checks/testLayouts'
 import type { Layout } from './model'
-import { MAX_ITEMS, MAX_LENGTH_CM, migrations, parsePersisted, SCHEMA_VERSION, toPersisted } from './schema'
+import { MAX_ITEMS, MAX_LENGTH_CM, migrations, parsePersisted, SCHEMA_VERSION, toPersisted, type PersistedState } from './schema'
+import { rectRoom, roomBounds } from './walls'
 
 function richAfter(): Layout {
   const after = demoAfterWs()
@@ -34,6 +35,21 @@ function richAfter(): Layout {
   }
 }
 
+function roomAsVersion2(layout: Layout) {
+  const { w, d } = roomBounds(layout.room)
+  const { corners: _corners, ...rest } = layout.room
+  return { ...layout, room: { width: w, depth: d, ...rest } }
+}
+
+function asVersion2(p: PersistedState) {
+  return {
+    ...p,
+    version: 2,
+    layout: roomAsVersion2(p.layout),
+    compare: p.compare && { ...p.compare, other: roomAsVersion2(p.compare.other) },
+  }
+}
+
 function stateWith(layout: Layout, patch: Partial<EditorState> = {}): EditorState {
   return { ...initialEditorState(), layout, ...patch }
 }
@@ -61,13 +77,13 @@ describe('persisted state', () => {
 
   it('rejects sizes and counts too big to draw', () => {
     const room = richAfter()
-    room.room.width = MAX_LENGTH_CM + 1
+    room.room = rectRoom(MAX_LENGTH_CM + 1, 300, 250)
     expect(parsePersisted(toPersisted(stateWith(room)))).toEqual({ ok: false, reason: 'invalid' })
     const crowded = richAfter()
     crowded.items = Array.from({ length: MAX_ITEMS + 1 }, (_, i) => ({ ...richAfter().items[1]!, id: `rug-${i}` }))
     expect(parsePersisted(toPersisted(stateWith(crowded)))).toEqual({ ok: false, reason: 'invalid' })
     const biggest = richAfter()
-    biggest.room = { width: MAX_LENGTH_CM, depth: MAX_LENGTH_CM, height: 250 }
+    biggest.room = rectRoom(MAX_LENGTH_CM, MAX_LENGTH_CM, 250)
     expect(parsePersisted(toPersisted(stateWith(biggest))).ok).toBe(true)
   })
 
@@ -101,15 +117,43 @@ describe('persisted state', () => {
     }
   })
 
-  it('opens a version-1 file unchanged apart from its version', () => {
+  it('opens a version-1 file with its room turned into corners', () => {
     const valid = toPersisted(stateWith(richAfter()))
     expect(valid.layout.items.some((i) => i.rotation === 90)).toBe(true)
-    expect(parsePersisted({ ...valid, version: 1 })).toEqual({ ok: true, state: valid })
+    expect(parsePersisted({ ...asVersion2(valid), version: 1 })).toEqual({ ok: true, state: valid })
+  })
+
+  it('migrates a version-2 room to corners', () => {
+    const valid = toPersisted(stateWith(richAfter(), { compare: { other: demoBeforeWs(), ghost: true, originalName: 'x', showingBefore: false } }))
+    const old = asVersion2(valid)
+    expect(old.layout.room).toEqual({ width: 274, depth: 300, height: 250, floorTile: { size: 30 } })
+    const result = parsePersisted(old)
+    expect(result).toEqual({ ok: true, state: valid })
+    if (result.ok) {
+      expect(result.state.layout.room).toEqual({ ...rectRoom(274, 300, 250), floorTile: { size: 30 } })
+      expect(result.state.layout.openings.find((o) => o.kind === 'door')?.wall).toBe('left')
+    }
+  })
+
+  it('rejects a crossed room', () => {
+    const raw = JSON.parse(JSON.stringify(toPersisted(stateWith(richAfter()))))
+    const [a, b, c, d] = raw.layout.room.corners
+    raw.layout.room.corners = [a, c, b, d]
+    expect(parsePersisted(raw)).toEqual({ ok: false, reason: 'invalid' })
+  })
+
+  it('rejects a wall reference to a missing corner', () => {
+    const raw = JSON.parse(JSON.stringify(toPersisted(stateWith(richAfter()))))
+    raw.layout.openings[0].wall = 'north'
+    expect(parsePersisted(raw)).toEqual({ ok: false, reason: 'invalid' })
+    const item = JSON.parse(JSON.stringify(toPersisted(stateWith(richAfter()))))
+    item.layout.items[0].wall.wall = 'north'
+    expect(parsePersisted(item)).toEqual({ ok: false, reason: 'invalid' })
   })
 
   it('runs migrations from older versions', () => {
     const valid = toPersisted(stateWith(richAfter()))
-    const { units, ...rest } = valid
+    const { units, ...rest } = asVersion2(valid)
     const old = { ...rest, version: 0, unit: units }
     const chain = {
       ...migrations,

@@ -1,8 +1,7 @@
-import type { Box2 } from '../geometry/box'
-import { quadBounds, quadOfBox, turnedBounds, turnedRect } from '../geometry/shape'
+import { quadBounds, turnedBounds, turnedRect, type Quad } from '../geometry/shape'
 import { defaultPerson } from '../../data/workstation'
 import type { Door, FurnitureItem, Layout, Person, Room, Vec2, Wall } from '../model'
-import { pointOnWall, wallFrame } from '../walls'
+import { pointOnWall, wallBearing, wallFrame } from '../walls'
 import { workstationSize } from '../workstation'
 import { localToRoomShape } from './frame'
 import { layoutWorkstation } from './workstationLayout'
@@ -13,29 +12,27 @@ function vec(x: number, y: number): Vec2 {
   return { x: x + 0, y: y + 0 }
 }
 
-export function wallStripFootprint(room: Room, wall: Wall, offset: number, width: number, depth: number): Box2 {
+/** A strip lying against a wall: back edge on the wall, front edge `depth` into the room. */
+export function wallStripShape(room: Room, wall: Wall, offset: number, width: number, depth: number): Quad {
   const { inward } = wallFrame(room, wall)
   const p = pointOnWall(room, wall, offset)
   const q = pointOnWall(room, wall, offset + width)
-  const xs = [p.x, q.x, p.x + inward.x * depth, q.x + inward.x * depth]
-  const ys = [p.y, q.y, p.y + inward.y * depth, q.y + inward.y * depth]
-  const x = Math.min(...xs)
-  const y = Math.min(...ys)
-  return { x, y, w: Math.max(...xs) - x, d: Math.max(...ys) - y }
+  return [vec(p.x, p.y), vec(q.x, q.y), vec(q.x + inward.x * depth, q.y + inward.y * depth), vec(p.x + inward.x * depth, p.y + inward.y * depth)]
 }
 
 function resolveItem(room: Room, item: FurnitureItem): SceneBox {
   if (item.layer === 'wall' && item.wall) {
-    const footprint = wallStripFootprint(room, item.wall.wall, item.wall.offset, item.w, item.d)
+    const shape = wallStripShape(room, item.wall.wall, item.wall.offset, item.w, item.d)
     return {
       id: item.id,
       sourceId: item.id,
       role: 'wall-item',
       label: item.label,
       kind: item.kind,
-      box: { ...footprint, z: item.wall.z, h: item.h },
-      shape: quadOfBox(footprint),
-      angle: 0,
+      box: { ...quadBounds(shape), z: item.wall.z, h: item.h },
+      shape,
+      angle: wallBearing(room, item.wall.wall),
+      wall: item.wall.wall,
     }
   }
   const bounds = { x: item.x, y: item.y, ...turnedBounds(item.w, item.d, item.rotation) }
@@ -87,16 +84,17 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
   }
 
   for (const feature of layout.wallFeatures) {
-    const footprint = wallStripFootprint(room, feature.wall, feature.offset, feature.width, feature.protrusion)
+    const shape = wallStripShape(room, feature.wall, feature.offset, feature.width, feature.protrusion)
     scene.boxes.push({
       id: feature.id,
       sourceId: feature.id,
       role: 'wall-feature',
       label: feature.label ?? feature.kind,
       kind: null,
-      box: { ...footprint, z: feature.z, h: feature.height },
-      shape: quadOfBox(footprint),
-      angle: 0,
+      box: { ...quadBounds(shape), z: feature.z, h: feature.height },
+      shape,
+      angle: wallBearing(room, feature.wall),
+      wall: feature.wall,
       feature: { kind: feature.kind, wall: feature.wall },
     })
   }

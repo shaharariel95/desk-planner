@@ -1,9 +1,9 @@
 import type { CheckResult } from '../../domain/checks/types'
 import { elevationOf } from '../../domain/elevation'
-import type { Layout, Wall } from '../../domain/model'
+import type { Layout } from '../../domain/model'
 import type { Scene } from '../../domain/scene/types'
 import { formatLength, type Units } from '../../domain/units'
-import { wallName } from '../../domain/walls'
+import { roomBounds, roomWalls, wallName } from '../../domain/walls'
 import { STATUS_WORD } from '../../ui/announceChanges'
 import { formatCheckValue } from '../../ui/formatCheck'
 import { TitleBlock } from '../../ui/TitleBlock'
@@ -14,7 +14,6 @@ import { PlanView } from '../plan/PlanView'
 import { ELEVATION_CELL_MM, elevationDrawingCm, mmFor, planDrawingCm, printScale, sizeAt, type PrintScale } from './printScale'
 import './PrintSheet.css'
 
-const WALLS: Wall[] = ['back', 'right', 'front', 'left']
 const BAR_SEGMENTS = 10
 
 interface PrintSheetProps {
@@ -47,9 +46,10 @@ function ScaleBar({ scale, units }: { scale: number; units: Units }) {
 }
 
 export function PrintSheet({ scene, checks, units, layout }: PrintSheetProps) {
-  const planCm = planDrawingCm(scene.room)
+  const bounds = roomBounds(scene.room)
+  const planCm = planDrawingCm({ width: bounds.w, depth: bounds.d })
   const planScale = printScale(planCm)
-  const elevations = WALLS.map((wall) => {
+  const elevations = roomWalls(scene.room).map(({ id: wall }) => {
     const e = elevationOf(scene, wall)
     return { wall, cm: elevationDrawingCm(e.length, e.height) }
   })
@@ -97,7 +97,7 @@ export function PrintSheet({ scene, checks, units, layout }: PrintSheetProps) {
           {elevations.map((e) => (
             <figure key={e.wall}>
               <ElevationDrawing scene={scene} checks={checks} wall={e.wall} units={units} size={sizeAt(e.cm, elevationScale.scale)} />
-              <figcaption aria-hidden="true">{wallName(e.wall)}</figcaption>
+              <figcaption aria-hidden="true">{wallName(scene.room, e.wall)}</figcaption>
             </figure>
           ))}
         </div>

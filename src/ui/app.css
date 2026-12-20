@@ -493,6 +493,11 @@ button.chip:hover {
   background: var(--vellum);
 }
 
+button.quiet[aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--highlighter);
+}
+
 .button-row {
   display: flex;
   flex-wrap: wrap;
@@ -511,14 +516,16 @@ button.chip:hover {
   font-size: var(--step--1);
 }
 
-fieldset.opening {
+fieldset.opening,
+fieldset.wall-fields {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem 0.75rem;
   border: 1px solid var(--graphite-soft);
   border-radius: 3px;
 }
 
-fieldset.opening legend {
+fieldset.opening legend,
+fieldset.wall-fields legend {
   padding: 0 0.3rem;
   font-weight: 700;
 }

@@ -1,4 +1,7 @@
-export type Wall = 'back' | 'right' | 'front' | 'left'
+import { rectRoom } from './walls'
+
+/** The id of the wall's start corner. */
+export type Wall = string
 /** Whole degrees, 0–359, clockwise seen from above. */
 export type Rotation = number
 
@@ -7,9 +10,17 @@ export interface Vec2 {
   y: number
 }
 
+/** A room corner; `name` names the wall that runs from it to the next corner. */
+export interface Corner {
+  id: string
+  name: string
+  x: number
+  y: number
+}
+
 export interface Room {
-  width: number
-  depth: number
+  /** Clockwise seen from above. */
+  corners: Corner[]
   height: number
   floorTile?: { size: number }
 }
@@ -176,7 +187,7 @@ export function blankLayout(): Layout {
   return {
     id: 'blank',
     name: 'Blank room',
-    room: { width: 300, depth: 300, height: 250 },
+    room: rectRoom(300, 300, 250),
     openings: [
       { kind: 'door', id: 'door-1', wall: 'front', offset: 20, width: 80, height: 200, hinge: 'start', swing: 'in' },
     ],

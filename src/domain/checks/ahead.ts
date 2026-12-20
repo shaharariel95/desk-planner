@@ -2,6 +2,7 @@ import { cosDeg, sinDeg } from '../geometry/angle'
 import type { Box2 } from '../geometry/box'
 import { clipHalfPlane, turnedRect, type Quad } from '../geometry/shape'
 import type { Rotation, Vec2 } from '../model'
+import { rayToWalls } from '../geometry/polygon'
 import type { Scene } from '../scene/types'
 
 const EPS = 1e-6
@@ -39,23 +40,7 @@ export function aheadDistance(front: [Vec2, Vec2], facing: Vec2, other: Quad): n
   return gap >= -EPS ? Math.max(0, gap) : null
 }
 
-function rayToWall(scene: Scene, p: Vec2, facing: Vec2): number {
-  const { width, depth } = scene.room
-  const ts: number[] = []
-  if (facing.x > EPS) {
-    ts.push((width - p.x) / facing.x)
-  } else if (facing.x < -EPS) {
-    ts.push(p.x / -facing.x)
-  }
-  if (facing.y > EPS) {
-    ts.push((depth - p.y) / facing.y)
-  } else if (facing.y < -EPS) {
-    ts.push(p.y / -facing.y)
-  }
-  return Math.min(...ts)
-}
-
 /** Distance from a front edge to the wall it faces. */
 export function wallDistance(scene: Scene, front: [Vec2, Vec2], facing: Vec2): number {
-  return Math.min(rayToWall(scene, front[0], facing), rayToWall(scene, front[1], facing))
+  return Math.min(rayToWalls(scene.room, front[0], facing), rayToWalls(scene.room, front[1], facing))
 }

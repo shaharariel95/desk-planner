@@ -1,8 +1,9 @@
-import type { Vec2 } from '../../domain/model'
+import type { Room, Vec2 } from '../../domain/model'
 import { legroomSpan } from '../../domain/checks/workstation'
 import { quadEdges, type Quad } from '../../domain/geometry/shape'
 import { workstationToRoom } from '../../domain/scene/frame'
 import type { Scene } from '../../domain/scene/types'
+import { isRectangle, roomBounds, roomWalls } from '../../domain/walls'
 
 /** A dimension from `from` to `to`, drawn `offset` cm to the left of that direction. */
 export interface DimLine {
@@ -31,12 +32,49 @@ function extreme(shape: Quad, key: (p: Vec2) => number): Vec2 {
   }
 }
 
-export function dimensionLines(scene: Scene, selectedId: string | null): DimLine[] {
-  const { width, depth } = scene.room
-  const lines: DimLine[] = [
-    line({ x: 0, y: 0 }, { x: width, y: 0 }, ROOM_OFFSET),
-    line({ x: 0, y: depth }, { x: 0, y: 0 }, ROOM_OFFSET),
+/** Square lines to the four sides of a rectangle, from the item's nearest corner or side to each. */
+function rectGaps(room: Room, shape: Quad): [Vec2, Vec2][] {
+  const { x, y, w, d } = roomBounds(room)
+  const toLeft = extreme(shape, (p) => p.x)
+  const toRight = extreme(shape, (p) => -p.x)
+  const toBack = extreme(shape, (p) => p.y)
+  const toFront = extreme(shape, (p) => -p.y)
+  return [
+    [{ x, y: toLeft.y }, toLeft],
+    [toRight, { x: x + w, y: toRight.y }],
+    [{ x: toBack.x, y }, toBack],
+    [toFront, { x: toFront.x, y: y + d }],
   ]
+}
+
+const NEAREST_WALLS = 2
+
+/** Square lines to the two nearest walls the item faces within their length. */
+function outlineGaps(room: Room, shape: Quad): [Vec2, Vec2][] {
+  const gaps = roomWalls(room).flatMap((wall) => {
+    const depth = (p: Vec2): number => (p.x - wall.start.x) * wall.inward.x + (p.y - wall.start.y) * wall.inward.y
+    const p = extreme(shape, depth)
+    const gap = depth(p)
+    const foot = { x: p.x - wall.inward.x * gap, y: p.y - wall.inward.y * gap }
+    const along = (foot.x - wall.start.x) * wall.dir.x + (foot.y - wall.start.y) * wall.dir.y
+    return gap >= 0 && along >= 0 && along <= wall.length ? [{ gap, line: [foot, p] as [Vec2, Vec2] }] : []
+  })
+  return gaps
+    .sort((a, b) => a.gap - b.gap)
+    .slice(0, NEAREST_WALLS)
+    .map((g) => g.line)
+}
+
+export function dimensionLines(scene: Scene, selectedId: string | null): DimLine[] {
+  const { room } = scene
+  const rect = isRectangle(room)
+  const bounds = roomBounds(room)
+  const lines: DimLine[] = rect
+    ? [
+        line({ x: bounds.x, y: bounds.y }, { x: bounds.x + bounds.w, y: bounds.y }, ROOM_OFFSET),
+        line({ x: bounds.x, y: bounds.y + bounds.d }, { x: bounds.x, y: bounds.y }, ROOM_OFFSET),
+      ]
+    : roomWalls(room).map((w) => line(w.start, w.end, ROOM_OFFSET))
   const ws = scene.workstations.find((s) => s.id === selectedId)
   const shape = ws ? ws.shape : scene.boxes.find((b) => b.sourceId === selectedId)?.shape
   if (!shape) {
@@ -50,17 +88,7 @@ export function dimensionLines(scene: Scene, selectedId: string | null): DimLine
   const after = edges[(topAt + 1) % 4]!
   const left = midpoint(before).x <= midpoint(after).x ? before : after
   lines.push(line(top[0], top[1], ITEM_OFFSET), line(left[0], left[1], ITEM_OFFSET))
-  const toLeft = extreme(shape, (p) => p.x)
-  const toRight = extreme(shape, (p) => -p.x)
-  const toBack = extreme(shape, (p) => p.y)
-  const toFront = extreme(shape, (p) => -p.y)
-  const gaps: [Vec2, Vec2][] = [
-    [{ x: 0, y: toLeft.y }, toLeft],
-    [toRight, { x: width, y: toRight.y }],
-    [{ x: toBack.x, y: 0 }, toBack],
-    [toFront, { x: toFront.x, y: depth }],
-  ]
-  for (const [from, to] of gaps) {
+  for (const [from, to] of rect ? rectGaps(room, shape) : outlineGaps(room, shape)) {
     const gap = line(from, to, 0)
     if (gap.label > 0) {
       lines.push(gap)

@@ -1,7 +1,7 @@
 import { Edges, Html, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { FrontSide, PerspectiveCamera, type Group } from 'three'
+import { FrontSide, PerspectiveCamera, Shape, Vector2, type Group } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult, CheckStatus } from '../../domain/checks/types'
@@ -12,7 +12,7 @@ import { doorLeafPose, stepAngle } from './door'
 import { prefersReducedMotion } from './env'
 import { useCameraPose } from './useCameraPose'
 import { dimensionLabels } from './labels'
-import { floorPlane, sceneMeshes, wallPlanes, type Tone } from './meshes'
+import { floorShape, sceneMeshes, wallPlanes, type Tone } from './meshes'
 
 const GRAPHITE = '#2b3036'
 const TONE_COLOURS: Record<Tone, string> = {
@@ -85,7 +85,7 @@ interface ThreeViewProps {
 export default function ThreeView({ scene, checks, units, preset, request }: ThreeViewProps) {
   const meshes = useMemo(() => sceneMeshes(scene, checks), [scene, checks])
   const walls = useMemo(() => wallPlanes(scene), [scene])
-  const floor = floorPlane(scene)
+  const floor = useMemo(() => new Shape(floorShape(scene).map((p) => new Vector2(p.x, p.y))), [scene])
   const pose = useCameraPose(scene, preset, request)
   const doors = useMemo(() => scene.doors.map((d) => ({ door: d, target: sweepSceneDoor(scene, d).maxAngle })), [scene])
   const labels = dimensionLabels(scene, units)
@@ -101,8 +101,8 @@ export default function ThreeView({ scene, checks, units, preset, request }: Thr
       <ambientLight intensity={0.9} />
       <directionalLight position={[4, 6, 5]} intensity={1.4} />
       <CameraRig pose={pose} />
-      <mesh position={floor.position} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={floor.size} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <shapeGeometry args={[floor]} />
         <meshStandardMaterial color="#f4f2ec" />
       </mesh>
       {walls.map((w) => (
