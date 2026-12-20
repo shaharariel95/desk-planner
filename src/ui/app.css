@@ -15,15 +15,15 @@
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.5rem 1.25rem;
-  border-bottom: 1.5px solid var(--graphite);
-  background: var(--vellum-raised);
+  border-bottom: 1px solid var(--sheet-edge);
+  background: var(--sheet);
 }
 
 .share-dialog {
   max-width: min(36rem, calc(100vw - 2rem));
   border: 1.5px solid var(--graphite);
   border-radius: 3px;
-  background: var(--vellum-raised);
+  background: var(--sheet);
   color: var(--graphite);
 }
 
@@ -81,9 +81,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 1.25rem;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1.5px solid var(--graphite);
+  gap: 0.5rem 1.25rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--sheet-edge);
 }
 
 .app-header h1 {
@@ -94,12 +94,6 @@
 
 .app-header h1:focus:not(:focus-visible) {
   outline: none;
-}
-
-.app-header p {
-  margin: 0;
-  color: var(--graphite-soft);
-  font-size: var(--step--1);
 }
 
 .toolbar {
@@ -116,69 +110,77 @@
 }
 
 .sheet {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   min-width: 0;
-  padding: 1rem;
-  border-right: 1.5px solid var(--graphite);
+  padding: 1rem 1.75rem 1.5rem;
+}
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--sheet-edge);
+  background: var(--sheet);
+  box-shadow: 0 14px 30px -18px rgb(43 48 54 / 0.45);
 }
 
 .sheet-drawing {
   min-height: 0;
-  height: calc(100dvh - 14rem);
+  height: calc(100dvh - 15.5rem);
+  padding: 0.75rem 1rem 0;
+}
+
+.hint {
+  margin: 0;
+  color: var(--graphite-soft);
+  font-size: var(--step--1);
+  text-align: center;
 }
 
 .view-tabs {
   display: flex;
-  gap: 0.25rem;
-  border-bottom: 1.5px solid var(--graphite);
-  margin-bottom: 0.5rem;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--sheet-edge);
 }
 
 .view-tabs [role='tab'] {
-  margin-bottom: -1.5px;
-  border-radius: 3px 3px 0 0;
+  margin-bottom: -1px;
+  padding: 0.4rem 0 0.6rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   background: transparent;
-  color: var(--graphite);
+  color: var(--graphite-soft);
   font-weight: 400;
 }
 
 .view-tabs [role='tab']:hover {
-  background: var(--vellum);
+  background: transparent;
+  color: var(--graphite);
 }
 
 .view-tabs [role='tab'][aria-selected='true'] {
-  border-bottom-color: var(--vellum-raised);
-  background: var(--vellum-raised);
+  border-bottom-color: var(--ink);
+  color: var(--ink);
   font-weight: 700;
-}
-
-.sheet-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
 }
 
 .title-block {
   display: grid;
-  grid-template-columns: repeat(2, auto);
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
   margin: 0;
-  border: 1.5px solid var(--graphite);
-  background: var(--vellum-raised);
+  border-top: 1.5px solid var(--graphite);
   font-size: var(--step--1);
 }
 
 .title-block div {
-  padding: 0.25rem 0.6rem;
-  border-top: 1px solid var(--graphite-soft);
-  border-left: 1px solid var(--graphite-soft);
+  padding: 0.35rem 0.75rem;
+  border-left: 1px solid var(--graphite);
 }
 
 .title-block .tb-name {
-  grid-column: 1 / -1;
-  border-top: 0;
+  border-left: 0;
 }
 
 .title-block dt {
@@ -198,7 +200,6 @@
 }
 
 .as-text {
-  margin-top: 0.5rem;
   font-size: var(--step--1);
 }
 
@@ -215,6 +216,7 @@
 .panel {
   overflow-y: auto;
   max-height: calc(100dvh - 3.5rem);
+  border-left: 1px solid var(--sheet-edge);
   background: var(--vellum-raised);
 }
 
@@ -488,17 +490,33 @@ fieldset.opening legend {
   }
 
   .sheet {
-    border-right: 0;
-    border-bottom: 1.5px solid var(--graphite);
     padding: 0.5rem;
   }
 
   .sheet-drawing {
     height: 62vh;
+    padding: 0.5rem 0.5rem 0;
+  }
+
+  .title-block {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .title-block .tb-name {
+    grid-column: 1 / -1;
+  }
+
+  .title-block div:nth-child(n + 2) {
+    border-top: 1px solid var(--graphite);
+  }
+
+  .title-block div:nth-child(2n + 2) {
+    border-left: 0;
   }
 
   .panel {
     max-height: none;
+    border-left: 0;
   }
 
   .app.has-sheet .workspace {

@@ -201,7 +201,6 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
         <h1 ref={appHeading} tabIndex={-1}>
           Desk Planner
         </h1>
-        <p>Drag furniture on the plan, or select it and use the arrow keys. Shift moves 10 cm, R rotates.</p>
         <Toolbar
           canUndo={canUndo}
           canRedo={canRedo}
@@ -221,22 +220,23 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       <main className="workspace">
         <div className="sheet">
           <ViewTabs view={view} onChange={setView} />
-          <div ref={drawingRef} className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
-            {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} ghost={ghost} />}
-            {view === 'elevation' && <ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />}
-            {view === '3d' && <ThreeTab scene={scene} checks={checks} units={state.units} description={description.join(' ')} />}
-          </div>
-          <div className="sheet-footer">
-            <details className="as-text">
-              <summary>Layout as text</summary>
-              <ul>
-                {description.map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
-            </details>
+          <div className="paper">
+            <div ref={drawingRef} className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
+              {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} ghost={ghost} />}
+              {view === 'elevation' && <ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />}
+              {view === '3d' && <ThreeTab scene={scene} checks={checks} units={state.units} description={description.join(' ')} />}
+            </div>
             <TitleBlock layout={state.layout} checks={checks} units={state.units} drawing={drawing} />
           </div>
+          <p className="hint">Drag furniture on the plan, or select it and use the arrow keys. Shift moves 10 cm, R rotates.</p>
+          <details className="as-text">
+            <summary>Layout as text</summary>
+            <ul>
+              {description.map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          </details>
         </div>
         <Panel state={state} checks={checks} dispatch={dispatch} sheet={phone ? { open: sheetOpen, onToggle: () => setSheetOpen(!sheetOpen) } : undefined} />
       </main>

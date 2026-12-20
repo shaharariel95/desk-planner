@@ -97,3 +97,14 @@ describe('autosave', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).layout.name).toBe('Blank room')
   })
 })
+
+describe('drawing sheet', () => {
+  it('puts the drawing and its title block on one sheet, with the hint below it', () => {
+    render(<App />)
+    const paper = screen.getByRole('tabpanel').closest('.paper')
+    expect(paper).not.toBeNull()
+    expect(paper!.contains(screen.getByLabelText('Drawing details'))).toBe(true)
+    const hint = screen.getByText(/Drag furniture on the plan/)
+    expect(hint.closest('header')).toBeNull()
+  })
+})
