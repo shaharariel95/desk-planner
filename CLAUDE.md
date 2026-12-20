@@ -18,6 +18,7 @@ A to-scale room and multi-PC desk planner. React + TypeScript (strict) on Vite, 
 - `src/domain/`: pure TypeScript. No React and no DOM.
   - `resolveScene(layout)` turns the editable `Layout` into a `Scene` of absolute boxes and door geometry.
   - Checks and all views read **only the `Scene`**, never raw state.
+- `src/domain/presets/`: the starting plans (blank room, the small office before and after, the bedroom office) and `planFromAnswers`, which builds a plan from the setup wizard's answers.
 - `src/domain/checks/thresholds.ts` holds every pass/warn/fail limit, each named and with its rationale. Rules of thumb are marked as such.
 - `src/state/`: the reducer and typed actions. Sizes are clamped to at least 1 cm.
 - `src/views/`: the SVG plan, and later the elevations and 3D. They render the `Scene`.
