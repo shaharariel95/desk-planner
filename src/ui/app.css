@@ -502,19 +502,18 @@ fieldset.opening legend {
 
 .checks {
   display: grid;
-  gap: 0.5rem;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--sheet-edge);
   list-style: none;
 }
 
 .check-item {
   display: grid;
-  grid-template-columns: 1.6rem 1fr;
-  gap: 0.5rem;
-  padding: 0.5rem 0.6rem;
-  border-left: 3px solid var(--graphite-soft);
-  background: #fff;
+  grid-template-columns: 1.75rem 1fr;
+  gap: 0.6rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--sheet-edge);
 }
 
 .check-item p {
@@ -532,22 +531,45 @@ fieldset.opening legend {
   font-size: 0.85rem;
 }
 
-.check-fail {
-  border-left-color: var(--redline);
-}
-
 .check-fail .check-icon,
 .check-fail .check-status {
   color: var(--redline);
 }
 
-.check-warn {
-  border-left-color: var(--ochre);
+.check-fail .check-icon {
+  border-width: 2px;
 }
 
 .check-warn .check-icon,
 .check-warn .check-status {
   color: var(--ochre);
+}
+
+.check-warn .check-icon {
+  border: 2px dashed currentColor;
+}
+
+button.check-fold {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.25rem 0;
+  padding-inline: 0;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+button.check-fold:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.check-fold-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  color: var(--graphite);
+  font-size: 1.1rem;
 }
 
 .check-pass .check-icon {
