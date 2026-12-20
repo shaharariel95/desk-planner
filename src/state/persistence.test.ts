@@ -58,6 +58,17 @@ describe('loading the first plan', () => {
     expect(blank.notice).toBe('This link was made with a newer version of Desk Planner, so a blank room is shown.')
   })
 
+  it('keeps a saved plan from a newer version instead of overwriting it', async () => {
+    const result = await loadInitial({ hash: '', storage: storageWith(JSON.stringify({ ...saved, version: SCHEMA_VERSION + 1 })) })
+    expect(result.state).toEqual(initialEditorState())
+    expect(result.notice).toBe('Your saved plan was made with a newer version of Desk Planner, so a blank room is shown.')
+    expect(result.holdAutosave).toBe(true)
+    expect(result.firstVisit).toBe(false)
+    const hash = shareHash(await encodeShare(linked))
+    const viaLink = await loadInitial({ hash, storage: storageWith(JSON.stringify({ ...saved, version: SCHEMA_VERSION + 1 })) })
+    expect(viaLink.holdAutosave).toBe(true)
+  })
+
   it('ignores a saved plan that is invalid, with a notice', async () => {
     for (const value of ['{not json', JSON.stringify({ ...saved, layout: { ...saved.layout, room: null } })]) {
       const result = await loadInitial({ hash: '', storage: storageWith(value) })

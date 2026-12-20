@@ -37,7 +37,7 @@ export function fileName(layoutName: string, ext: string): string {
   return `${slug || 'desk-plan'}.${ext}`
 }
 
-type Saved = { kind: 'none' } | { kind: 'invalid' } | { kind: 'ok'; state: EditorState }
+type Saved = { kind: 'none' } | { kind: 'invalid' } | { kind: 'newer-version' } | { kind: 'ok'; state: EditorState }
 
 function readSaved(storage: Pick<Storage, 'getItem'>): Saved {
   let text: string | null
@@ -51,7 +51,7 @@ function readSaved(storage: Pick<Storage, 'getItem'>): Saved {
   }
   const parsed = parseFile(text)
   if (!parsed.ok) {
-    return { kind: 'invalid' }
+    return { kind: parsed.reason === 'newer-version' ? 'newer-version' : 'invalid' }
   }
   return { kind: 'ok', state: toEditorState(parsed.state) }
 }
@@ -63,7 +63,7 @@ export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'g
   if (token !== null) {
     const shared = await decodeShare(token)
     if (shared.ok) {
-      const protect = saved.kind === 'ok'
+      const protect = saved.kind === 'ok' || saved.kind === 'newer-version'
       const notice = protect ? "This shared plan won't replace your saved plan until you change it." : null
       return { state: toEditorState(shared.state), notice, holdAutosave: protect, firstVisit: false }
     }
@@ -76,8 +76,11 @@ export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'g
   let notice: string | null = null
   if (linkProblem) {
     notice = `${linkProblem}, so a blank room is shown.`
+  } else if (saved.kind === 'newer-version') {
+    notice = 'Your saved plan was made with a newer version of Desk Planner, so a blank room is shown.'
   } else if (saved.kind === 'invalid') {
     notice = "Your saved plan couldn't be read, so a blank room is shown."
   }
-  return { state: initialEditorState(), notice, holdAutosave: false, firstVisit: token === null && saved.kind === 'none' }
+  const holdAutosave = saved.kind === 'newer-version'
+  return { state: initialEditorState(), notice, holdAutosave, firstVisit: token === null && saved.kind === 'none' }
 }
