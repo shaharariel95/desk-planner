@@ -1,6 +1,21 @@
-import type { FurnitureItem, Layout, MonitorSpec, Opening, Workstation } from '../model'
+import type { FurnitureItem, Layout, MonitorSpec, Opening, Room, Workstation } from '../model'
 import { presetById } from '../presets/presets'
 import { rectRoom } from '../walls'
+
+/** An L: the front-right quarter of a 300 × 300 room is missing; `c3` is the inner wall at x = 150. */
+export function lRoom(): Room {
+  return {
+    corners: [
+      { id: 'c0', name: 'Back wall', x: 0, y: 0 },
+      { id: 'c1', name: 'Right wall', x: 300, y: 0 },
+      { id: 'c2', name: 'Wall 3', x: 300, y: 150 },
+      { id: 'c3', name: 'Wall 4', x: 150, y: 150 },
+      { id: 'c4', name: 'Front wall', x: 150, y: 300 },
+      { id: 'c5', name: 'Left wall', x: 0, y: 300 },
+    ],
+    height: 250,
+  }
+}
 
 export function customMonitor(label: string, diagonalIn: number, width: number): MonitorSpec {
   return {

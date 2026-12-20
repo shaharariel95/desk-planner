@@ -135,6 +135,13 @@ describe('persisted state', () => {
     }
   })
 
+  it('rejects a crossed room', () => {
+    const raw = JSON.parse(JSON.stringify(toPersisted(stateWith(richAfter()))))
+    const [a, b, c, d] = raw.layout.room.corners
+    raw.layout.room.corners = [a, c, b, d]
+    expect(parsePersisted(raw)).toEqual({ ok: false, reason: 'invalid' })
+  })
+
   it('rejects a wall reference to a missing corner', () => {
     const raw = JSON.parse(JSON.stringify(toPersisted(stateWith(richAfter()))))
     raw.layout.openings[0].wall = 'north'

@@ -2,6 +2,7 @@ import { normaliseAngle } from './geometry/angle'
 import type { Room, Rotation, Vec2, Wall } from './model'
 
 export const MIN_WALL = 20
+export const MAX_CORNERS = 24
 
 export interface WallFrame {
   start: Vec2

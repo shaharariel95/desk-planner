@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import type { CompareState, EditorState } from '../state/actions'
 import type { Layout, Person, PowerSettings, Room } from './model'
-import { rectRoom } from './walls'
+import { isValidRoom } from './geometry/polygon'
+import { MAX_CORNERS, rectRoom } from './walls'
 import type { Units } from './units'
 
 // Must run before any schema is built: zod probes `new Function` then, which the CSP (no unsafe-eval) reports.
@@ -54,7 +55,6 @@ const size = z.number().min(1).max(MAX_LENGTH_CM)
 const amount = z.number().min(0)
 const coord = z.number()
 const wall = z.string()
-const MAX_CORNERS = 24
 const corner = z.object({ id: z.string(), name: z.string(), x: z.number().min(-MAX_LENGTH_CM).max(MAX_LENGTH_CM), y: z.number().min(-MAX_LENGTH_CM).max(MAX_LENGTH_CM) })
 const rotation = z.number().int().min(0).max(359)
 
@@ -200,6 +200,9 @@ const layout = z.object({
   const refs = [...l.openings.map((o) => o.wall), ...l.wallFeatures.map((f) => f.wall), ...l.items.flatMap((i) => (i.wall ? [i.wall.wall] : []))]
   if (ids.size !== l.room.corners.length || refs.some((r) => !ids.has(r))) {
     ctx.addIssue({ code: 'custom', message: 'Every wall must be one of the room’s walls' })
+  }
+  if (!isValidRoom(l.room)) {
+    ctx.addIssue({ code: 'custom', message: 'The walls must not cross, and must run clockwise' })
   }
 }) satisfies z.ZodType<Layout>
 
