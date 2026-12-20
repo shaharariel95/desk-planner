@@ -4,6 +4,8 @@ import './index.css'
 import App from './App.tsx'
 import { loadInitial } from './state/persistence'
 import { tokenFromHash } from './state/shareLink'
+import { CrashFallback } from './ui/CrashFallback'
+import { ErrorBoundary } from './views/three/ErrorBoundary'
 
 function storage(): Pick<Storage, 'getItem'> {
   try {
@@ -21,7 +23,9 @@ void loadInitial({ hash, storage: storage() }).then(({ state, notice, holdAutosa
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App initial={state} initialNotice={notice} holdAutosave={holdAutosave} />
+      <ErrorBoundary fallback={<CrashFallback reload={() => window.location.reload()} />}>
+        <App initial={state} initialNotice={notice} holdAutosave={holdAutosave} />
+      </ErrorBoundary>
     </StrictMode>,
   )
 })

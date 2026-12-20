@@ -4,6 +4,11 @@ import type { Layout, Person, PowerSettings } from './model'
 import type { Units } from './units'
 
 export const SCHEMA_VERSION = 1
+export const MAX_LENGTH_CM = 2000
+export const MAX_ITEMS = 300
+const MAX_WORKSTATIONS = 20
+const MAX_WALL_ELEMENTS = 100
+const MAX_PARTS = 10
 
 export interface PersistedState {
   version: number
@@ -20,7 +25,7 @@ export type Migrations = Record<number, (old: unknown) => unknown>
 
 export const migrations: Migrations = {}
 
-const size = z.number().min(1)
+const size = z.number().min(1).max(MAX_LENGTH_CM)
 const amount = z.number().min(0)
 const coord = z.number()
 const wall = z.enum(['back', 'right', 'front', 'left'])
@@ -146,10 +151,12 @@ const workstation = z.object({
   label: z.string(),
   placement: z.object({ x: coord, y: coord, rotation }),
   desk,
-  monitors: z.array(monitor),
+  monitors: z.array(monitor).max(MAX_PARTS),
   monitorGroup: z.object({ centreOffset: coord, setback: coord }),
-  computers: z.array(computer),
-  underDesk: z.array(z.object({ id: z.string(), label: z.string(), w: size, d: size, h: size, side: z.enum(['left', 'right']) })),
+  computers: z.array(computer).max(MAX_PARTS),
+  underDesk: z
+    .array(z.object({ id: z.string(), label: z.string(), w: size, d: size, h: size, side: z.enum(['left', 'right']) }))
+    .max(MAX_PARTS),
   chair: z.object({ w: size, d: size, seatHeight: size }).nullable(),
 })
 
@@ -157,10 +164,10 @@ const layout = z.object({
   id: z.string(),
   name: z.string(),
   room: z.object({ width: size, depth: size, height: size, floorTile: z.object({ size }).optional() }),
-  openings: z.array(opening),
-  wallFeatures: z.array(wallFeature),
-  items: z.array(item),
-  workstations: z.array(workstation),
+  openings: z.array(opening).max(MAX_WALL_ELEMENTS),
+  wallFeatures: z.array(wallFeature).max(MAX_WALL_ELEMENTS),
+  items: z.array(item).max(MAX_ITEMS),
+  workstations: z.array(workstation).max(MAX_WORKSTATIONS),
 }) satisfies z.ZodType<Layout>
 
 const persisted = z.object({
@@ -169,7 +176,7 @@ const persisted = z.object({
   layout,
   compare: z.object({ other: layout, ghost: z.boolean(), originalName: z.string(), showingBefore: z.boolean() }).nullable(),
   person: z.object({ stature: size, seatHeight: size, eyeHeightOverride: size.nullable(), eyeBeyondDeskEdge: coord }),
-  power: z.object({ preset: z.enum(['230v-16a', '120v-15a', 'custom']), ratingW: size }),
+  power: z.object({ preset: z.enum(['230v-16a', '120v-15a', 'custom']), ratingW: z.number().min(1) }),
 }) satisfies z.ZodType<PersistedState>
 
 export function toPersisted(state: EditorState): PersistedState {

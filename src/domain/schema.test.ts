@@ -3,7 +3,7 @@ import { initialEditorState } from '../state/reducer'
 import type { EditorState } from '../state/actions'
 import { demoAfterWs, demoBeforeWs } from './checks/testLayouts'
 import type { Layout } from './model'
-import { parsePersisted, SCHEMA_VERSION, toPersisted } from './schema'
+import { MAX_ITEMS, MAX_LENGTH_CM, parsePersisted, SCHEMA_VERSION, toPersisted } from './schema'
 
 function richAfter(): Layout {
   const after = demoAfterWs()
@@ -57,6 +57,18 @@ describe('persisted state', () => {
     const layout = richAfter()
     layout.workstations[0]!.desk.width = -5
     expect(parsePersisted(toPersisted(stateWith(layout)))).toEqual({ ok: false, reason: 'invalid' })
+  })
+
+  it('rejects sizes and counts too big to draw', () => {
+    const room = richAfter()
+    room.room.width = MAX_LENGTH_CM + 1
+    expect(parsePersisted(toPersisted(stateWith(room)))).toEqual({ ok: false, reason: 'invalid' })
+    const crowded = richAfter()
+    crowded.items = Array.from({ length: MAX_ITEMS + 1 }, (_, i) => ({ ...richAfter().items[1]!, id: `rug-${i}` }))
+    expect(parsePersisted(toPersisted(stateWith(crowded)))).toEqual({ ok: false, reason: 'invalid' })
+    const biggest = richAfter()
+    biggest.room = { width: MAX_LENGTH_CM, depth: MAX_LENGTH_CM, height: 250 }
+    expect(parsePersisted(toPersisted(stateWith(biggest))).ok).toBe(true)
   })
 
   it('rejects a door with an unknown kind as invalid', () => {
