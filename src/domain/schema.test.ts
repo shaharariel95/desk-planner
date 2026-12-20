@@ -49,7 +49,7 @@ describe('persisted state', () => {
   })
 
   it('round-trips a compare state', () => {
-    const persisted = toPersisted(stateWith(richAfter(), { compare: { other: demoBeforeWs(), ghost: false, originalName: 'My room' } }))
+    const persisted = toPersisted(stateWith(richAfter(), { compare: { other: demoBeforeWs(), ghost: false, originalName: 'My room', showingBefore: true } }))
     expect(parsePersisted(JSON.parse(JSON.stringify(persisted)))).toEqual({ ok: true, state: persisted })
   })
 

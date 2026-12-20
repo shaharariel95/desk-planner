@@ -116,6 +116,10 @@ function rotate(item: FurnitureItem): FurnitureItem {
   return { ...item, rotation, x: cx - after.w / 2, y: cy - after.d / 2 }
 }
 
+export function layoutHas(layout: Layout, id: string): boolean {
+  return [...layout.items, ...layout.workstations, ...layout.openings, ...layout.wallFeatures].some((e) => e.id === id)
+}
+
 export function reducer(state: EditorState, action: Action): EditorState {
   const { layout } = state
   switch (action.type) {
@@ -277,6 +281,41 @@ export function reducer(state: EditorState, action: Action): EditorState {
       const preset = action.patch.preset ?? state.power.preset
       const ratingW = preset === 'custom' ? Math.max(1, action.patch.ratingW ?? state.power.ratingW) : POWER_PRESETS[preset]
       return { ...state, power: { preset, ratingW } }
+    }
+    case 'startCompare':
+      if (state.compare) {
+        return state
+      }
+      return {
+        ...state,
+        layout: { ...layout, name: 'After' },
+        compare: { other: { ...layout, name: 'Before' }, ghost: true, originalName: layout.name, showingBefore: false },
+      }
+    case 'switchLayout': {
+      if (!state.compare) {
+        return state
+      }
+      const next = state.compare.other
+      const keep = state.selectedId !== null && layoutHas(next, state.selectedId)
+      const compare = { ...state.compare, other: layout, showingBefore: !state.compare.showingBefore }
+      return { ...state, layout: next, compare, selectedId: keep ? state.selectedId : null }
+    }
+    case 'endCompare':
+      if (!state.compare) {
+        return state
+      }
+      return { ...state, layout: { ...layout, name: state.compare.originalName }, compare: null }
+    case 'setGhost':
+      if (!state.compare) {
+        return state
+      }
+      return { ...state, compare: { ...state.compare, ghost: action.on } }
+    case 'renameLayout': {
+      const name = action.name.trim()
+      if (name === '') {
+        return state
+      }
+      return { ...state, layout: { ...layout, name } }
     }
   }
 }

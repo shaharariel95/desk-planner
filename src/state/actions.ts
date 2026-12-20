@@ -20,6 +20,7 @@ export interface CompareState {
   other: Layout
   ghost: boolean
   originalName: string
+  showingBefore: boolean
 }
 
 export interface EditorState {
@@ -77,3 +78,8 @@ export type Action =
   | { type: 'removeUnderDesk'; workstationId: string; id: string }
   | { type: 'updatePerson'; patch: Partial<Person> }
   | { type: 'setPower'; patch: Partial<PowerSettings> }
+  | { type: 'startCompare' }
+  | { type: 'switchLayout' }
+  | { type: 'endCompare' }
+  | { type: 'setGhost'; on: boolean }
+  | { type: 'renameLayout'; name: string }

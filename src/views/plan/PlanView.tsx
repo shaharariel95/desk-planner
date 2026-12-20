@@ -20,6 +20,7 @@ interface PlanViewProps {
   state: EditorState
   dispatch: (action: Action) => void
   description: string
+  ghost?: { scene: Scene; name: string }
 }
 
 function cloudPath(b: Box2, pad = 5, bump = 9): string {
@@ -56,7 +57,7 @@ function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
   return `M ${a.x} ${a.y} A ${door.width} ${door.width} 0 0 ${sweep} ${b.x} ${b.y}`
 }
 
-export function PlanView({ scene, checks, state, dispatch, description }: PlanViewProps) {
+export function PlanView({ scene, checks, state, dispatch, description, ghost }: PlanViewProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const { room } = scene
   const status = worstStatusById(checks)
@@ -143,7 +144,7 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
       }}
     >
       <title id="plan-title">Plan view of the room, {room.width} by {room.depth} cm</title>
-      <desc id="plan-desc">{description}</desc>
+      <desc id="plan-desc">{ghost ? `${description} Ghost: the ${ghost.name} layout.` : description}</desc>
       <defs>
         <pattern id="wall-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="4" className="hatch-line" />
@@ -225,6 +226,15 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
           </g>
         )
       })}
+
+      {ghost && (
+        <g className="ghost" aria-hidden="true">
+          <rect x={0} y={0} width={ghost.scene.room.width} height={ghost.scene.room.depth} className="ghost-room" />
+          {ghost.scene.boxes.map((b) => (
+            <rect key={b.id} x={b.box.x} y={b.box.y} width={b.box.w} height={b.box.d} />
+          ))}
+        </g>
+      )}
 
       {ordered.map((b) => {
         const box = boxFor(b)

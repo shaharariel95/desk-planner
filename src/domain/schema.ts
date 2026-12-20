@@ -167,7 +167,7 @@ const persisted = z.object({
   version: z.literal(SCHEMA_VERSION),
   units: z.enum(['cm', 'in']),
   layout,
-  compare: z.object({ other: layout, ghost: z.boolean(), originalName: z.string() }).nullable(),
+  compare: z.object({ other: layout, ghost: z.boolean(), originalName: z.string(), showingBefore: z.boolean() }).nullable(),
   person: z.object({ stature: size, seatHeight: size, eyeHeightOverride: size.nullable(), eyeBeyondDeskEdge: coord }),
   power: z.object({ preset: z.enum(['230v-16a', '120v-15a', 'custom']), ratingW: size }),
 }) satisfies z.ZodType<PersistedState>

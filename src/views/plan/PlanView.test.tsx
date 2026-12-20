@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import App from '../../App'
-import { demoAfterWs } from '../../domain/checks/testLayouts'
+import { demoAfterWs, demoBeforeWs } from '../../domain/checks/testLayouts'
 import { resolveScene } from '../../domain/scene/resolveScene'
 import type { Action } from '../../state/actions'
 import { initialEditorState } from '../../state/reducer'
@@ -69,5 +69,21 @@ describe('workstation in the plan', () => {
     const moves = actions.filter((a) => a.type === 'moveWorkstation')
     expect(moves).toHaveLength(1)
     expect(moves[0]).toMatchObject({ id: 'ws' })
+  })
+})
+
+describe('ghost layout', () => {
+  it('draws the ghost layout behind the live one, hidden from assistive tech', () => {
+    const state = { ...initialEditorState(), layout: demoAfterWs() }
+    const ghost = { scene: resolveScene(demoBeforeWs()), name: 'Before' }
+    const { container } = render(
+      <PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={() => {}} description="Room." ghost={ghost} />,
+    )
+    const layer = container.querySelector('g.ghost')!
+    expect(layer.getAttribute('aria-hidden')).toBe('true')
+    expect(layer.querySelectorAll('rect').length).toBeGreaterThan(3)
+    const live = container.querySelector('g.workstation')!
+    expect(layer.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(container.querySelector('desc')?.textContent).toBe('Room. Ghost: the Before layout.')
   })
 })

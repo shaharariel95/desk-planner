@@ -181,3 +181,19 @@
   pointer-events: none;
 }
 
+.plan .ghost {
+  pointer-events: none;
+}
+
+.plan .ghost rect {
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: 0.7;
+  stroke-dasharray: 3 2;
+  opacity: 0.75;
+}
+
+.plan .ghost .ghost-room {
+  stroke-width: 1;
+}
+

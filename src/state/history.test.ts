@@ -110,6 +110,15 @@ describe('history', () => {
     expect(h.present.selectedId).toBe('desk')
   })
 
+  it('returns to a single layout when starting a comparison is undone, and does not record the ghost toggle', () => {
+    let h = edit(start(), { type: 'startCompare' })
+    h = edit(h, { type: 'setGhost', on: false })
+    expect(h.past).toHaveLength(1)
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.present.compare).toBeNull()
+    expect(h.present.layout.name).toBe('Before')
+  })
+
   it('resets the history on load', () => {
     let h = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
     h = historyReducer(h, { type: 'load', state: initialEditorState() })

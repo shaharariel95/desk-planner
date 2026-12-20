@@ -80,6 +80,13 @@ function App({ initial, initialNotice = null }: AppProps) {
   }
   const scene = useMemo(() => resolveScene(state.layout, state.person), [state.layout, state.person])
   const checks = useMemo(() => runChecks(scene, state.power), [scene, state.power])
+  const { compare, person } = state
+  const ghost = useMemo(() => {
+    if (!compare?.ghost) {
+      return undefined
+    }
+    return { scene: resolveScene(compare.other, person), name: compare.other.name }
+  }, [compare, person])
   const description = useMemo(() => describeLayout(scene, checks, state.units), [scene, checks, state.units])
   const [view, setView] = useState<SheetView>('plan')
   const [wall, setWall] = useState<Wall>('back')
@@ -105,7 +112,7 @@ function App({ initial, initialNotice = null }: AppProps) {
         <div className="sheet">
           <ViewTabs view={view} onChange={setView} />
           <div className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
-            {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} />}
+            {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} ghost={ghost} />}
             {view === 'elevation' && <ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />}
             {view === '3d' && <ThreeTab scene={scene} checks={checks} units={state.units} description={description.join(' ')} />}
           </div>

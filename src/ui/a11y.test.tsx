@@ -163,6 +163,26 @@ describe('accessibility', () => {
     expect(screen.getByRole('status').textContent).toBe('')
   })
 
+  it('compares two layouts from the panel with no axe violations', async () => {
+    const { container } = render(<App />)
+    const compare = screen.getByRole('region', { name: 'Compare' })
+    fireEvent.click(within(compare).getByRole('button', { name: 'Start comparing' }))
+    expect(within(compare).getByText('No changes')).toBeTruthy()
+    const after = within(compare).getByRole('radio', { name: 'After' }) as HTMLInputElement
+    expect(after.checked).toBe(true)
+    expect((within(compare).getByLabelText('Show the other layout as a ghost') as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    expect(within(compare).getByText('Added: Plant.')).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+    fireEvent.click(within(compare).getByRole('radio', { name: 'Before' }))
+    expect(screen.getByText('Before, plan view')).toBeTruthy()
+    fireEvent.change(within(compare).getByLabelText('Name of this layout'), { target: { value: 'Option A' } })
+    expect(within(compare).getByRole('radio', { name: 'Option A' })).toBeTruthy()
+    fireEvent.click(within(compare).getByRole('button', { name: 'Stop comparing' }))
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(within(compare).getByRole('button', { name: 'Start comparing' })).toBeTruthy()
+  })
+
   it('describes the plan drawing as text', () => {
     render(<App />)
     const plan = screen.getByRole('group', { name: /Plan view of the room, 300 by 300 cm/ })

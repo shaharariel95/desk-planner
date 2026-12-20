@@ -1,6 +1,5 @@
-import type { Layout } from '../domain/model'
 import type { Action, EditorState } from './actions'
-import { reducer } from './reducer'
+import { layoutHas, reducer } from './reducer'
 
 export const HISTORY_LIMIT = 100
 export const MERGE_WINDOW_MS = 1000
@@ -19,7 +18,7 @@ export type HistoryAction =
   | { type: 'redo' }
   | { type: 'load'; state: EditorState }
 
-const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits'])
+const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost'])
 
 export function initialHistory(state: EditorState): History {
   return { past: [], present: state, future: [], lastKey: null, lastAt: 0 }
@@ -38,13 +37,10 @@ function mergeKey(action: Action): string | null {
   return [action.type, ...ids, ...fields].join('|')
 }
 
-function hasId(layout: Layout, id: string): boolean {
-  return [...layout.items, ...layout.workstations, ...layout.openings, ...layout.wallFeatures].some((e) => e.id === id)
-}
-
 function restore(snapshot: EditorState, current: EditorState): EditorState {
-  const keep = current.selectedId !== null && hasId(snapshot.layout, current.selectedId)
-  return { ...snapshot, units: current.units, snap: current.snap, selectedId: keep ? current.selectedId : null }
+  const keep = current.selectedId !== null && layoutHas(snapshot.layout, current.selectedId)
+  const compare = snapshot.compare && current.compare ? { ...snapshot.compare, ghost: current.compare.ghost } : snapshot.compare
+  return { ...snapshot, units: current.units, snap: current.snap, compare, selectedId: keep ? current.selectedId : null }
 }
 
 function applyEdit(h: History, action: Action, at: number): History {
