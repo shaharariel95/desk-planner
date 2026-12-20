@@ -19,6 +19,7 @@ const CHAIR_LOOK_DROP = 15
 const OUTSIDE_FOV = 45
 const CHAIR_FOV = 75
 const PIVOT_AHEAD = 1
+const TOP_MARGIN = 1.15
 
 function chairPose(scene: Scene): CameraPose | null {
   const ws = scene.workstations.find((s) => s.chair !== null)
@@ -47,7 +48,7 @@ export function cameraFor(scene: Scene, preset: CameraPreset): CameraPose | null
     case 'isometric':
       return { position: toThree({ x: 1.6 * w, y: 1.6 * d, z: 2.2 * h }), target, fov: OUTSIDE_FOV, lookAround: false }
     case 'top':
-      return { position: toThree({ x: w / 2, y: d / 2 + 1, z: 1.8 * span }), target, fov: OUTSIDE_FOV, lookAround: false }
+      return { position: toThree({ x: w / 2, y: d / 2 + 1, z: h + (TOP_MARGIN * span) / 2 / Math.tan(((OUTSIDE_FOV / 2) * Math.PI) / 180) }), target, fov: OUTSIDE_FOV, lookAround: false }
     case 'front':
       return { position: toThree({ x: w / 2, y: d + 0.9 * span, z: FRONT_CAMERA_HEIGHT }), target, fov: OUTSIDE_FOV, lookAround: false }
     case 'chair':

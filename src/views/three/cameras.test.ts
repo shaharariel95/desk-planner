@@ -42,6 +42,14 @@ describe('cameraFor', () => {
     expect(cameraFor(withChair(0), 'isometric')?.lookAround).toBe(false)
   })
 
+  it('fits the whole room, wall tops included, in the top view', () => {
+    const scene = resolveScene({ ...blankLayout(), room: { ...blankLayout().room, width: 400, depth: 300, height: 250 } })
+    const cam = cameraFor(scene, 'top')
+    const above = (cam?.position[1] ?? 0) - 250 * M
+    const halfAngle = Math.atan((200 * M) / above) * (180 / Math.PI)
+    expect(halfAngle).toBeLessThan((cam?.fov ?? 0) / 2)
+  })
+
   it('has no chair camera without a chair', () => {
     expect(cameraFor(resolveScene(blankLayout()), 'chair')).toBeNull()
   })
