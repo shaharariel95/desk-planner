@@ -10,7 +10,7 @@ import { isRectangle, roomBounds, roomWalls, wallName, wallRef, wallRefOf, type 
 
 const STATUS_WORD: Record<CheckStatus, string> = { pass: 'Pass', warn: 'Warning', fail: 'Fail' }
 
-function sizePair(a: number, b: number, units: Units, by = 'by'): string {
+export function sizePair(a: number, b: number, units: Units, by = 'by'): string {
   const first = units === 'cm' ? `${Math.round(a)}` : formatLength(a, units)
   return `${first} ${by} ${formatLength(b, units)}`
 }
