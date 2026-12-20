@@ -28,7 +28,7 @@ describe('autosave', () => {
     act(() => {
       vi.advanceTimersByTime(AUTOSAVE_MS + 10)
     })
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).layout.items).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).layout.items).toHaveLength(demoAfterWs().items.length + 1)
   })
 
   it('saves straight away when nothing needs protecting', () => {
