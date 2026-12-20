@@ -15,13 +15,13 @@ function storage(): Pick<Storage, 'getItem'> {
 
 const hash = window.location.hash
 
-void loadInitial({ hash, storage: storage() }).then(({ state, notice }) => {
+void loadInitial({ hash, storage: storage() }).then(({ state, notice, holdAutosave }) => {
   if (tokenFromHash(hash) !== null) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App initial={state} initialNotice={notice} />
+      <App initial={state} initialNotice={notice} holdAutosave={holdAutosave} />
     </StrictMode>,
   )
 })

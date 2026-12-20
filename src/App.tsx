@@ -29,19 +29,26 @@ import './ui/app.css'
 interface AppProps {
   initial?: EditorState
   initialNotice?: string | null
+  holdAutosave?: boolean
 }
 
-function App({ initial, initialNotice = null }: AppProps) {
+function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) {
   const { state, dispatch, undo, redo, canUndo, canRedo, load } = useEditor(() => initial ?? initialEditorState())
   const [notice, setNotice] = useState<string | null>(initialNotice)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
   const storageFailed = useRef(false)
+  const heldPlan = useRef(holdAutosave && initial ? JSON.stringify(toPersisted(initial)) : null)
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      const json = JSON.stringify(toPersisted(state))
+      if (json === heldPlan.current) {
+        return
+      }
+      heldPlan.current = null
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersisted(state)))
+        window.localStorage.setItem(STORAGE_KEY, json)
       } catch {
         if (!storageFailed.current) {
           storageFailed.current = true

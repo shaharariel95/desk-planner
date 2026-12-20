@@ -11,7 +11,7 @@ export const STORAGE_FAILED_NOTICE = "Changes can't be saved in this browser, so
 export interface InitialLoad {
   state: EditorState
   notice: string | null
-  fromLink: boolean
+  holdAutosave: boolean
 }
 
 export function toEditorState(p: PersistedState): EditorState {
@@ -57,18 +57,20 @@ function readSaved(storage: Pick<Storage, 'getItem'>): Saved {
 
 export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'getItem'> }): Promise<InitialLoad> {
   const token = tokenFromHash(env.hash)
+  const saved = readSaved(env.storage)
   let linkProblem: string | null = null
   if (token !== null) {
     const shared = await decodeShare(token)
     if (shared.ok) {
-      return { state: toEditorState(shared.state), notice: null, fromLink: true }
+      const protect = saved.kind === 'ok'
+      const notice = protect ? "This shared plan won't replace your saved plan until you change it." : null
+      return { state: toEditorState(shared.state), notice, holdAutosave: protect }
     }
     linkProblem =
       shared.reason === 'newer-version' ? 'This link was made with a newer version of Desk Planner' : "This link couldn't be opened"
   }
-  const saved = readSaved(env.storage)
   if (saved.kind === 'ok') {
-    return { state: saved.state, notice: linkProblem && `${linkProblem}, so your last saved plan is shown.`, fromLink: false }
+    return { state: saved.state, notice: linkProblem && `${linkProblem}, so your last saved plan is shown.`, holdAutosave: false }
   }
   let notice: string | null = null
   if (linkProblem) {
@@ -76,5 +78,5 @@ export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'g
   } else if (saved.kind === 'invalid') {
     notice = "Your saved plan couldn't be read, so a blank room is shown."
   }
-  return { state: initialEditorState(), notice, fromLink: false }
+  return { state: initialEditorState(), notice, holdAutosave: false }
 }

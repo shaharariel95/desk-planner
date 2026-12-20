@@ -17,8 +17,16 @@ describe('loading the first plan', () => {
     const hash = shareHash(await encodeShare(linked))
     const result = await loadInitial({ hash, storage: storageWith(JSON.stringify(saved)) })
     expect(result.state.layout).toEqual(demoAfterWs())
+    expect(result.notice).toBe("This shared plan won't replace your saved plan until you change it.")
+    expect(result.holdAutosave).toBe(true)
+  })
+
+  it('loads a link quietly when there is no saved plan to protect', async () => {
+    const hash = shareHash(await encodeShare(linked))
+    const result = await loadInitial({ hash, storage: storageWith(null) })
+    expect(result.state.layout).toEqual(demoAfterWs())
     expect(result.notice).toBeNull()
-    expect(result.fromLink).toBe(true)
+    expect(result.holdAutosave).toBe(false)
   })
 
   it('loads the saved plan when there is no link', async () => {
@@ -26,14 +34,14 @@ describe('loading the first plan', () => {
     expect(result.state).toEqual(toEditorState(saved))
     expect(result.state.units).toBe('in')
     expect(result.notice).toBeNull()
-    expect(result.fromLink).toBe(false)
+    expect(result.holdAutosave).toBe(false)
   })
 
   it('falls back to the saved plan with a notice when the link is broken', async () => {
     const result = await loadInitial({ hash: '#s=garbage', storage: storageWith(JSON.stringify(saved)) })
     expect(result.state.layout).toEqual(demoBeforeWs())
     expect(result.notice).toBe("This link couldn't be opened, so your last saved plan is shown.")
-    expect(result.fromLink).toBe(false)
+    expect(result.holdAutosave).toBe(false)
   })
 
   it('falls back to a blank room with a notice when nothing valid exists', async () => {
