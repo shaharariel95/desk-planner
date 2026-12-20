@@ -64,6 +64,18 @@ describe('on a phone', () => {
     expect(document.activeElement).toBe(more)
   })
 
+  it('returns focus to More after a menu item is used', () => {
+    phone(true)
+    vi.stubGlobal('print', vi.fn())
+    render(<App />)
+    const more = screen.getByRole('button', { name: 'More' })
+    fireEvent.click(more)
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+    expect(window.print).toHaveBeenCalled()
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(more)
+  })
+
   it('keeps the wide layout on larger screens', () => {
     phone(false)
     render(<App />)

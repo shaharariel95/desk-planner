@@ -136,7 +136,7 @@ export function Toolbar({
               }}
               onClick={(e) => {
                 if (e.target instanceof HTMLButtonElement) {
-                  setMoreOpen(false)
+                  closeMenu()
                 }
               }}
             >
