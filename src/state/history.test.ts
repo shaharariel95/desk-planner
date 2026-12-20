@@ -53,6 +53,17 @@ describe('history', () => {
     expect(deskOf(historyReducer(h, { type: 'undo' }).present).w).toBe(137)
   })
 
+  it('merges quick typing into one wall length or one corner angle', () => {
+    let h = start()
+    h = edit(h, { type: 'setWallLength', wall: 'back', length: 30 }, 0)
+    h = edit(h, { type: 'setWallLength', wall: 'back', length: 300 }, 300)
+    h = edit(h, { type: 'setCornerAngle', wall: 'right', angle: 80 }, 600)
+    h = edit(h, { type: 'setCornerAngle', wall: 'right', angle: 85 }, 900)
+    expect(h.past).toHaveLength(2)
+    h = edit(h, { type: 'setWallLength', wall: 'right', length: 280 }, 1000)
+    expect(h.past).toHaveLength(3)
+  })
+
   it('does not merge updates more than a second apart, or to different fields', () => {
     let h = start()
     h = edit(h, { type: 'updateItem', id: 'desk', patch: { w: 150 } }, 0)

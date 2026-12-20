@@ -24,7 +24,7 @@ import { TitleBlock } from './ui/TitleBlock'
 import { Toolbar } from './ui/Toolbar'
 import { panelId, tabId, type SheetView } from './ui/sheetView'
 import { ViewTabs } from './ui/ViewTabs'
-import { wallName } from './domain/walls'
+import { roomWalls, wallName } from './domain/walls'
 import { ElevationView } from './views/elevation/ElevationView'
 import { PlanView } from './views/plan/PlanView'
 import { PrintSheet } from './views/print/PrintSheet'
@@ -141,7 +141,9 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
   }, [compare, person])
   const description = useMemo(() => describeLayout(scene, checks, state.units), [scene, checks, state.units])
   const [view, setView] = useState<SheetView>('plan')
-  const [wall, setWall] = useState<Wall>('back')
+  const [pickedWall, setWall] = useState<Wall>('back')
+  const walls = roomWalls(state.layout.room)
+  const wall = walls.some((w) => w.id === pickedWall) ? pickedWall : walls[0]!.id
   const drawing = { plan: 'plan view', elevation: `${wallName(state.layout.room, wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
   const drawingRef = useRef<HTMLDivElement>(null)
   const [printing, setPrinting] = useState(false)

@@ -30,6 +30,9 @@ function mergeKey(action: Action): string | null {
   if (action.type === 'moveCorner') {
     return action.gesture === undefined ? null : `corner:${action.id}:${action.gesture}`
   }
+  if (action.type === 'setWallLength' || action.type === 'setCornerAngle') {
+    return `${action.type}|${action.wall}`
+  }
   const mergeable =
     action.type.startsWith('update') || action.type.startsWith('nudge') || action.type === 'setPower' || action.type === 'renameLayout'
   if (!mergeable) {
