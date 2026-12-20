@@ -34,6 +34,17 @@ describe('ChecksList', () => {
     expect(screen.getByRole('button', { name: `Show ${checks.length} passing checks` })).toBeTruthy()
   })
 
+  it('keeps focus in the checks when the fold button goes, and folds again when passes return', () => {
+    const { rerender } = render(<ChecksList checks={checks} units="cm" />)
+    const show = screen.getByRole('button', { name: `Show ${passing} passing checks` })
+    show.focus()
+    fireEvent.click(show)
+    rerender(<ChecksList checks={checks.map((c) => ({ ...c, status: 'fail' as const }))} units="cm" />)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Fit checks' }))
+    rerender(<ChecksList checks={checks} units="cm" />)
+    expect(screen.getByRole('button', { name: `Show ${passing} passing checks` }).getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('says "check" when only one check passes', () => {
     const first = checks.find((c) => c.status === 'pass')!
     render(<ChecksList checks={checks.map((c) => (c === first || c.status !== 'pass' ? c : { ...c, status: 'fail' as const }))} units="cm" />)
