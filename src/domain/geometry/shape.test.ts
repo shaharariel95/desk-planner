@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { quadBounds, quadCentre, quadOfBox, turnedBounds, turnedRect } from './shape'
+import {
+  quadBounds,
+  quadCentre,
+  quadOfBox,
+  quadOpeningOverlap,
+  quadOutsideAmount,
+  quadOverlapDepth,
+  turnedBounds,
+  turnedRect,
+  turnPoint,
+  type Quad,
+} from './shape'
 
 describe('turned shapes', () => {
   it('turns a rectangle about its bounds centre', () => {
@@ -35,6 +46,45 @@ describe('turned shapes', () => {
     expect(back.d).toBeCloseTo(b.d, 9)
     expect(quadCentre(q).x).toBeCloseTo(166.96, 2)
     expect(quadCentre(q).y).toBeCloseTo(155.98, 2)
+  })
+
+  it('equals min(w, d) of the overlap for straight boxes', () => {
+    const a = { x: 0, y: 0, w: 100, d: 60 }
+    const b = { x: 80, y: 30, w: 50, d: 50 }
+    expect(quadOverlapDepth(quadOfBox(a), quadOfBox(b))).toBe(20)
+    expect(quadOverlapDepth(quadOfBox(a), quadOfBox({ x: 100, y: 0, w: 10, d: 10 }))).toBeNull()
+  })
+
+  it('measures a 45° square into a straight one', () => {
+    const square = turnedRect({ x: 100 - 20 * Math.SQRT2, y: 100 - 20 * Math.SQRT2, w: 40 * Math.SQRT2, d: 40 * Math.SQRT2 }, 40, 40, 45)
+    expect(quadOverlapDepth(square, quadOfBox({ x: 120, y: 60, w: 80, d: 80 }))).toBeCloseTo(100 + 20 * Math.SQRT2 - 120, 9)
+  })
+
+  it('reports touching shapes as no overlap', () => {
+    const b = { x: 50, y: 50, ...turnedBounds(100, 50, 30) }
+    const a = turnedRect(b, 100, 50, 30)
+    const front = turnPoint({ x: 0, y: 50 }, 30)
+    const next = turnedRect({ ...b, x: b.x + front.x, y: b.y + front.y }, 100, 50, 30)
+    expect(quadOverlapDepth(a, next)).toBeNull()
+    const lift = quadBounds(a).y
+    const atWall = a.map((p) => ({ x: p.x, y: p.y - lift })) as unknown as Quad
+    expect(quadOutsideAmount(atWall, { width: 400, depth: 400 })).toBe(0)
+  })
+
+  it('reports a turned corner past the wall', () => {
+    const a = turnedRect({ x: 50, y: 50, ...turnedBounds(100, 50, 30) }, 100, 50, 30)
+    const lift = quadBounds(a).y + 7
+    const past = a.map((p) => ({ x: p.x, y: p.y - lift })) as unknown as Quad
+    expect(quadOutsideAmount(past, { width: 400, depth: 400 })).toBeCloseTo(7, 9)
+  })
+
+  it('measures a turned item in a window strip along and across the wall', () => {
+    const half = 30 * Math.SQRT2
+    const diamond = turnedRect({ x: 150 - half, y: 0, w: 2 * half, d: 2 * half }, 60, 60, 45)
+    const strip = quadOfBox({ x: 100, y: 0, w: 100, d: 1 })
+    expect(quadOpeningOverlap(diamond, strip, { x: 1, y: 0 })).toBeCloseTo(2, 9)
+    expect(quadOpeningOverlap(quadOfBox({ x: 90, y: 0, w: 40, d: 20 }), strip, { x: 1, y: 0 })).toBe(30)
+    expect(quadOpeningOverlap(quadOfBox({ x: 0, y: 0, w: 40, d: 20 }), strip, { x: 1, y: 0 })).toBeNull()
   })
 
   it('gives a straight box its four corners, back-left first', () => {
