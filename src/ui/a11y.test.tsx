@@ -51,6 +51,15 @@ describe('accessibility', () => {
     expect(screen.getByText('Blank room, plan view')).toBeTruthy()
   })
 
+  it('opens the 3D tab with End and explains a missing WebGL with no axe violations', async () => {
+    const { container } = render(<App />)
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Plan' }), { key: 'End' })
+    expect(screen.getByRole('tab', { name: '3D' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText(/The 3D view needs WebGL/)).toBeTruthy()
+    expect(screen.getByText('Blank room, 3D view')).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+  })
+
   describe('workstation panel', () => {
     function addWorkstation() {
       const view = render(<App />)

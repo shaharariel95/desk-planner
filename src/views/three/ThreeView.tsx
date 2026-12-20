@@ -1,0 +1,129 @@
+import { Edges, Html, OrbitControls } from '@react-three/drei'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { FrontSide, PerspectiveCamera, type Group } from 'three'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { sweepSceneDoor } from '../../domain/checks/doorSwing'
+import type { CheckResult, CheckStatus } from '../../domain/checks/types'
+import type { Scene, SceneDoor } from '../../domain/scene/types'
+import type { Units } from '../../domain/units'
+import { cameraFor, type CameraPose, type CameraPreset } from './cameras'
+import { doorLeafPose, stepAngle } from './door'
+import { prefersReducedMotion } from './env'
+import { dimensionLabels } from './labels'
+import { floorPlane, sceneMeshes, wallPlanes, type Tone } from './meshes'
+
+const GRAPHITE = '#2b3036'
+const TONE_COLOURS: Record<Tone, string> = {
+  furniture: '#d9d4c7',
+  rug: '#c9c2b2',
+  'wall-item': '#8d949b',
+  feature: '#8d949b',
+  desk: '#a68a64',
+  leg: '#5b636c',
+  computer: '#3a4048',
+  screen: '#1e2226',
+  stand: '#5b636c',
+  chair: '#6f7780',
+}
+const STATUS_COLOURS: Record<CheckStatus, string> = { pass: '', warn: '#c98a1a', fail: '#b3261e' }
+const DOOR_THICKNESS = 0.04
+
+function CameraRig({ pose }: { pose: CameraPose }) {
+  const controls = useRef<OrbitControlsImpl>(null)
+  useEffect(() => {
+    const c = controls.current
+    if (!c) {
+      return
+    }
+    c.object.position.set(...pose.position)
+    if (c.object instanceof PerspectiveCamera) {
+      c.object.fov = pose.fov
+      c.object.updateProjectionMatrix()
+    }
+    c.target.set(...pose.target)
+    c.update()
+  }, [pose])
+  return <OrbitControls ref={controls} makeDefault enableDamping={false} />
+}
+
+function DoorLeaf({ door, target }: { door: SceneDoor; target: number }) {
+  const group = useRef<Group>(null)
+  const angle = useRef(0)
+  const reduced = useMemo(() => prefersReducedMotion(), [])
+  const pose = doorLeafPose(door, 0)
+  useFrame(({ invalidate }, dt) => {
+    angle.current = stepAngle(angle.current, target, dt, reduced)
+    if (group.current) {
+      group.current.rotation.y = doorLeafPose(door, angle.current).rotationY
+    }
+    if (angle.current !== target) {
+      invalidate()
+    }
+  })
+  return (
+    <group ref={group} position={pose.hinge} rotation={[0, pose.rotationY, 0]}>
+      <mesh position={[pose.width / 2, pose.height / 2, 0]}>
+        <boxGeometry args={[pose.width, pose.height, DOOR_THICKNESS]} />
+        <meshStandardMaterial color="#e8e3d6" />
+        <Edges color={GRAPHITE} />
+      </mesh>
+    </group>
+  )
+}
+
+interface ThreeViewProps {
+  scene: Scene
+  checks: CheckResult[]
+  units: Units
+  preset: CameraPreset
+}
+
+export default function ThreeView({ scene, checks, units, preset }: ThreeViewProps) {
+  const meshes = useMemo(() => sceneMeshes(scene, checks), [scene, checks])
+  const walls = useMemo(() => wallPlanes(scene), [scene])
+  const floor = floorPlane(scene)
+  const pose = useMemo(() => cameraFor(scene, preset) ?? cameraFor(scene, 'isometric'), [scene, preset])
+  const doors = useMemo(() => scene.doors.map((d) => ({ door: d, target: sweepSceneDoor(scene, d).maxAngle })), [scene])
+  const labels = dimensionLabels(scene, units)
+  // drei types `portal` as a non-null ref; the div is attached before any label mounts.
+  const overlay = useRef<HTMLDivElement>(null!)
+  if (!pose) {
+    return null
+  }
+  // Labels mount into our own div: drei's default target changes after mount and leaves a label empty.
+  return (
+    <div className="three-stage" ref={overlay}>
+    <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: pose.position, fov: pose.fov, near: 0.05, far: 100 }}>
+      <ambientLight intensity={0.9} />
+      <directionalLight position={[4, 6, 5]} intensity={1.4} />
+      <CameraRig pose={pose} />
+      <mesh position={floor.position} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={floor.size} />
+        <meshStandardMaterial color="#f4f2ec" />
+      </mesh>
+      {walls.map((w) => (
+        <mesh key={w.id} position={w.position} rotation={[0, w.rotationY, 0]}>
+          <planeGeometry args={w.size} />
+          <meshStandardMaterial color="#eceae3" side={FrontSide} />
+        </mesh>
+      ))}
+      {meshes.map((m) => (
+        <mesh key={m.id} position={m.position}>
+          <boxGeometry args={m.size} />
+          <meshStandardMaterial color={m.status && m.status !== 'pass' ? STATUS_COLOURS[m.status] : TONE_COLOURS[m.tone]} />
+          <Edges color={GRAPHITE} />
+        </mesh>
+      ))}
+      {doors.map(({ door, target }) => (
+        <DoorLeaf key={door.id} door={door} target={target} />
+      ))}
+      {labels.map((l) => (
+        <Html key={l.id} position={l.position} center portal={overlay} className="three-label" aria-hidden="true">
+          {l.text}
+        </Html>
+      ))}
+    </Canvas>
+    </div>
+  )
+}

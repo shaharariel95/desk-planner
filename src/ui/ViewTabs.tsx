@@ -4,6 +4,7 @@ import { panelId, tabId, type SheetView } from './sheetView'
 const TABS: { view: SheetView; label: string }[] = [
   { view: 'plan', label: 'Plan' },
   { view: 'elevation', label: 'Wall elevations' },
+  { view: '3d', label: '3D' },
 ]
 
 export function ViewTabs({ view, onChange }: { view: SheetView; onChange: (view: SheetView) => void }) {

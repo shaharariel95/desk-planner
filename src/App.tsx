@@ -11,6 +11,7 @@ import { ViewTabs } from './ui/ViewTabs'
 import { wallName } from './domain/walls'
 import { ElevationView } from './views/elevation/ElevationView'
 import { PlanView } from './views/plan/PlanView'
+import { ThreeTab } from './views/three/ThreeTab'
 import './ui/app.css'
 
 function App() {
@@ -20,7 +21,7 @@ function App() {
   const description = useMemo(() => describeLayout(scene, checks, state.units), [scene, checks, state.units])
   const [view, setView] = useState<SheetView>('plan')
   const [wall, setWall] = useState<Wall>('back')
-  const drawing = view === 'plan' ? 'plan view' : `${wallName(wall).toLowerCase()} elevation`
+  const drawing = { plan: 'plan view', elevation: `${wallName(wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
 
   return (
     <div className="app">
@@ -34,6 +35,7 @@ function App() {
           <div className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
             {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} />}
             {view === 'elevation' && <ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />}
+            {view === '3d' && <ThreeTab scene={scene} checks={checks} units={state.units} description={description.join(' ')} />}
           </div>
           <div className="sheet-footer">
             <details className="as-text">

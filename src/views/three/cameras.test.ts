@@ -18,6 +18,11 @@ describe('cameraFor', () => {
     expect(cam?.target[2] ?? 0).toBeLessThan(cam?.position[2] ?? 0)
   })
 
+  it('widens the lens from the chair so the desk shows, not just the screens', () => {
+    expect(cameraFor(resolveScene(demoAfterWs()), 'chair')?.fov).toBe(75)
+    expect(cameraFor(resolveScene(demoAfterWs()), 'isometric')?.fov).toBe(45)
+  })
+
   it('mirrors the chair camera for a desk turned 180°', () => {
     const front = cameraFor(withChair(0), 'chair')
     const back = cameraFor(withChair(180), 'chair')
