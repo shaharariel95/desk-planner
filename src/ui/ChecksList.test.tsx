@@ -34,6 +34,12 @@ describe('ChecksList', () => {
     expect(screen.getByRole('button', { name: `Show ${checks.length} passing checks` })).toBeTruthy()
   })
 
+  it('says "check" when only one check passes', () => {
+    const first = checks.find((c) => c.status === 'pass')!
+    render(<ChecksList checks={checks.map((c) => (c === first || c.status !== 'pass' ? c : { ...c, status: 'fail' as const }))} units="cm" />)
+    expect(screen.getByRole('button', { name: 'Show 1 passing check' })).toBeTruthy()
+  })
+
   it('shows a check that starts failing while passes are folded, and announces it', () => {
     const { rerender } = render(<ChecksList checks={checks} units="cm" />)
     const first = checks.find((c) => c.status === 'pass')!

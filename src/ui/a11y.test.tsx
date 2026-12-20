@@ -131,7 +131,7 @@ describe('accessibility', () => {
   it('states check status in words', () => {
     render(<App />)
     const checks = screen.getByRole('region', { name: 'Fit checks' })
-    fireEvent.click(within(checks).getByRole('button', { name: /^Show \d+ passing checks$/ }))
+    fireEvent.click(within(checks).getByRole('button', { name: /^Show \d+ passing checks?$/ }))
     expect(within(checks).getAllByText(/^(Pass|Warning|Fail):$/).length).toBeGreaterThan(0)
   })
 

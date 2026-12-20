@@ -55,7 +55,7 @@ export function ChecksList({ checks, units }: { checks: CheckResult[]; units: Un
             <span className="check-fold-icon" aria-hidden="true">
               {STATUS_ICON.pass}
             </span>
-            {showPassing ? 'Hide passing checks' : `Show ${passing.length} passing checks`}
+            {showPassing ? 'Hide passing checks' : `Show ${passing.length} passing ${passing.length === 1 ? 'check' : 'checks'}`}
           </button>
           {showPassing && (
             <ul id={passingId} className="checks">
