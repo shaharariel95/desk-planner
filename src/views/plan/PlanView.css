@@ -115,6 +115,10 @@
   fill: var(--highlighter);
 }
 
+.plan .item-rug.selected .item-body {
+  fill-opacity: 0.5;
+}
+
 .plan .workstation {
   cursor: grab;
   outline: none;
