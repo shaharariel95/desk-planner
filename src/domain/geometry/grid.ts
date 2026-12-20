@@ -115,6 +115,25 @@ function cellCentre(grid: ClearanceGrid, idx: number): Vec2 {
   return { x: ((idx % grid.cols) + 0.5) * grid.cell, y: (Math.floor(idx / grid.cols) + 0.5) * grid.cell }
 }
 
+/** 1 for each cell whose centre lies in the region. */
+function regionCells(grid: ClearanceGrid, region: Quad): Uint8Array {
+  const cells = new Uint8Array(grid.cols * grid.rows)
+  const b = quadBounds(region)
+  const c0 = Math.max(0, Math.floor(b.x / grid.cell))
+  const c1 = Math.min(grid.cols - 1, Math.floor((b.x + b.w) / grid.cell))
+  const r0 = Math.max(0, Math.floor(b.y / grid.cell))
+  const r1 = Math.min(grid.rows - 1, Math.floor((b.y + b.d) / grid.cell))
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const idx = r * grid.cols + c
+      if (pointInQuad(cellCentre(grid, idx), region)) {
+        cells[idx] = 1
+      }
+    }
+  }
+  return cells
+}
+
 /**
  * Maximin path: the route whose narrowest point is as wide as possible. Width = 2 × clearance.
  * A region goal is reached on entering it, and its own (often narrow) cells don't count.
@@ -126,12 +145,8 @@ export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad): { 
   if (start === null || (!region && goalCell === null)) {
     return null
   }
-  const isGoal = (idx: number): boolean => {
-    if (!region) {
-      return idx === goalCell
-    }
-    return pointInQuad(cellCentre(grid, idx), region)
-  }
+  const inRegion = region ? regionCells(grid, region) : null
+  const isGoal = (idx: number): boolean => (inRegion ? inRegion[idx] === 1 : idx === goalCell)
   const { cols, rows, clearance } = grid
   const best = new Float32Array(cols * rows).fill(-1)
   const via = new Int32Array(cols * rows).fill(-1)
