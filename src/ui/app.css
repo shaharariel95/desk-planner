@@ -348,7 +348,7 @@ button.primary:focus-visible {
 
 .panel {
   overflow-y: auto;
-  max-height: calc(100dvh - 3.5rem);
+  max-height: calc(100dvh - 4.5rem);
   border-left: 1px solid var(--sheet-edge);
   background: var(--vellum-raised);
 }
