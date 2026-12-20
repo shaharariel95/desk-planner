@@ -1,5 +1,5 @@
 import { createItem } from '../data/furniture'
-import { rotatedFootprint } from '../domain/geometry/box'
+import { turnedBounds } from '../domain/geometry/shape'
 import { POWER_PRESETS, defaultPerson, defaultPower, defaultWorkstation } from '../data/workstation'
 import {
   blankLayout,
@@ -87,9 +87,9 @@ function mapWorkstation(layout: Layout, id: string, fn: (ws: Workstation) => Wor
 
 function rotateWorkstation(ws: Workstation): Workstation {
   const size = workstationSize(ws)
-  const before = rotatedFootprint(size.w, size.d, ws.placement.rotation)
+  const before = turnedBounds(size.w, size.d, ws.placement.rotation)
   const rotation = ((ws.placement.rotation + 90) % 360) as Rotation
-  const after = rotatedFootprint(size.w, size.d, rotation)
+  const after = turnedBounds(size.w, size.d, rotation)
   const cx = ws.placement.x + before.w / 2
   const cy = ws.placement.y + before.d / 2
   return { ...ws, placement: { rotation, x: cx - after.w / 2, y: cy - after.d / 2 } }
@@ -108,9 +108,9 @@ function mapItem(layout: Layout, id: string, fn: (item: FurnitureItem) => Furnit
 }
 
 function rotate(item: FurnitureItem): FurnitureItem {
-  const before = rotatedFootprint(item.w, item.d, item.rotation)
+  const before = turnedBounds(item.w, item.d, item.rotation)
   const rotation = ((item.rotation + 90) % 360) as Rotation
-  const after = rotatedFootprint(item.w, item.d, rotation)
+  const after = turnedBounds(item.w, item.d, rotation)
   const cx = item.x + before.w / 2
   const cy = item.y + before.d / 2
   return { ...item, rotation, x: cx - after.w / 2, y: cy - after.d / 2 }

@@ -1,4 +1,4 @@
-import type { Rotation, Vec2 } from '../model'
+import type { Vec2 } from '../model'
 
 export interface Box2 {
   x: number
@@ -17,13 +17,6 @@ export function overlap2(a: Box2, b: Box2): { w: number; d: number } | null {
   const d = Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y)
   if (w <= 0 || d <= 0) {
     return null
-  }
-  return { w, d }
-}
-
-export function rotatedFootprint(w: number, d: number, rotation: Rotation): { w: number; d: number } {
-  if (rotation === 90 || rotation === 270) {
-    return { w: d, d: w }
   }
   return { w, d }
 }

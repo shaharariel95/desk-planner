@@ -1,4 +1,5 @@
 import type { Box2, Box3 } from '../geometry/box'
+import type { Quad } from '../geometry/shape'
 import type { Desk, FurnitureKind, Monitor, Person, Room, Rotation, Vec2, Wall, WallFeature } from '../model'
 
 export type WorkstationRole =
@@ -20,7 +21,10 @@ export interface SceneBox {
   role: SceneRole
   label: string
   kind: FurnitureKind | null
+  /** The straight box around `shape`, with its height. */
   box: Box3
+  shape: Quad
+  angle: Rotation
   workstationId?: string
   /** Floor furniture: which way its front faces. */
   rotation?: Rotation
@@ -54,6 +58,7 @@ export interface SceneWorkstation {
   id: string
   label: string
   footprint: Box2
+  shape: Quad
   rotation: Rotation
   desk: {
     width: number

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overlap2, rotatedFootprint, segmentBoxDistance } from './box'
+import { overlap2, segmentBoxDistance } from './box'
 
 describe('overlap2', () => {
   it('treats touching boxes as not overlapping', () => {
@@ -12,14 +12,6 @@ describe('overlap2', () => {
 
   it('returns null for separate boxes', () => {
     expect(overlap2({ x: 0, y: 0, w: 10, d: 10 }, { x: 20, y: 20, w: 10, d: 10 })).toBeNull()
-  })
-})
-
-describe('rotatedFootprint', () => {
-  it('swaps width and depth at 90 and 270', () => {
-    expect(rotatedFootprint(140, 200, 90)).toEqual({ w: 200, d: 140 })
-    expect(rotatedFootprint(140, 200, 270)).toEqual({ w: 200, d: 140 })
-    expect(rotatedFootprint(140, 200, 180)).toEqual({ w: 140, d: 200 })
   })
 })
 
