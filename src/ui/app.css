@@ -21,9 +21,10 @@
 
 .share-dialog {
   max-width: min(36rem, calc(100vw - 2rem));
-  border: 1.5px solid var(--graphite);
-  border-radius: 3px;
+  border: 1px solid var(--sheet-edge);
+  border-radius: 0;
   background: var(--sheet);
+  box-shadow: 0 14px 30px -18px rgb(43 48 54 / 0.45);
   color: var(--graphite);
 }
 
@@ -692,6 +693,8 @@ button.check-fold:hover {
     flex-basis: 100%;
     flex-wrap: wrap;
     gap: 0.5rem;
-    padding-top: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid var(--sheet-edge);
+    background: var(--sheet);
   }
 }

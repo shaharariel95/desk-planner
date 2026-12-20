@@ -50,7 +50,7 @@ export function ShareDialog({ url, onClose }: ShareDialogProps) {
         {copy === 'failed' && 'Select the link and copy it.'}
       </p>
       <div className="button-row">
-        <button type="button" onClick={() => void copyLink()} disabled={url === null}>
+        <button type="button" className="primary" onClick={() => void copyLink()} disabled={url === null}>
           Copy link
         </button>
         <button type="button" className="quiet" onClick={onClose}>
