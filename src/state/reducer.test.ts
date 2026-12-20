@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { presetById } from '../domain/presets/presets'
 import { resolveScene } from '../domain/scene/resolveScene'
 import { initialEditorState, reducer } from './reducer'
 import type { EditorState } from './actions'
@@ -201,6 +202,14 @@ describe('compare', () => {
     expect(s.layout.room.depth).toBe(350)
   })
 
+  it('keeps a new name when a comparison ends', () => {
+    let s = reducer(named('My room'), { type: 'startCompare' })
+    s = reducer(s, { type: 'renameLayout', name: 'Option B' })
+    expect(reducer(s, { type: 'endCompare' }).layout.name).toBe('Option B')
+    s = reducer(s, { type: 'switchLayout' })
+    expect(reducer(s, { type: 'endCompare' }).layout.name).toBe('My room')
+  })
+
   it('turns the ghost off and on', () => {
     let s = reducer(named('My room'), { type: 'startCompare' })
     s = reducer(s, { type: 'setGhost', on: false })
@@ -211,5 +220,41 @@ describe('compare', () => {
     const s = reducer(named('My room'), { type: 'renameLayout', name: '  Option B ' })
     expect(s.layout.name).toBe('Option B')
     expect(reducer(s, { type: 'renameLayout', name: '   ' })).toBe(s)
+  })
+})
+
+describe('replacePlan', () => {
+  const office = () => presetById('small-office-after').layout()
+
+  it('swaps in the layout, clears the selection and ends a comparison', () => {
+    let s = reducer(withBed(), { type: 'startCompare' })
+    expect(s.selectedId).not.toBeNull()
+    s = reducer(s, { type: 'replacePlan', layout: office() })
+    expect(s.layout).toEqual(office())
+    expect(s.selectedId).toBeNull()
+    expect(s.compare).toBeNull()
+    expect(s.person).toEqual(initialEditorState().person)
+  })
+
+  it('replaces the person when one is given', () => {
+    const person = { ...initialEditorState().person, stature: 190 }
+    expect(reducer(initialEditorState(), { type: 'replacePlan', layout: office(), person }).person).toEqual(person)
+  })
+
+  it('starts a comparison with the new layout shown and the other as the ghost', () => {
+    const other = presetById('small-office-before').layout()
+    const s = reducer(initialEditorState(), { type: 'replacePlan', layout: office(), compareWith: other })
+    expect(s.layout).toEqual(office())
+    expect(s.compare).toEqual({ other, ghost: true, originalName: 'Small office, after', showingBefore: false })
+  })
+
+  it('fits doors and windows to their walls in both layouts', () => {
+    const blank = initialEditorState().layout
+    const door = blank.openings[0]!
+    const odd = { ...blank, openings: [{ ...door, wall: 'front' as const, offset: 0, width: 500 }, { ...door, id: 'd2', wall: 'back' as const, offset: 250, width: 80 }] }
+    const s = reducer(initialEditorState(), { type: 'replacePlan', layout: odd, compareWith: odd })
+    for (const layout of [s.layout, s.compare!.other]) {
+      expect(layout.openings.map((o) => [o.offset, o.width])).toEqual([[0, 300], [220, 80]])
+    }
   })
 })

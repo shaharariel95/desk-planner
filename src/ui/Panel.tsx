@@ -1,8 +1,10 @@
+import { useId } from 'react'
 import type { CheckResult } from '../domain/checks/types'
 import type { Action, EditorState } from '../state/actions'
 import { AddFurniture } from './AddFurniture'
 import { ChecksList } from './ChecksList'
 import { CompareForm } from './CompareForm'
+import { checkSummary } from './formatCheck'
 import { ItemList } from './ItemList'
 import { ItemProps } from './ItemProps'
 import { OpeningsForm } from './OpeningsForm'
@@ -16,23 +18,38 @@ interface PanelProps {
   state: EditorState
   checks: CheckResult[]
   dispatch: (action: Action) => void
+  sheet?: { open: boolean; onToggle: () => void }
 }
 
-export function Panel({ state, checks, dispatch }: PanelProps) {
+export function Panel({ state, checks, dispatch, sheet }: PanelProps) {
+  const bodyId = useId()
   const workstation = state.layout.workstations.find((ws) => ws.id === state.selectedId)
   const hasDesk = state.layout.workstations.length > 0
+  const hidden = sheet ? !sheet.open : false
   return (
-    <aside className="panel" aria-label="Room settings and checks">
-      <ChecksList checks={checks} units={state.units} />
-      {workstation ? <WorkstationForm state={state} workstation={workstation} dispatch={dispatch} /> : <ItemProps state={state} dispatch={dispatch} />}
-      <CompareForm state={state} dispatch={dispatch} />
-      <ItemList state={state} dispatch={dispatch} />
-      <AddFurniture state={state} dispatch={dispatch} />
-      <OpeningsForm state={state} dispatch={dispatch} />
-      <WallFeaturesForm state={state} dispatch={dispatch} />
-      {hasDesk && <PersonForm state={state} dispatch={dispatch} />}
-      {hasDesk && <PowerForm state={state} dispatch={dispatch} />}
-      <RoomForm state={state} dispatch={dispatch} />
+    <aside className={sheet ? 'panel sheet-panel' : 'panel'} aria-label="Room settings and checks">
+      {sheet && (
+        <div className="sheet-header">
+          <p className="sheet-summary" aria-live={sheet.open ? 'off' : 'polite'}>
+            {checkSummary(checks)}
+          </p>
+          <button type="button" aria-expanded={sheet.open} aria-controls={bodyId} onClick={sheet.onToggle}>
+            {sheet.open ? 'Hide panel' : 'Show panel'}
+          </button>
+        </div>
+      )}
+      <div id={bodyId} className="panel-body" hidden={hidden}>
+        <ChecksList checks={checks} units={state.units} />
+        {workstation ? <WorkstationForm state={state} workstation={workstation} dispatch={dispatch} /> : <ItemProps state={state} dispatch={dispatch} />}
+        <CompareForm state={state} dispatch={dispatch} />
+        <ItemList state={state} dispatch={dispatch} />
+        <AddFurniture state={state} dispatch={dispatch} />
+        <OpeningsForm state={state} dispatch={dispatch} />
+        <WallFeaturesForm state={state} dispatch={dispatch} />
+        {hasDesk && <PersonForm state={state} dispatch={dispatch} />}
+        {hasDesk && <PowerForm state={state} dispatch={dispatch} />}
+        <RoomForm state={state} dispatch={dispatch} />
+      </div>
     </aside>
   )
 }

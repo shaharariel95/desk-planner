@@ -3,6 +3,9 @@ import type { CompareState, EditorState } from '../state/actions'
 import type { Layout, Person, PowerSettings } from './model'
 import type { Units } from './units'
 
+// Must run before any schema is built: zod probes `new Function` then, which the CSP (no unsafe-eval) reports.
+z.config({ jitless: true })
+
 export const SCHEMA_VERSION = 1
 export const MAX_LENGTH_CM = 2000
 export const MAX_ITEMS = 300

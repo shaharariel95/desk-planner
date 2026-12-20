@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { demoAfterWs, demoBeforeWs } from '../../domain/checks/testLayouts'
 import { resolveScene } from '../../domain/scene/resolveScene'
 import type { Action } from '../../state/actions'
 import { initialEditorState } from '../../state/reducer'
 import { PlanView } from './PlanView'
+import { LONG_PRESS_MS } from './useDrag'
 
 beforeAll(() => {
   Element.prototype.setPointerCapture = () => {}
@@ -69,6 +70,56 @@ describe('workstation in the plan', () => {
     const moves = actions.filter((a) => a.type === 'moveWorkstation')
     expect(moves).toHaveLength(1)
     expect(moves[0]).toMatchObject({ id: 'ws' })
+  })
+})
+
+describe('touch drags', () => {
+  function renderWs() {
+    const actions: Action[] = []
+    const state = { ...initialEditorState(), layout: demoAfterWs(), selectedId: null }
+    render(<PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={(a) => actions.push(a)} description="" />)
+    const ws = screen.getByRole('button', { name: /^Workstation, 155 by 80 cm/ })
+    const moves = () => actions.filter((a) => a.type === 'moveWorkstation')
+    return { ws, moves }
+  }
+
+  const touch = { button: 0, pointerId: 1, pointerType: 'touch' }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('ignores a quick swipe that starts on an item', () => {
+    vi.useFakeTimers()
+    const { ws, moves } = renderWs()
+    fireEvent.pointerDown(ws, { ...touch, clientX: 200, clientY: 40 })
+    fireEvent.pointerMove(ws, { ...touch, clientX: 200, clientY: 120 })
+    vi.advanceTimersByTime(LONG_PRESS_MS + 50)
+    fireEvent.pointerMove(ws, { ...touch, clientX: 200, clientY: 160 })
+    fireEvent.pointerUp(ws, { ...touch, clientX: 200, clientY: 160 })
+    expect(moves()).toEqual([])
+  })
+
+  it('moves an item after a long press, committing once on release', () => {
+    vi.useFakeTimers()
+    const { ws, moves } = renderWs()
+    fireEvent.pointerDown(ws, { ...touch, clientX: 200, clientY: 40 })
+    vi.advanceTimersByTime(LONG_PRESS_MS)
+    fireEvent.pointerMove(ws, { ...touch, clientX: 180, clientY: 60 })
+    fireEvent.pointerMove(ws, { ...touch, clientX: 170, clientY: 70 })
+    fireEvent.pointerUp(ws, { ...touch, clientX: 170, clientY: 70 })
+    expect(moves()).toHaveLength(1)
+  })
+
+  it('keeps a long press going through small finger drift', () => {
+    vi.useFakeTimers()
+    const { ws, moves } = renderWs()
+    fireEvent.pointerDown(ws, { ...touch, clientX: 200, clientY: 40 })
+    fireEvent.pointerMove(ws, { ...touch, clientX: 206, clientY: 44 })
+    vi.advanceTimersByTime(LONG_PRESS_MS)
+    fireEvent.pointerMove(ws, { ...touch, clientX: 170, clientY: 70 })
+    fireEvent.pointerUp(ws, { ...touch, clientX: 170, clientY: 70 })
+    expect(moves()).toHaveLength(1)
   })
 })
 

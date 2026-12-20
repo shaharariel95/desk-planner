@@ -1,6 +1,14 @@
 import type { CheckResult } from '../domain/checks/types'
 import { formatLength, type Units } from '../domain/units'
 
+export function checkSummary(checks: CheckResult[]): string {
+  const counts = { fail: 0, warn: 0, pass: 0 }
+  for (const c of checks) {
+    counts[c.status]++
+  }
+  return `${counts.fail} failing, ${counts.warn} ${counts.warn === 1 ? 'warning' : 'warnings'}, ${counts.pass} passing`
+}
+
 export function formatCheckValue(c: CheckResult, units: Units): string | null {
   if (c.value === null) {
     return null

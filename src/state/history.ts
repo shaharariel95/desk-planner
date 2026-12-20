@@ -16,7 +16,6 @@ export type HistoryAction =
   | { type: 'edit'; action: Action; at: number }
   | { type: 'undo' }
   | { type: 'redo' }
-  | { type: 'load'; state: EditorState }
 
 const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost'])
 
@@ -25,7 +24,8 @@ export function initialHistory(state: EditorState): History {
 }
 
 function mergeKey(action: Action): string | null {
-  const mergeable = action.type.startsWith('update') || action.type.startsWith('nudge') || action.type === 'setPower'
+  const mergeable =
+    action.type.startsWith('update') || action.type.startsWith('nudge') || action.type === 'setPower' || action.type === 'renameLayout'
   if (!mergeable) {
     return null
   }
@@ -82,7 +82,5 @@ export function historyReducer(h: History, a: HistoryAction): History {
       }
       return { past: [...h.past, h.present], present: restore(next, h.present), future: rest, lastKey: null, lastAt: 0 }
     }
-    case 'load':
-      return initialHistory(a.state)
   }
 }

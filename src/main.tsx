@@ -17,14 +17,14 @@ function storage(): Pick<Storage, 'getItem'> {
 
 const hash = window.location.hash
 
-void loadInitial({ hash, storage: storage() }).then(({ state, notice, holdAutosave }) => {
+void loadInitial({ hash, storage: storage() }).then(({ state, notice, holdAutosave, firstVisit }) => {
   if (tokenFromHash(hash) !== null) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary fallback={<CrashFallback reload={() => window.location.reload()} />}>
-        <App initial={state} initialNotice={notice} holdAutosave={holdAutosave} />
+        <App initial={state} initialNotice={notice} holdAutosave={holdAutosave} firstVisit={firstVisit} />
       </ErrorBoundary>
     </StrictMode>,
   )

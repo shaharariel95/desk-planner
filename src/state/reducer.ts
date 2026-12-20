@@ -304,7 +304,10 @@ export function reducer(state: EditorState, action: Action): EditorState {
       if (!state.compare) {
         return state
       }
-      return { ...state, layout: { ...layout, name: state.compare.originalName }, compare: null }
+      if (layout.name === 'After' || layout.name === 'Before') {
+        return { ...state, layout: { ...layout, name: state.compare.originalName }, compare: null }
+      }
+      return { ...state, compare: null }
     case 'setGhost':
       if (!state.compare) {
         return state
@@ -316,6 +319,19 @@ export function reducer(state: EditorState, action: Action): EditorState {
         return state
       }
       return { ...state, layout: { ...layout, name } }
+    }
+    case 'replacePlan': {
+      const other = action.compareWith
+      const fresh = other ? { other, ghost: true, originalName: action.layout.name, showingBefore: false } : null
+      const compare = action.compare ?? fresh
+      return {
+        ...state,
+        layout: fitOpenings(action.layout),
+        person: action.person ?? state.person,
+        power: action.power ?? state.power,
+        selectedId: null,
+        compare: compare && { ...compare, other: fitOpenings(compare.other) },
+      }
     }
   }
 }

@@ -1,0 +1,79 @@
+# Desk Planner
+
+A free web app for planning a room around a multi-computer desk setup. You enter your room, furniture and gear in real centimetres, and it draws everything to scale and tells you, with real numbers, what fits and what collides.
+
+Try it at [desk.shaharariel.dev](https://desk.shaharariel.dev).
+
+## Screenshots
+
+![Plan view of a 274 by 300 cm office with a desk on the back wall, an in-swinging door on the left wall and the fit checks beside it](docs/screenshots/plan.png)
+
+![Back wall elevation showing the desk, two monitors on an arm, a shelf above and two towers under the desk](docs/screenshots/elevations.png)
+
+![3D view of the same office from above, with the room and desk dimensions labelled](docs/screenshots/3d.png)
+
+![Compare mode: the new layout on the plan with the old one drawn as a ghost, and a list of what changed](docs/screenshots/compare.png)
+
+![The app on a 360 pixel wide phone, with the panel folded into a bottom sheet that shows the check summary](docs/screenshots/mobile.png)
+
+![The first step of the setup wizard, asking for the room's width, depth and height](docs/screenshots/onboarding.png)
+
+## What it checks
+
+Every check shows pass, warning or fail with the measured number and the limit it was held to.
+
+- Door opening angle: how far each door opens before it hits something.
+- Door clear passage: the width left to walk through with the door open.
+- Door swings overlap: two doors that hit each other.
+- Overlaps: furniture that overlaps, or sits outside the room.
+- Walkway: the narrowest point between a door and each chair.
+- Room in front: space to open wardrobes and drawer units.
+- Kept clear: radiators with nothing pushed against them.
+- Legroom and knee clearance under each desk.
+- Under-desk fit: towers and other gear that must fit under the desk.
+- Monitors fit the desk width, and monitor stands fit the desk depth.
+- Room to pull out the chair.
+- Viewing distance and screen height for each monitor, from the sitter's height.
+- Desk top load against the span of the desk top.
+- Power draw against the circuit.
+
+Every limit lives in `src/domain/checks/thresholds.ts` with its reason. Limits that are rules of thumb rather than standards say so on screen. Monitor sizes come from a catalogue in `src/data/monitors.json`, where each model lists the manufacturer page it was taken from and the date it was checked.
+
+## Privacy
+
+There is no backend and no analytics. Your plan is saved in your browser's local storage. A share link carries the whole plan after the `#`, so it is never sent to a server.
+
+## Accessibility
+
+- Everything works from the keyboard: furniture moves with the arrow keys and turns with R, and focus is always visible.
+- Each check is written out as text for screen readers, never shown by colour alone, and changes are announced.
+- The plan has a text description of the whole layout.
+- axe runs in the test suite, and Lighthouse scores Accessibility 100 on desktop and mobile.
+
+## Development
+
+Needs Node 24.
+
+- `npm run dev`: dev server
+- `npm test`: Vitest, once (`npm run test:watch` to watch)
+- `npm run typecheck`: `tsc -b --noEmit`
+- `npm run lint`: oxlint, warnings fail
+- `npm run build`: production build
+
+Architecture:
+
+- `src/domain/` is pure TypeScript: the model, geometry, checks, presets and the saved-file schema.
+- `resolveScene(layout)` turns the editable layout into a scene of absolute boxes, and every check and view reads only the scene.
+- `src/state/` holds the reducer, undo history, autosave and share links.
+- `src/views/` draws the SVG plan, the wall elevations and the lazily loaded 3D view.
+- `src/ui/` holds the panel, its forms, the setup wizard and the dialogs.
+
+## Deploying
+
+The site is static and runs on Cloudflare Pages.
+
+1. In Cloudflare, create a Pages project connected to this GitHub repository.
+2. Set the build command to `npm run build`, the output directory to `dist`, and the `NODE_VERSION` environment variable to `24`.
+3. Add the custom domain `desk.shaharariel.dev`. When the zone is on Cloudflare, it adds the CNAME record itself.
+
+`public/_headers` is applied automatically and sets the content security policy and the other security headers. `npm run preview` serves the build with the same headers.

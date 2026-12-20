@@ -17,6 +17,64 @@ afterEach(() => {
   localStorage.clear()
 })
 
+describe('first visit', () => {
+  function finishSetup() {
+    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '320' } })
+    for (let i = 0; i < 4; i += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Make my plan' }))
+  }
+
+  it('shows the setup instead of the workspace, and finishing it is one undo step', () => {
+    render(<App firstVisit />)
+    expect(screen.getByRole('heading', { name: 'Your room' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    finishSetup()
+    expect(screen.getByText('My room, plan view')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Desk Planner' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Your room' })).toBeNull()
+  })
+
+  it('opens the demo in compare mode', () => {
+    render(<App firstVisit />)
+    fireEvent.click(screen.getByRole('button', { name: 'Try the demo instead' }))
+    expect(screen.getByText('Small office, after, plan view')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Small office, before' })).toBeTruthy()
+  })
+
+  it('stores a plan after skipping, so the next visit is not a first visit', () => {
+    localStorage.clear()
+    render(<App firstVisit />)
+    fireEvent.click(screen.getByRole('button', { name: 'Skip setup' }))
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_MS + 10)
+    })
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).layout.name).toBe('Blank room')
+  })
+
+  it('does not show the setup to a returning visitor, but New plan can open it', () => {
+    render(<App />)
+    expect(screen.queryByRole('heading', { name: 'Your room' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'New plan' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Set up step by step/ }))
+    finishSetup()
+    expect(screen.getByText('My room, plan view')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+  })
+
+  it('moves focus to the page heading after a preset is chosen', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'New plan' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Bedroom office/ }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Desk Planner' }))
+  })
+})
+
 describe('autosave', () => {
   it('keeps the saved plan while a shared plan is unchanged, then saves after an edit', () => {
     render(<App initial={{ ...initialEditorState(), layout: demoAfterWs() }} holdAutosave />)
@@ -28,7 +86,7 @@ describe('autosave', () => {
     act(() => {
       vi.advanceTimersByTime(AUTOSAVE_MS + 10)
     })
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).layout.items).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).layout.items).toHaveLength(demoAfterWs().items.length + 1)
   })
 
   it('saves straight away when nothing needs protecting', () => {

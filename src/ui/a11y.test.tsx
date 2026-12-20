@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import App from '../App'
 import { runChecks } from '../domain/checks/runChecks'
 import { demoAfterWs } from '../domain/checks/testLayouts'
+import { presetById } from '../domain/presets/presets'
 import { resolveScene } from '../domain/scene/resolveScene'
-import { initialEditorState } from '../state/reducer'
+import { toPersisted } from '../domain/schema'
+import { initialEditorState, reducer } from '../state/reducer'
 import { PrintSheet } from '../views/print/PrintSheet'
 
 afterEach(cleanup)
@@ -147,6 +149,15 @@ describe('accessibility', () => {
     expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('undoes with Ctrl+Z while a checkbox has focus', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start comparing' }))
+    const ghost = screen.getByLabelText('Show the other layout as a ghost')
+    ghost.focus()
+    fireEvent.keyDown(ghost, { key: 'z', ctrlKey: true })
+    expect(screen.queryByLabelText('Show the other layout as a ghost')).toBeNull()
+  })
+
   it('opens the share dialog with a labelled link field and no axe violations', async () => {
     const { container } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Share' }))
@@ -158,6 +169,61 @@ describe('accessibility', () => {
     expect(await within(dialog).findByText('Select the link and copy it.')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('starts a new plan from a preset, undoably, with no axe violations', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New plan' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Start a new plan' })
+    for (const title of ['Blank room', 'Small office, before', 'Small office, after', 'Bedroom office', 'Set up step by step']) {
+      expect(within(dialog).getByRole('button', { name: new RegExp(`^${title}`) })).toBeTruthy()
+    }
+    expect(await violations(container)).toEqual([])
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Small office, after/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Small office, after, plan view')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Compare' })).getByRole('radio', { name: 'Small office, before' })).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Plant/ }).length).toBeGreaterThan(1)
+  })
+
+  it('has no axe violations on any setup step', async () => {
+    const { container } = render(<App firstVisit />)
+    for (let step = 1; step <= 5; step += 1) {
+      expect(screen.getByText(`Step ${step} of 5`)).toBeTruthy()
+      expect(await violations(container)).toEqual([])
+      if (step < 5) {
+        fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+      }
+    }
+  })
+
+  it('undoes opening a file', async () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    const state = { ...initialEditorState(), layout: presetById('bedroom-office').layout() }
+    const file = new File([JSON.stringify(toPersisted(state))], 'bedroom.json', { type: 'application/json' })
+    fireEvent.change(screen.getByLabelText('Open file'), { target: { files: [file] } })
+    expect(await screen.findByText('Bedroom office, plan view')).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Plant/ }).length).toBeGreaterThan(1)
+  })
+
+  it('reopens a file saved while showing Before the way it was saved', async () => {
+    render(<App />)
+    let state = initialEditorState()
+    state = reducer({ ...state, layout: { ...state.layout, name: 'My room' } }, { type: 'startCompare' })
+    state = reducer(state, { type: 'updateRoom', patch: { width: 400 } })
+    state = reducer(state, { type: 'switchLayout' })
+    const file = new File([JSON.stringify(toPersisted(state))], 'my-room.json', { type: 'application/json' })
+    fireEvent.change(screen.getByLabelText('Open file'), { target: { files: [file] } })
+    const compare = await screen.findByRole('region', { name: 'Compare' })
+    expect((within(compare).getByRole('radio', { name: 'Before' }) as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(within(compare).getByRole('button', { name: 'Stop comparing' }))
+    expect(screen.getByText('My room, plan view')).toBeTruthy()
   })
 
   it('shows a notice in a live region and dismisses it', () => {
@@ -184,7 +250,7 @@ describe('accessibility', () => {
     fireEvent.change(within(compare).getByLabelText('Name of this layout'), { target: { value: 'Option A' } })
     expect(within(compare).getByRole('radio', { name: 'Option A' })).toBeTruthy()
     fireEvent.click(within(compare).getByRole('button', { name: 'Stop comparing' }))
-    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(screen.getByText('Option A, plan view')).toBeTruthy()
     expect(within(compare).getByRole('button', { name: 'Start comparing' })).toBeTruthy()
   })
 

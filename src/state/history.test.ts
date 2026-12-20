@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { demoBefore } from '../domain/checks/testLayouts'
+import { presetById } from '../domain/presets/presets'
 import type { Action, EditorState } from './actions'
 import { HISTORY_LIMIT, historyReducer, initialHistory, MERGE_WINDOW_MS, type History } from './history'
 import { initialEditorState } from './reducer'
@@ -69,6 +70,16 @@ describe('history', () => {
     expect(h.past).toHaveLength(4)
   })
 
+  it('makes typing a layout name one undo step', () => {
+    let h = edit(start(), { type: 'startCompare' }, 0)
+    for (const [i, name] of ['O', 'Op', 'Opt', 'Option'].entries()) {
+      h = edit(h, { type: 'renameLayout', name }, 2000 + i * 200)
+    }
+    expect(h.present.layout.name).toBe('Option')
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.present.layout.name).toBe('After')
+  })
+
   it('merges a held arrow key into one step', () => {
     let h = start()
     for (let i = 0; i < 5; i++) {
@@ -119,11 +130,13 @@ describe('history', () => {
     expect(h.present.layout.name).toBe('Before')
   })
 
-  it('resets the history on load', () => {
-    let h = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
-    h = historyReducer(h, { type: 'load', state: initialEditorState() })
-    expect(h.past).toHaveLength(0)
-    expect(h.future).toHaveLength(0)
-    expect(h.present.layout.name).toBe('Blank room')
+  it('undoes a replaced plan in one step, comparison included', () => {
+    let h = edit(start(), { type: 'startCompare' })
+    const compared = h.present
+    h = edit(h, { type: 'replacePlan', layout: presetById('bedroom-office').layout() }, 5000)
+    expect(h.present.compare).toBeNull()
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.present.layout).toEqual(compared.layout)
+    expect(h.present.compare).toEqual(compared.compare)
   })
 })
