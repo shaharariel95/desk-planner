@@ -83,4 +83,26 @@ describe('on a phone', () => {
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Print' })).toBeTruthy()
   })
+
+  it('groups the toolbar on larger screens', () => {
+    phone(false)
+    render(<App />)
+    const toolbar = screen.getByRole('group', { name: 'Plan actions' })
+    expect(within(toolbar).getAllByRole('button')[0]!.textContent).toBe('New plan')
+    const history = within(toolbar).getByRole('group', { name: 'History' })
+    expect(within(history).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Undo', 'Redo'])
+    const file = within(toolbar).getByRole('group', { name: 'File' })
+    expect(within(file).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save file', 'Export SVG', 'Export PNG', 'Print'])
+    expect(within(file).getByLabelText('Open file')).toBeTruthy()
+    expect(within(toolbar).getByRole('button', { name: 'Share' }).classList.contains('primary')).toBe(true)
+  })
+
+  it('keeps the history pair and Share outside More on phones', () => {
+    phone(true)
+    render(<App />)
+    const toolbar = screen.getByRole('group', { name: 'Plan actions' })
+    expect(within(toolbar).getByRole('group', { name: 'History' })).toBeTruthy()
+    expect(within(toolbar).getByRole('button', { name: 'Share' })).toBeTruthy()
+    expect(within(toolbar).queryByRole('group', { name: 'File' })).toBeNull()
+  })
 })

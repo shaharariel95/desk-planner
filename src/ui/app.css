@@ -73,7 +73,7 @@
 }
 
 .file-button:focus-within {
-  outline: 2px solid var(--graphite);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -98,9 +98,105 @@
 
 .toolbar {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
-  margin-left: auto;
+}
+
+.toolbar-spacer {
+  flex: 1 1 0;
+}
+
+.tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.toolbar button.quiet,
+.toolbar .file-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--graphite);
+  font-weight: 400;
+}
+
+.toolbar button.quiet:hover,
+.toolbar .file-button:hover {
+  background: var(--vellum-raised);
+}
+
+.toolbar button.quiet:disabled,
+.toolbar button.quiet:disabled:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--graphite-soft);
+  opacity: 0.55;
+}
+
+.toolbar button.outlined {
+  border-color: var(--graphite);
+}
+
+.history {
+  gap: 0;
+}
+
+button.icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  padding: 0;
+  border-color: #a9b3af;
+  background: var(--vellum-raised);
+  color: var(--graphite);
+}
+
+button.icon:hover {
+  background: var(--sheet);
+}
+
+button.icon:disabled,
+button.icon:disabled:hover {
+  border-color: #a9b3af;
+  background: var(--vellum-raised);
+  color: var(--graphite-soft);
+  opacity: 0.55;
+}
+
+button.icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.history button.icon:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.history button.icon:last-child {
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+}
+
+button.primary {
+  padding-inline: 1.1rem;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+button.primary:hover {
+  background: #163a5a;
+}
+
+button.primary:focus-visible {
+  outline-color: var(--graphite);
 }
 
 .workspace {
