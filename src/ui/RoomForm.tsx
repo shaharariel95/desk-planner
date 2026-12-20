@@ -15,6 +15,14 @@ export function RoomForm({ state, dispatch }: RoomFormProps) {
   return (
     <section className="panel-section" aria-labelledby="room-heading">
       <h2 id="room-heading">Room</h2>
+      <button
+        type="button"
+        className="quiet outlined"
+        aria-pressed={state.editingRoom}
+        onClick={() => dispatch({ type: 'setEditingRoom', on: !state.editingRoom })}
+      >
+        Edit room shape
+      </button>
       <div className="field-row">
         {isRectangle(room) && across && down && (
           <>

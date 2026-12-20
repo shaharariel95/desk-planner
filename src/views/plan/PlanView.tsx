@@ -12,6 +12,7 @@ import { Dimension } from '../Dimension'
 import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
 import { dimensionLines } from './dimensions'
+import { CornerHandles } from './CornerHandles'
 import { RotateKnob } from './RotateKnob'
 import { useDrag, type DragPreview } from './useDrag'
 import './PlanView.css'
@@ -398,7 +399,8 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         <Dimension key={i} line={l} units={state.units} />
       ))}
 
-      {knob && <RotateKnob {...knob} />}
+      {knob && !state.editingRoom && <RotateKnob {...knob} />}
+      {state.editingRoom && <CornerHandles room={scene.room} dispatch={dispatch} />}
     </svg>
   )
 }

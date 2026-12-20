@@ -493,6 +493,11 @@ button.chip:hover {
   background: var(--vellum);
 }
 
+button.quiet[aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--highlighter);
+}
+
 .button-row {
   display: flex;
   flex-wrap: wrap;

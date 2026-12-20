@@ -40,6 +40,13 @@ describe('accessibility', () => {
     expect(await violations(container)).toEqual([])
   })
 
+  it('keeps axe clean with the corner handles showing', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit room shape' }))
+    expect(screen.getAllByRole('button', { name: /^Corner of / })).toHaveLength(4)
+    expect(await violations(container)).toEqual([])
+  })
+
   it('keeps axe clean with the knob showing', async () => {
     const { container } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Double bed' }))

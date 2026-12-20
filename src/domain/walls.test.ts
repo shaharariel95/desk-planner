@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Room } from './model'
-import { isRectangle, pointOnWall, rectRoom, roomBounds, roomWalls, wallFrame, wallLength, wallName } from './walls'
+import { isRectangle, pointOnWall, rectRoom, roomBounds, roomWalls, wallFrame, wallLength, wallName, wallRef } from './walls'
 
 const room = rectRoom(274, 300, 250)
 
@@ -12,6 +12,13 @@ const triangle: Room = {
   ],
   height: 250,
 }
+
+describe('wallRef', () => {
+  it('reads a "… wall" name as "the … wall" and leaves other names alone', () => {
+    expect(wallRef('Back wall')).toBe('the back wall')
+    expect(wallRef('Wall 4')).toBe('Wall 4')
+  })
+})
 
 describe('wall frames', () => {
   it('runs clockwise from each wall start corner, with an inward normal', () => {

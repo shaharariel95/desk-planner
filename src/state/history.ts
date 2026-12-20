@@ -17,7 +17,7 @@ export type HistoryAction =
   | { type: 'undo' }
   | { type: 'redo' }
 
-const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost'])
+const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost', 'setEditingRoom'])
 
 export function initialHistory(state: EditorState): History {
   return { past: [], present: state, future: [], lastKey: null, lastAt: 0 }
@@ -46,7 +46,14 @@ function mergeKey(action: Action): string | null {
 function restore(snapshot: EditorState, current: EditorState): EditorState {
   const keep = current.selectedId !== null && layoutHas(snapshot.layout, current.selectedId)
   const compare = snapshot.compare && current.compare ? { ...snapshot.compare, ghost: current.compare.ghost } : snapshot.compare
-  return { ...snapshot, units: current.units, snap: current.snap, compare, selectedId: keep ? current.selectedId : null }
+  return {
+    ...snapshot,
+    units: current.units,
+    snap: current.snap,
+    editingRoom: current.editingRoom,
+    compare,
+    selectedId: keep ? current.selectedId : null,
+  }
 }
 
 function applyEdit(h: History, action: Action, at: number): History {

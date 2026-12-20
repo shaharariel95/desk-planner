@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { cosDeg, sinDeg } from '../../domain/geometry/angle'
 import { quadCentre, type Quad } from '../../domain/geometry/shape'
 import type { Rotation } from '../../domain/model'
 import { knobAngle } from './knobAngle'
 import { toSvgPoint } from './useDrag'
+import { useScreenScale } from './useScreenScale'
 
 const STEM_PX = 24
 const KNOB_PX = 8
@@ -14,23 +15,6 @@ interface RotateKnobProps {
   shape: Quad
   angle: Rotation
   onTurn: (rotation: Rotation, gesture: string) => void
-}
-
-/** Screen px per plan cm; 1 where the browser can't say (tests). */
-function useScreenScale(ref: RefObject<SVGGElement | null>): number {
-  const [scale, setScale] = useState(1)
-  useLayoutEffect(() => {
-    const measure = (): void => {
-      const svg = ref.current?.ownerSVGElement
-      const matrix = svg && typeof svg.getScreenCTM === 'function' ? svg.getScreenCTM() : null
-      const next = matrix && matrix.a > 0 ? matrix.a : 1
-      setScale((s) => (Math.abs(s - next) < 1e-6 ? s : next))
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  })
-  return scale
 }
 
 interface KnobDrag {

@@ -34,6 +34,8 @@ export interface EditorState {
   person: Person
   power: PowerSettings
   compare: CompareState | null
+  /** The plan shows corner handles; a view setting, never saved. */
+  editingRoom: boolean
 }
 
 export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair'>>
@@ -61,6 +63,7 @@ export type Action =
   | { type: 'setCornerAngle'; wall: Wall; angle: number }
   | { type: 'splitWall'; wall: Wall }
   | { type: 'removeCorner'; id: string }
+  | { type: 'setEditingRoom'; on: boolean }
   | { type: 'addOpening'; opening: Opening }
   | { type: 'updateOpening'; id: string; patch: OpeningPatch }
   | { type: 'removeOpening'; id: string }

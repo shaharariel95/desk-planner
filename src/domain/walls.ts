@@ -81,6 +81,14 @@ export function wallName(room: Room, wall: Wall): string {
   return wallInfo(room, wall).name
 }
 
+/** How a sentence names a wall: "Back wall" reads "the back wall", "Wall 4" stays "Wall 4". */
+export function wallRef(name: string): string {
+  if (name.endsWith(' wall')) {
+    return `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`
+  }
+  return name
+}
+
 export function wallLength(room: Room, wall: Wall): number {
   return wallInfo(room, wall).length
 }

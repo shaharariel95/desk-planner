@@ -53,6 +53,7 @@ export function initialEditorState(): EditorState {
     person: defaultPerson(),
     power: defaultPower(),
     compare: null,
+    editingRoom: false,
   }
 }
 
@@ -174,6 +175,8 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return { ...state, selectedId: action.id }
     case 'setUnits':
       return { ...state, units: action.units }
+    case 'setEditingRoom':
+      return { ...state, editingRoom: action.on }
     case 'setSnap':
       return { ...state, snap: { ...state.snap, ...action.patch } }
     case 'addWorkstation': {
