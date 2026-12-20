@@ -124,7 +124,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
     const parsed = parseFile(await file.text())
     if (parsed.ok) {
       const { layout, person, power, compare } = parsed.state
-      dispatch({ type: 'replacePlan', layout, person, power, ...(compare && { compareWith: compare.other }) })
+      dispatch({ type: 'replacePlan', layout, person, power, compare })
       setNotice(null)
     } else {
       setNotice("That file isn't a Desk Planner plan.")

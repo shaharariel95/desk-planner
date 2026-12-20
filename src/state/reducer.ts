@@ -322,13 +322,14 @@ export function reducer(state: EditorState, action: Action): EditorState {
     }
     case 'replacePlan': {
       const other = action.compareWith
+      const fresh = other ? { other, ghost: true, originalName: action.layout.name, showingBefore: false } : null
       return {
         ...state,
         layout: action.layout,
         person: action.person ?? state.person,
         power: action.power ?? state.power,
         selectedId: null,
-        compare: other ? { other, ghost: true, originalName: action.layout.name, showingBefore: false } : null,
+        compare: action.compare ?? fresh,
       }
     }
   }

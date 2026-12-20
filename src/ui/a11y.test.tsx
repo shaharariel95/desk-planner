@@ -8,7 +8,7 @@ import { demoAfterWs } from '../domain/checks/testLayouts'
 import { presetById } from '../domain/presets/presets'
 import { resolveScene } from '../domain/scene/resolveScene'
 import { toPersisted } from '../domain/schema'
-import { initialEditorState } from '../state/reducer'
+import { initialEditorState, reducer } from '../state/reducer'
 import { PrintSheet } from '../views/print/PrintSheet'
 
 afterEach(cleanup)
@@ -210,6 +210,20 @@ describe('accessibility', () => {
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
     expect(screen.getByText('Blank room, plan view')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /Plant/ }).length).toBeGreaterThan(1)
+  })
+
+  it('reopens a file saved while showing Before the way it was saved', async () => {
+    render(<App />)
+    let state = initialEditorState()
+    state = reducer({ ...state, layout: { ...state.layout, name: 'My room' } }, { type: 'startCompare' })
+    state = reducer(state, { type: 'updateRoom', patch: { width: 400 } })
+    state = reducer(state, { type: 'switchLayout' })
+    const file = new File([JSON.stringify(toPersisted(state))], 'my-room.json', { type: 'application/json' })
+    fireEvent.change(screen.getByLabelText('Open file'), { target: { files: [file] } })
+    const compare = await screen.findByRole('region', { name: 'Compare' })
+    expect((within(compare).getByRole('radio', { name: 'Before' }) as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(within(compare).getByRole('button', { name: 'Stop comparing' }))
+    expect(screen.getByText('My room, plan view')).toBeTruthy()
   })
 
   it('shows a notice in a live region and dismisses it', () => {
