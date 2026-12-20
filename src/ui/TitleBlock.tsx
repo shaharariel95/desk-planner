@@ -2,7 +2,14 @@ import type { CheckResult } from '../domain/checks/types'
 import type { Layout } from '../domain/model'
 import { formatLength, type Units } from '../domain/units'
 
-export function TitleBlock({ layout, checks, units }: { layout: Layout; checks: CheckResult[]; units: Units }) {
+interface TitleBlockProps {
+  layout: Layout
+  checks: CheckResult[]
+  units: Units
+  drawing: string
+}
+
+export function TitleBlock({ layout, checks, units, drawing }: TitleBlockProps) {
   const { room } = layout
   const area = (room.width * room.depth) / 10000
   const failing = checks.filter((c) => c.status === 'fail').length
@@ -11,7 +18,9 @@ export function TitleBlock({ layout, checks, units }: { layout: Layout; checks: 
     <dl className="title-block" aria-label="Drawing details">
       <div className="tb-name">
         <dt>Drawing</dt>
-        <dd>{layout.name}, plan view</dd>
+        <dd>
+          {layout.name}, {drawing}
+        </dd>
       </div>
       <div>
         <dt>Room</dt>

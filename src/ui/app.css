@@ -33,7 +33,7 @@
 
 .sheet {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr auto;
   min-width: 0;
   padding: 1rem;
   border-right: 1.5px solid var(--graphite);
@@ -41,7 +41,32 @@
 
 .sheet-drawing {
   min-height: 0;
-  height: calc(100dvh - 11.5rem);
+  height: calc(100dvh - 14rem);
+}
+
+.view-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1.5px solid var(--graphite);
+  margin-bottom: 0.5rem;
+}
+
+.view-tabs [role='tab'] {
+  margin-bottom: -1.5px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  color: var(--graphite);
+  font-weight: 400;
+}
+
+.view-tabs [role='tab']:hover {
+  background: var(--vellum);
+}
+
+.view-tabs [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--vellum-raised);
+  background: var(--vellum-raised);
+  font-weight: 700;
 }
 
 .sheet-footer {

@@ -1,0 +1,117 @@
+.elevation {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.5rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.wall-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.9rem;
+}
+
+.wall-picker legend {
+  float: left;
+  margin-right: 0.5rem;
+  font-weight: 700;
+}
+
+.wall-picker label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 24px;
+}
+
+.elevation-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.el-wall {
+  fill: var(--vellum-raised);
+}
+
+.el-outline {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+}
+
+.el-floor {
+  stroke: var(--graphite);
+  stroke-width: 1.6;
+}
+
+.el-opening rect {
+  fill: var(--vellum);
+  stroke: var(--graphite);
+  stroke-width: 0.7;
+}
+
+.el-door-swing {
+  fill: none;
+  stroke: var(--graphite-soft);
+  stroke-width: 0.5;
+  stroke-dasharray: 3 2;
+}
+
+.el-sill {
+  stroke: var(--graphite);
+  stroke-width: 1.2;
+}
+
+.el-face rect {
+  fill: var(--vellum);
+  stroke: var(--graphite);
+  stroke-width: 0.6;
+}
+
+.el-wall-item rect,
+.el-wall-feature rect,
+.el-monitor-panel rect {
+  fill: var(--graphite-soft);
+}
+
+.el-desk-top rect {
+  fill: var(--graphite);
+}
+
+.el-tower rect,
+.el-mini rect,
+.el-under-desk rect {
+  stroke-dasharray: 2 1.5;
+}
+
+.el-face.flagged-fail rect {
+  stroke: var(--redline);
+  stroke-width: 1.4;
+}
+
+.el-face.flagged-warn rect {
+  stroke: var(--ochre);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 2.5;
+}
+
+.el-label {
+  fill: var(--graphite);
+  font-family: var(--font-ui);
+  font-size: 5px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.el-wall-item .el-label,
+.el-wall-feature .el-label,
+.el-monitor-panel .el-label {
+  fill: var(--vellum);
+}

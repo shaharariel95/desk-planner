@@ -4,6 +4,7 @@ import type { Box2 } from './geometry/box'
 import type { Wall } from './model'
 import type { Scene, SceneBox, SceneWorkstation } from './scene/types'
 import { formatLength, localizeLengths, type Units } from './units'
+import { wallName } from './walls'
 
 const STATUS_WORD: Record<CheckStatus, string> = { pass: 'Pass', warn: 'Warning', fail: 'Fail' }
 
@@ -124,8 +125,7 @@ function describeOpening(o: ElevationOpening, units: Units): string {
 
 export function describeElevation(scene: Scene, wall: Wall, units: Units): string {
   const e = elevationOf(scene, wall)
-  const name = `${wall[0]?.toUpperCase() ?? ''}${wall.slice(1)}`
-  const parts = [`${name} wall elevation: ${sizePair(e.length, e.height, units)}.`, ...e.openings.map((o) => describeOpening(o, units))]
+  const parts = [`${wallName(wall)} elevation: ${sizePair(e.length, e.height, units)}.`, ...e.openings.map((o) => describeOpening(o, units))]
   const spans = new Map<string, { label: string; bottom: number; top: number }>()
   for (const f of e.faces) {
     const label = scene.workstations.find((ws) => ws.id === f.sourceId)?.label ?? f.label

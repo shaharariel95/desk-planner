@@ -1,12 +1,13 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
-import type { CheckResult, CheckStatus } from '../../domain/checks/types'
+import type { CheckResult } from '../../domain/checks/types'
 import type { Box2 } from '../../domain/geometry/box'
 import type { Vec2 } from '../../domain/model'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
-import { formatLength } from '../../domain/units'
 import type { Action, EditorState } from '../../state/actions'
-import { dimensionLines, type DimLine } from './dimensions'
+import { Dimension } from '../Dimension'
+import { worstStatusById } from '../status'
+import { dimensionLines } from './dimensions'
 import { useDrag } from './useDrag'
 import './PlanView.css'
 
@@ -19,21 +20,6 @@ interface PlanViewProps {
   state: EditorState
   dispatch: (action: Action) => void
   description: string
-}
-
-function worstStatusById(checks: CheckResult[]): Map<string, CheckStatus> {
-  const map = new Map<string, CheckStatus>()
-  for (const c of checks) {
-    if (c.status === 'pass') {
-      continue
-    }
-    for (const id of c.involves) {
-      if (map.get(id) !== 'fail') {
-        map.set(id, c.status)
-      }
-    }
-  }
-  return map
 }
 
 function cloudPath(b: Box2, pad = 5, bump = 9): string {
@@ -68,35 +54,6 @@ function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
   const cross = door.closedDir.x * door.openDir.y - door.closedDir.y * door.openDir.x
   const sweep = cross > 0 ? 1 : 0
   return `M ${a.x} ${a.y} A ${door.width} ${door.width} 0 0 ${sweep} ${b.x} ${b.y}`
-}
-
-function Dimension({ line, units }: { line: DimLine; units: EditorState['units'] }) {
-  const dx = line.to.x - line.from.x
-  const dy = line.to.y - line.from.y
-  const len = Math.hypot(dx, dy)
-  const nx = dy / len
-  const ny = -dx / len
-  const a = { x: line.from.x + nx * line.offset, y: line.from.y + ny * line.offset }
-  const b = { x: line.to.x + nx * line.offset, y: line.to.y + ny * line.offset }
-  const mid = { x: (a.x + b.x) / 2 + nx * 4, y: (a.y + b.y) / 2 + ny * 4 }
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-  const upright = angle > 90 || angle < -90 ? angle + 180 : angle
-  const tick = (p: Vec2) => `M ${p.x - 2.5} ${p.y + 2.5} L ${p.x + 2.5} ${p.y - 2.5}`
-  return (
-    <g className="dim">
-      {line.offset > 0 && (
-        <>
-          <line x1={line.from.x} y1={line.from.y} x2={a.x + nx * 3} y2={a.y + ny * 3} className="dim-ext" />
-          <line x1={line.to.x} y1={line.to.y} x2={b.x + nx * 3} y2={b.y + ny * 3} className="dim-ext" />
-        </>
-      )}
-      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-      <path d={`${tick(a)} ${tick(b)}`} className="dim-tick" />
-      <text x={mid.x} y={mid.y} transform={`rotate(${upright} ${mid.x} ${mid.y})`} className="dim-label">
-        {formatLength(line.label, units, units === 'in' ? 1 : 0)}
-      </text>
-    </g>
-  )
 }
 
 export function PlanView({ scene, checks, state, dispatch, description }: PlanViewProps) {

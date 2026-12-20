@@ -6,6 +6,10 @@ export interface WallFrame {
   inward: Vec2
 }
 
+export function wallName(wall: Wall): string {
+  return `${wall[0]?.toUpperCase() ?? ''}${wall.slice(1)} wall`
+}
+
 export function wallLength(room: Room, wall: Wall): number {
   if (wall === 'back' || wall === 'front') {
     return room.width

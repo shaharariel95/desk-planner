@@ -35,6 +35,22 @@ describe('accessibility', () => {
     expect(screen.queryByRole('group', { name: 'Radiator 1' })).toBeNull()
   })
 
+  it('switches drawing with the arrow keys, with no axe violations on the elevation', async () => {
+    const { container } = render(<App />)
+    const plan = screen.getByRole('tab', { name: 'Plan' })
+    expect(plan.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(plan, { key: 'ArrowRight' })
+    const elevations = screen.getByRole('tab', { name: 'Wall elevations' })
+    expect(elevations.getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(elevations)
+    expect(screen.getByRole('img', { name: /^Back wall elevation/ })).toBeTruthy()
+    expect(screen.getByText('Blank room, back wall elevation')).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+    fireEvent.keyDown(elevations, { key: 'Home' })
+    expect(screen.getByRole('tab', { name: 'Plan' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+  })
+
   describe('workstation panel', () => {
     function addWorkstation() {
       const view = render(<App />)
