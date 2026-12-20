@@ -6,12 +6,14 @@ import type { Wall } from './domain/model'
 import { resolveScene } from './domain/scene/resolveScene'
 import { toPersisted } from './domain/schema'
 import type { EditorState } from './state/actions'
-import { AUTOSAVE_MS, fileName, parseFile, STORAGE_FAILED_NOTICE, STORAGE_KEY, toEditorState } from './state/persistence'
+import { AUTOSAVE_MS, fileName, parseFile, STORAGE_FAILED_NOTICE, STORAGE_KEY } from './state/persistence'
 import { initialEditorState } from './state/reducer'
 import { encodeShare, shareHash } from './state/shareLink'
 import { useEditor } from './state/useEditor'
 import { download } from './ui/download'
 import { serializeSvg, svgToPng, viewBoxSize } from './ui/exportDrawing'
+import { presetById, type Preset } from './domain/presets/presets'
+import { NewPlanDialog } from './ui/NewPlanDialog'
 import { Panel } from './ui/Panel'
 import { ShareDialog } from './ui/ShareDialog'
 import { StatusMessage } from './ui/StatusMessage'
@@ -33,10 +35,21 @@ interface AppProps {
 }
 
 function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) {
-  const { state, dispatch, undo, redo, canUndo, canRedo, load } = useEditor(() => initial ?? initialEditorState())
+  const { state, dispatch, undo, redo, canUndo, canRedo } = useEditor(() => initial ?? initialEditorState())
   const [notice, setNotice] = useState<string | null>(initialNotice)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [choosingPlan, setChoosingPlan] = useState(false)
+
+  const choosePreset = (id: Preset['id']): void => {
+    setChoosingPlan(false)
+    const layout = presetById(id).layout()
+    if (id === 'small-office-after') {
+      dispatch({ type: 'replacePlan', layout, compareWith: presetById('small-office-before').layout() })
+    } else {
+      dispatch({ type: 'replacePlan', layout })
+    }
+  }
   const storageFailed = useRef(false)
   const heldPlan = useRef(holdAutosave && initial ? JSON.stringify(toPersisted(initial)) : null)
 
@@ -82,7 +95,8 @@ function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) 
   const openFile = async (file: File): Promise<void> => {
     const parsed = parseFile(await file.text())
     if (parsed.ok) {
-      load(toEditorState(parsed.state))
+      const { layout, person, power, compare } = parsed.state
+      dispatch({ type: 'replacePlan', layout, person, power, ...(compare && { compareWith: compare.other }) })
       setNotice(null)
     } else {
       setNotice("That file isn't a Desk Planner plan.")
@@ -148,6 +162,7 @@ function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) 
           canRedo={canRedo}
           onUndo={undo}
           onRedo={redo}
+          onNewPlan={() => setChoosingPlan(true)}
           onShare={share}
           onSaveFile={saveFile}
           onOpenFile={(file) => void openFile(file)}
@@ -180,6 +195,7 @@ function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) 
         <Panel state={state} checks={checks} dispatch={dispatch} />
       </main>
       {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
+      {choosingPlan && <NewPlanDialog onClose={() => setChoosingPlan(false)} onChoose={choosePreset} onSetUp={() => setChoosingPlan(false)} />}
       {printing && <PrintSheet scene={scene} checks={checks} units={state.units} layout={state.layout} />}
     </div>
   )

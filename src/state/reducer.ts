@@ -317,5 +317,16 @@ export function reducer(state: EditorState, action: Action): EditorState {
       }
       return { ...state, layout: { ...layout, name } }
     }
+    case 'replacePlan': {
+      const other = action.compareWith
+      return {
+        ...state,
+        layout: action.layout,
+        person: action.person ?? state.person,
+        power: action.power ?? state.power,
+        selectedId: null,
+        compare: other ? { other, ghost: true, originalName: action.layout.name, showingBefore: false } : null,
+      }
+    }
   }
 }

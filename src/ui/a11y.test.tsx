@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import App from '../App'
 import { runChecks } from '../domain/checks/runChecks'
 import { demoAfterWs } from '../domain/checks/testLayouts'
+import { presetById } from '../domain/presets/presets'
 import { resolveScene } from '../domain/scene/resolveScene'
+import { toPersisted } from '../domain/schema'
 import { initialEditorState } from '../state/reducer'
 import { PrintSheet } from '../views/print/PrintSheet'
 
@@ -158,6 +160,36 @@ describe('accessibility', () => {
     expect(await within(dialog).findByText('Select the link and copy it.')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('starts a new plan from a preset, undoably, with no axe violations', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New plan' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Start a new plan' })
+    for (const title of ['Blank room', 'Small office, before', 'Small office, after', 'Bedroom office', 'Set up step by step']) {
+      expect(within(dialog).getByRole('button', { name: new RegExp(`^${title}`) })).toBeTruthy()
+    }
+    expect(await violations(container)).toEqual([])
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Small office, after/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Small office, after, plan view')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Compare' })).getByRole('radio', { name: 'Small office, before' })).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Plant/ }).length).toBeGreaterThan(1)
+  })
+
+  it('undoes opening a file', async () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    const state = { ...initialEditorState(), layout: presetById('bedroom-office').layout() }
+    const file = new File([JSON.stringify(toPersisted(state))], 'bedroom.json', { type: 'application/json' })
+    fireEvent.change(screen.getByLabelText('Open file'), { target: { files: [file] } })
+    expect(await screen.findByText('Bedroom office, plan view')).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Plant/ }).length).toBeGreaterThan(1)
   })
 
   it('shows a notice in a live region and dismisses it', () => {

@@ -5,6 +5,7 @@ interface ToolbarProps {
   canRedo: boolean
   onUndo: () => void
   onRedo: () => void
+  onNewPlan: () => void
   onShare: () => void
   onSaveFile: () => void
   onOpenFile: (file: File) => void
@@ -19,7 +20,7 @@ function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement
 }
 
-export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onShare, onSaveFile, onOpenFile, canExport, onExport, onPrint }: ToolbarProps) {
+export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onNewPlan, onShare, onSaveFile, onOpenFile, canExport, onExport, onPrint }: ToolbarProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || isTextField(e.target)) {
@@ -45,6 +46,9 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onShare, onSaveFile,
       </button>
       <button type="button" onClick={onRedo} disabled={!canRedo} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">
         Redo
+      </button>
+      <button type="button" onClick={onNewPlan}>
+        New plan
       </button>
       <button type="button" onClick={onShare}>
         Share

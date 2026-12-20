@@ -82,4 +82,5 @@ export type Action =
   | { type: 'switchLayout' }
   | { type: 'endCompare' }
   | { type: 'setGhost'; on: boolean }
+  | { type: 'replacePlan'; layout: Layout; person?: Person; power?: PowerSettings; compareWith?: Layout }
   | { type: 'renameLayout'; name: string }

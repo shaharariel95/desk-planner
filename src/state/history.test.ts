@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { demoBefore } from '../domain/checks/testLayouts'
+import { presetById } from '../domain/presets/presets'
 import type { Action, EditorState } from './actions'
 import { HISTORY_LIMIT, historyReducer, initialHistory, MERGE_WINDOW_MS, type History } from './history'
 import { initialEditorState } from './reducer'
@@ -119,11 +120,13 @@ describe('history', () => {
     expect(h.present.layout.name).toBe('Before')
   })
 
-  it('resets the history on load', () => {
-    let h = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
-    h = historyReducer(h, { type: 'load', state: initialEditorState() })
-    expect(h.past).toHaveLength(0)
-    expect(h.future).toHaveLength(0)
-    expect(h.present.layout.name).toBe('Blank room')
+  it('undoes a replaced plan in one step, comparison included', () => {
+    let h = edit(start(), { type: 'startCompare' })
+    const compared = h.present
+    h = edit(h, { type: 'replacePlan', layout: presetById('bedroom-office').layout() }, 5000)
+    expect(h.present.compare).toBeNull()
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.present.layout).toEqual(compared.layout)
+    expect(h.present.compare).toEqual(compared.compare)
   })
 })
