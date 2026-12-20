@@ -236,7 +236,7 @@ describe('accessibility', () => {
     fireEvent.change(within(compare).getByLabelText('Name of this layout'), { target: { value: 'Option A' } })
     expect(within(compare).getByRole('radio', { name: 'Option A' })).toBeTruthy()
     fireEvent.click(within(compare).getByRole('button', { name: 'Stop comparing' }))
-    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(screen.getByText('Option A, plan view')).toBeTruthy()
     expect(within(compare).getByRole('button', { name: 'Start comparing' })).toBeTruthy()
   })
 

@@ -304,7 +304,10 @@ export function reducer(state: EditorState, action: Action): EditorState {
       if (!state.compare) {
         return state
       }
-      return { ...state, layout: { ...layout, name: state.compare.originalName }, compare: null }
+      if (layout.name === 'After' || layout.name === 'Before') {
+        return { ...state, layout: { ...layout, name: state.compare.originalName }, compare: null }
+      }
+      return { ...state, compare: null }
     case 'setGhost':
       if (!state.compare) {
         return state

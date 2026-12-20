@@ -202,6 +202,14 @@ describe('compare', () => {
     expect(s.layout.room.depth).toBe(350)
   })
 
+  it('keeps a new name when a comparison ends', () => {
+    let s = reducer(named('My room'), { type: 'startCompare' })
+    s = reducer(s, { type: 'renameLayout', name: 'Option B' })
+    expect(reducer(s, { type: 'endCompare' }).layout.name).toBe('Option B')
+    s = reducer(s, { type: 'switchLayout' })
+    expect(reducer(s, { type: 'endCompare' }).layout.name).toBe('My room')
+  })
+
   it('turns the ghost off and on', () => {
     let s = reducer(named('My room'), { type: 'startCompare' })
     s = reducer(s, { type: 'setGhost', on: false })
