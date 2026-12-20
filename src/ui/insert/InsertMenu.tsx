@@ -14,9 +14,11 @@ interface InsertMenuProps {
   tabIndex: 0 | -1
   buttonRef: RefObject<HTMLButtonElement | null>
   onButtonKeyDown?(e: KeyboardEvent<HTMLButtonElement>): void
+  /** The side the menu flies out to; the arrow pointing there opens it. */
+  opensTo?: 'below' | 'right'
 }
 
-export function InsertMenu({ group, ctx, icon, open, onOpenChange, onInsert, tabIndex, buttonRef, onButtonKeyDown }: InsertMenuProps) {
+export function InsertMenu({ group, ctx, icon, open, onOpenChange, onInsert, tabIndex, buttonRef, onButtonKeyDown, opensTo = 'below' }: InsertMenuProps) {
   const id = useId()
   const wrapper = useRef<HTMLDivElement>(null)
   const items = useRef<(HTMLButtonElement | null)[]>([])
@@ -61,10 +63,11 @@ export function InsertMenu({ group, ctx, icon, open, onOpenChange, onInsert, tab
   }
 
   const onButtonKey = (e: KeyboardEvent<HTMLButtonElement>): void => {
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+    const below = opensTo === 'below'
+    if (e.key === 'Enter' || e.key === ' ' || e.key === (below ? 'ArrowDown' : 'ArrowRight')) {
       e.preventDefault()
       openAt(0)
-    } else if (e.key === 'ArrowUp') {
+    } else if (below && e.key === 'ArrowUp') {
       e.preventDefault()
       openAt(last)
     } else {
@@ -91,7 +94,7 @@ export function InsertMenu({ group, ctx, icon, open, onOpenChange, onInsert, tab
   }
 
   return (
-    <div ref={wrapper} className="insert-menu">
+    <div ref={wrapper} className={`insert-menu opens-${opensTo}`}>
       <button
         ref={buttonRef}
         id={`${id}-button`}

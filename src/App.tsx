@@ -17,6 +17,7 @@ import { presetById, type Preset } from './domain/presets/presets'
 import { Onboarding } from './ui/Onboarding'
 import { PHONE_QUERY, useMediaQuery } from './ui/useMediaQuery'
 import { NewPlanDialog } from './ui/NewPlanDialog'
+import { InsertRail } from './ui/insert/InsertRail'
 import { Panel } from './ui/Panel'
 import { ShareDialog } from './ui/ShareDialog'
 import { StatusMessage } from './ui/StatusMessage'
@@ -220,6 +221,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       </header>
       <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
       <main className="workspace">
+        <InsertRail state={state} dispatch={dispatch} preferWall={view === 'elevation' ? wall : null} orientation={phone ? 'horizontal' : 'vertical'} />
         <div className="sheet">
           <ViewTabs view={view} onChange={setView} />
           <div className="paper">

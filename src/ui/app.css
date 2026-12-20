@@ -217,7 +217,7 @@ button.primary:focus-visible {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24rem;
+  grid-template-columns: auto minmax(0, 1fr) 24rem;
   min-height: 0;
 }
 

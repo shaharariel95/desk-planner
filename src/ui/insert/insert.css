@@ -1,0 +1,132 @@
+.insert-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 0.5rem;
+  border-right: 1px solid var(--sheet-edge);
+}
+
+.insert-menu {
+  position: relative;
+}
+
+.insert-button {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  width: 4.75rem;
+  padding: 0.45rem 0.25rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--graphite);
+  font-size: var(--step--1);
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.insert-button:hover {
+  border-color: var(--sheet-edge);
+  background: var(--sheet);
+}
+
+.insert-button[aria-expanded='true'],
+.insert-button[aria-expanded='true']:hover {
+  border-color: var(--graphite);
+  background: var(--highlighter);
+}
+
+.insert-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.insert-panel {
+  position: absolute;
+  z-index: 20;
+  display: grid;
+  min-width: 17rem;
+  padding: 0.25rem;
+  border: 1.5px solid var(--graphite);
+  border-radius: 3px;
+  background: var(--sheet);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.06);
+}
+
+.opens-right .insert-panel {
+  top: 0;
+  left: calc(100% + 0.375rem);
+}
+
+.opens-below .insert-panel {
+  top: calc(100% + 0.25rem);
+  left: 0;
+}
+
+.insert-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  align-items: baseline;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--graphite);
+  font-weight: 400;
+  text-align: left;
+}
+
+.insert-item:hover,
+.insert-item:focus-visible {
+  background: var(--vellum-raised);
+}
+
+.insert-item .figures {
+  font-family: var(--font-figures);
+  font-size: var(--step--1);
+  color: var(--graphite-soft);
+}
+
+.insert-item[aria-disabled='true'] {
+  color: var(--graphite-soft);
+  cursor: default;
+}
+
+.insert-why {
+  grid-column: 1 / -1;
+  font-size: var(--step--1);
+}
+
+@media (max-width: 767px) {
+  .insert-rail.horizontal {
+    position: relative;
+    flex-flow: row wrap;
+    gap: 0.125rem;
+    padding: 0.5rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--sheet-edge);
+  }
+
+  .insert-rail.horizontal .insert-menu {
+    position: static;
+  }
+
+  .insert-rail.horizontal .insert-button {
+    align-content: start;
+    width: 4.25rem;
+    height: 100%;
+  }
+
+  .insert-rail.horizontal .insert-panel {
+    right: 0.5rem;
+    left: 0.5rem;
+    min-width: 0;
+  }
+}
