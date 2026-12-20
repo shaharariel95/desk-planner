@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { resolveScene } from '../../domain/scene/resolveScene'
-import { demoAfterWs, demoBefore } from '../../domain/checks/testLayouts'
-import { dimensionLines } from './dimensions'
+import { demoAfterWs, demoBefore, testItem } from '../../domain/checks/testLayouts'
+import { blankLayout } from '../../domain/model'
+import { dimensionLines, type DimLine } from './dimensions'
 
 describe('dimensionLines', () => {
   it('always dimensions the room', () => {
@@ -12,6 +13,27 @@ describe('dimensionLines', () => {
   it('adds size and wall distances for the selected item, skipping zero gaps', () => {
     const lines = dimensionLines(resolveScene(demoBefore()), 'drawer')
     expect(lines.map((l) => l.label).sort((a, b) => a - b)).toEqual([38, 40, 97, 137, 262, 274, 300])
+  })
+
+  it('dimensions a turned item along its edges', () => {
+    const layout = { ...blankLayout(), openings: [], items: [testItem({ id: 'desk', x: 50, y: 40, w: 120, d: 60, rotation: 30 })] }
+    const scene = resolveScene(layout)
+    const { shape, box } = scene.boxes[0]!
+    const lines = dimensionLines(scene, 'desk')
+    const isEdge = (l: DimLine): boolean =>
+      shape.some((p, i) => {
+        const q = shape[(i + 1) % 4]!
+        return Math.hypot(l.from.x - p.x, l.from.y - p.y) < 1e-9 && Math.hypot(l.to.x - q.x, l.to.y - q.y) < 1e-9
+      })
+    const edges = lines.filter(isEdge)
+    expect(edges.map((l) => l.label).sort((a, b) => a - b)).toEqual([60, 120])
+    const left = lines.find((l) => l.from.x === 0 && l.from.y === l.to.y && l.from.y > 0)
+    const leftmost = [...shape].sort((a, b) => a.x - b.x)[0]!
+    expect(left?.to).toEqual(leftmost)
+    expect(left?.label).toBe(50)
+    const top = lines.find((l) => l.from.y === 0 && l.from.x === l.to.x && l.from.x > 0)
+    expect(top?.label).toBe(40)
+    expect(lines.map((l) => l.label)).toContain(Math.round((300 - box.x - box.w) * 10) / 10)
   })
 
   it('dimensions a selected workstation by its desk footprint', () => {

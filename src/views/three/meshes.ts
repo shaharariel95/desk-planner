@@ -1,5 +1,6 @@
 import type { CheckResult, CheckStatus } from '../../domain/checks/types'
 import { elevationOf, wallPanels } from '../../domain/elevation'
+import { quadSize } from '../../domain/geometry/shape'
 import type { Wall } from '../../domain/model'
 import type { Scene, SceneRole } from '../../domain/scene/types'
 import { wallFrame } from '../../domain/walls'
@@ -14,7 +15,9 @@ export interface MeshSpec {
   tone: Tone
   /** Centre of the box. */
   position: Triple
+  /** True size, before the turn. */
   size: Triple
+  rotationY: number
   status: CheckStatus | null
 }
 
@@ -49,12 +52,14 @@ export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
   const workstationIds = new Set(scene.workstations.map((ws) => ws.id))
   return scene.boxes.map((b) => {
     const { x, y, z, w, d, h } = b.box
+    const size = quadSize(b.shape)
     return {
       id: b.id,
       sourceId: b.sourceId,
       tone: TONES[b.role],
       position: toThree({ x: x + w / 2, y: y + d / 2, z: z + h / 2 }),
-      size: [metres(w), metres(h), metres(d)],
+      size: [metres(size.w), metres(h), metres(size.d)],
+      rotationY: b.angle === 0 ? 0 : (-b.angle * Math.PI) / 180,
       status: partStatus(status, workstationIds, b),
     }
   })

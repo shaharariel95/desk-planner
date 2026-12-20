@@ -15,6 +15,28 @@ function cross(a: number[], b: number[]): number[] {
 
 const room = (patch: Partial<Layout> = {}): Layout => ({ ...blankLayout(), openings: [], ...patch })
 
+describe('turned meshes', () => {
+  it('turns the 3D mesh to match the plan', () => {
+    const scene = resolveScene(room({ items: [testItem({ id: 'desk', x: 50, y: 50, w: 120, d: 60, h: 74, rotation: 30 })] }))
+    const mesh = sceneMeshes(scene, [])[0]!
+    expect(mesh.size[0]).toBeCloseTo(1.2, 9)
+    expect(mesh.size[2]).toBeCloseTo(0.6, 9)
+    const a = mesh.rotationY
+    const localX = [Math.cos(a), 0, -Math.sin(a)]
+    const [bl, br] = scene.boxes[0]!.shape
+    const from = toThree({ ...bl, z: 0 })
+    const to = toThree({ ...br, z: 0 })
+    const len = Math.hypot(to[0] - from[0], to[2] - from[2])
+    expect(localX[0]).toBeCloseTo((to[0] - from[0]) / len, 9)
+    expect(localX[2]).toBeCloseTo((to[2] - from[2]) / len, 9)
+  })
+
+  it('leaves a straight item unturned', () => {
+    const scene = resolveScene(room({ items: [testItem({ id: 'desk', w: 120, d: 60 })] }))
+    expect(sceneMeshes(scene, [])[0]!.rotationY).toBe(0)
+  })
+})
+
 describe('space', () => {
   it('maps the plan without mirroring', () => {
     const east = toThree({ x: 100, y: 0, z: 0 })
@@ -28,7 +50,7 @@ describe('sceneMeshes', () => {
   it('turns a box into a centred mesh in metres', () => {
     const scene = resolveScene(room({ items: [testItem({ id: 'w', x: 10, y: 20, w: 100, d: 60, h: 200 })] }))
     expect(sceneMeshes(scene, [])).toEqual([
-      { id: 'w', sourceId: 'w', tone: 'furniture', position: [0.6, 1, 0.5], size: [1, 2, 0.6], status: null },
+      { id: 'w', sourceId: 'w', tone: 'furniture', position: [0.6, 1, 0.5], size: [1, 2, 0.6], rotationY: 0, status: null },
     ])
   })
 

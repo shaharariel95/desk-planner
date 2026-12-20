@@ -177,6 +177,12 @@ export function insetQuad(q: Quad, by: number): Quad {
   return moved as unknown as Quad
 }
 
+/** The true width (back edge) and depth (left edge) of a turned rectangle. */
+export function quadSize(q: Quad): { w: number; d: number } {
+  const [bl, br, , fl] = q
+  return { w: Math.hypot(br.x - bl.x, br.y - bl.y), d: Math.hypot(fl.x - bl.x, fl.y - bl.y) }
+}
+
 export function quadEdges(q: Quad): [Vec2, Vec2][] {
   return [
     [q[0], q[1]],
