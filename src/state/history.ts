@@ -24,7 +24,8 @@ export function initialHistory(state: EditorState): History {
 }
 
 function mergeKey(action: Action): string | null {
-  const mergeable = action.type.startsWith('update') || action.type.startsWith('nudge') || action.type === 'setPower'
+  const mergeable =
+    action.type.startsWith('update') || action.type.startsWith('nudge') || action.type === 'setPower' || action.type === 'renameLayout'
   if (!mergeable) {
     return null
   }

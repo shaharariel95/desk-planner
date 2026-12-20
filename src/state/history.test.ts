@@ -70,6 +70,16 @@ describe('history', () => {
     expect(h.past).toHaveLength(4)
   })
 
+  it('makes typing a layout name one undo step', () => {
+    let h = edit(start(), { type: 'startCompare' }, 0)
+    for (const [i, name] of ['O', 'Op', 'Opt', 'Option'].entries()) {
+      h = edit(h, { type: 'renameLayout', name }, 2000 + i * 200)
+    }
+    expect(h.present.layout.name).toBe('Option')
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.present.layout.name).toBe('After')
+  })
+
   it('merges a held arrow key into one step', () => {
     let h = start()
     for (let i = 0; i < 5; i++) {
