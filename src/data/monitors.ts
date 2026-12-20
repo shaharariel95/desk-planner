@@ -5,6 +5,20 @@ export type CatalogueMonitor = MonitorSpec & { id: string; brand: string; model:
 
 export const MONITORS = data as CatalogueMonitor[]
 
+/** A starting point for a custom entry: a common 24″ 1080p panel, with no stand figures (so the stand is flagged as assumed). */
+export const CUSTOM_MONITOR: MonitorSpec = {
+  label: 'Custom monitor',
+  diagonalIn: 24,
+  width: 54,
+  panelHeight: 32,
+  depthNoStand: 5,
+  weightNoStand: 3.5,
+  inputs: ['hdmi'],
+  resolution: [1920, 1080],
+  maxRefresh: 60,
+  typicalWatts: 20,
+}
+
 export function monitorById(id: string): CatalogueMonitor | undefined {
   return MONITORS.find((m) => m.id === id)
 }

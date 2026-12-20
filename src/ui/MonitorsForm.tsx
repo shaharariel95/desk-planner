@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { MONITORS, monitorById, resolveMonitorSpec, type CatalogueMonitor } from '../data/monitors'
+import { CUSTOM_MONITOR, MONITORS, monitorById, resolveMonitorSpec, type CatalogueMonitor } from '../data/monitors'
 import type { Monitor, MonitorSpec, Workstation } from '../domain/model'
 import type { Action, EditorState } from '../state/actions'
 import { LengthInput } from './LengthInput'
@@ -9,20 +9,6 @@ import { SelectField } from './SelectField'
 const MAX_MONITORS = 4
 const CUSTOM = 'custom'
 const BRANDS = [...new Set(MONITORS.map((m) => m.brand))]
-
-/** A starting point for a custom entry: a common 24″ 1080p panel, with no stand figures (so the stand is flagged as assumed). */
-const CUSTOM_DEFAULT: MonitorSpec = {
-  label: 'Custom monitor',
-  diagonalIn: 24,
-  width: 54,
-  panelHeight: 32,
-  depthNoStand: 5,
-  weightNoStand: 3.5,
-  inputs: ['hdmi'],
-  resolution: [1920, 1080],
-  maxRefresh: 60,
-  typicalWatts: 20,
-}
 
 function specOf(c: CatalogueMonitor): MonitorSpec {
   const { id: _id, brand: _brand, model: _model, source: _source, checked: _checked, note: _note, ...spec } = c
@@ -63,7 +49,7 @@ export function MonitorsForm({ state, workstation: ws, dispatch }: MonitorsFormP
 
   const add = (): void => {
     const base = { id: crypto.randomUUID(), mount: 'stand' as const, orientation: 'landscape' as const }
-    const monitor: Monitor = toAdd === CUSTOM ? { ...base, custom: CUSTOM_DEFAULT } : { ...base, catalogueId: toAdd }
+    const monitor: Monitor = toAdd === CUSTOM ? { ...base, custom: CUSTOM_MONITOR } : { ...base, catalogueId: toAdd }
     dispatch({ type: 'addMonitor', workstationId: ws.id, monitor })
   }
 
@@ -83,7 +69,7 @@ export function MonitorsForm({ state, workstation: ws, dispatch }: MonitorsFormP
         }
         const chooseModel = (value: string): void => {
           if (value === CUSTOM) {
-            update({ catalogueId: undefined, custom: m.custom ?? (source ? specOf(source) : CUSTOM_DEFAULT) })
+            update({ catalogueId: undefined, custom: m.custom ?? (source ? specOf(source) : CUSTOM_MONITOR) })
           } else {
             update({ catalogueId: value })
           }
