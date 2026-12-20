@@ -1,8 +1,10 @@
 import type { CheckResult, CheckStatus } from './checks/types'
+import { ELEVATION_DEPTH, elevationOf, type ElevationOpening } from './elevation'
 import type { Box2 } from './geometry/box'
 import type { Wall } from './model'
 import type { Scene, SceneBox, SceneWorkstation } from './scene/types'
 import { formatLength, localizeLengths, type Units } from './units'
+import { wallName } from './walls'
 
 const STATUS_WORD: Record<CheckStatus, string> = { pass: 'Pass', warn: 'Warning', fail: 'Fail' }
 
@@ -103,4 +105,42 @@ export function describeLayout(scene: Scene, checks: CheckResult[], units: Units
     lines.push(`${STATUS_WORD[c.status]}: ${c.title}. ${localizeLengths(c.message, units)}`)
   }
   return lines
+}
+
+function heightRange(bottom: number, top: number, units: Units): string {
+  const first = units === 'cm' ? `${Math.round(bottom)}` : formatLength(bottom, units)
+  return `${first} to ${formatLength(top, units)}`
+}
+
+function describeOpening(o: ElevationOpening, units: Units): string {
+  const len = (cm: number): string => formatLength(cm, units)
+  if (o.kind === 'door') {
+    return `Door ${len(o.w)} wide, hinged on the ${o.hinge ?? 'left'}.`
+  }
+  if (o.kind === 'window') {
+    return `Window ${len(o.w)} wide, sill at ${len(o.z)}.`
+  }
+  return `Open doorway ${len(o.w)} wide.`
+}
+
+export function describeElevation(scene: Scene, wall: Wall, units: Units): string {
+  const e = elevationOf(scene, wall)
+  const parts = [`${wallName(wall)} elevation: ${sizePair(e.length, e.height, units)}.`, ...e.openings.map((o) => describeOpening(o, units))]
+  const spans = new Map<string, { label: string; bottom: number; top: number }>()
+  for (const f of e.faces) {
+    const label = scene.workstations.find((ws) => ws.id === f.sourceId)?.label ?? f.label
+    const seen = spans.get(f.sourceId)
+    spans.set(f.sourceId, {
+      label: seen?.label ?? label,
+      bottom: Math.min(seen?.bottom ?? f.z, f.z),
+      top: Math.max(seen?.top ?? f.z + f.h, f.z + f.h),
+    })
+  }
+  if (spans.size === 0) {
+    parts.push(`Nothing stands within ${formatLength(ELEVATION_DEPTH, units)} of the wall.`)
+  } else {
+    const items = [...spans.values()].map((s) => `${s.label}, ${heightRange(s.bottom, s.top, units)} high`)
+    parts.push(`In front of the wall: ${items.join('; ')}.`)
+  }
+  return parts.join(' ')
 }

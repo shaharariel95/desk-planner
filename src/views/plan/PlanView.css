@@ -181,24 +181,3 @@
   pointer-events: none;
 }
 
-.plan .dim line {
-  stroke: var(--graphite-soft);
-  stroke-width: 0.4;
-}
-
-.plan .dim .dim-ext {
-  stroke-width: 0.3;
-}
-
-.plan .dim-tick {
-  stroke: var(--graphite);
-  stroke-width: 0.8;
-}
-
-.plan .dim-label {
-  fill: var(--graphite);
-  font-family: var(--font-figures);
-  font-size: 5.5px;
-  text-anchor: middle;
-  dominant-baseline: central;
-}

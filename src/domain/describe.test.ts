@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { runChecks } from './checks/runChecks'
 import { demoAfterWs, demoBefore, testItem } from './checks/testLayouts'
-import { describeLayout } from './describe'
+import { describeElevation, describeLayout } from './describe'
+import { blankLayout } from './model'
 import { resolveScene } from './scene/resolveScene'
 
 function lines(layout = demoBefore(), units: 'cm' | 'in' = 'cm') {
@@ -32,6 +33,22 @@ describe('describeLayout', () => {
   it('describes wall items by wall and height', () => {
     const layout = { ...demoBefore(), items: [testItem({ id: 'pic', label: 'Picture', layer: 'wall', w: 60, d: 3, h: 40, wall: { wall: 'back', offset: 50, z: 150 } })] }
     expect(lines(layout)).toContain('Picture on the back wall, 60 cm wide, bottom edge at 150 cm.')
+  })
+
+  it('describes one wall as an elevation, openings first, then what stands in front of it', () => {
+    const layout = {
+      ...blankLayout(),
+      openings: [...blankLayout().openings, { kind: 'window' as const, id: 'win', wall: 'back' as const, offset: 150, width: 100, sill: 90, height: 120 }],
+      items: [testItem({ id: 'wardrobe', label: 'Wardrobe', x: 20, y: 0, w: 100, d: 60, h: 200 })],
+    }
+    const scene = resolveScene(layout)
+    expect(describeElevation(scene, 'back', 'cm')).toBe(
+      'Back wall elevation: 300 by 250 cm. Window 100 cm wide, sill at 90 cm. In front of the wall: Wardrobe, 0 to 200 cm high.',
+    )
+    expect(describeElevation(scene, 'back', 'in')).toBe(
+      'Back wall elevation: 118″ by 98″. Window 39″ wide, sill at 35″. In front of the wall: Wardrobe, 0″ to 79″ high.',
+    )
+    expect(describeElevation(scene, 'right', 'cm')).toBe('Right wall elevation: 300 by 250 cm. Nothing stands within 60 cm of the wall.')
   })
 
   it('uses the chosen units', () => {

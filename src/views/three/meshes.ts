@@ -1,0 +1,81 @@
+import type { CheckResult, CheckStatus } from '../../domain/checks/types'
+import { elevationOf, wallPanels } from '../../domain/elevation'
+import type { Wall } from '../../domain/model'
+import type { Scene, SceneRole } from '../../domain/scene/types'
+import { wallFrame } from '../../domain/walls'
+import { partStatus, worstStatusById } from '../status'
+import { metres, toThree, type Triple } from './space'
+
+export type Tone = 'furniture' | 'rug' | 'wall-item' | 'feature' | 'desk' | 'leg' | 'computer' | 'screen' | 'stand' | 'chair'
+
+export interface MeshSpec {
+  id: string
+  sourceId: string
+  tone: Tone
+  /** Centre of the box. */
+  position: Triple
+  size: Triple
+  status: CheckStatus | null
+}
+
+export interface PlaneSpec {
+  id: string
+  position: Triple
+  size: [number, number]
+  rotationY: number
+}
+
+const TONES: Record<SceneRole, Tone> = {
+  furniture: 'furniture',
+  rug: 'rug',
+  'wall-item': 'wall-item',
+  'wall-feature': 'feature',
+  'desk-top': 'desk',
+  leg: 'leg',
+  tower: 'computer',
+  mini: 'computer',
+  laptop: 'computer',
+  'under-desk': 'furniture',
+  'monitor-panel': 'screen',
+  'monitor-stand': 'stand',
+  chair: 'chair',
+}
+
+/** Rotation about Y that turns a plane's +Z normal to face into the room from this wall. */
+const FACING: Record<Wall, number> = { back: 0, right: -Math.PI / 2, front: Math.PI, left: Math.PI / 2 }
+
+export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
+  const status = worstStatusById(checks)
+  const workstationIds = new Set(scene.workstations.map((ws) => ws.id))
+  return scene.boxes.map((b) => {
+    const { x, y, z, w, d, h } = b.box
+    return {
+      id: b.id,
+      sourceId: b.sourceId,
+      tone: TONES[b.role],
+      position: toThree({ x: x + w / 2, y: y + d / 2, z: z + h / 2 }),
+      size: [metres(w), metres(h), metres(d)],
+      status: partStatus(status, workstationIds, b),
+    }
+  })
+}
+
+export function wallPlanes(scene: Scene): PlaneSpec[] {
+  return (['back', 'right', 'front', 'left'] as const).flatMap((wall) => {
+    const { start, dir } = wallFrame(scene.room, wall)
+    return wallPanels(elevationOf(scene, wall)).map((p, i) => {
+      const along = p.u + p.w / 2
+      return {
+        id: `${wall}-${i}`,
+        position: toThree({ x: start.x + dir.x * along, y: start.y + dir.y * along, z: p.z + p.h / 2 }),
+        size: [metres(p.w), metres(p.h)],
+        rotationY: FACING[wall],
+      }
+    })
+  })
+}
+
+export function floorPlane(scene: Scene): { position: Triple; size: [number, number] } {
+  const { width, depth } = scene.room
+  return { position: toThree({ x: width / 2, y: depth / 2, z: 0 }), size: [metres(width), metres(depth)] }
+}
