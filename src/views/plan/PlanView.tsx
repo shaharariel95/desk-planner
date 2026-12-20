@@ -6,13 +6,13 @@ import type { Vec2 } from '../../domain/model'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
 import type { Action, EditorState } from '../../state/actions'
 import { Dimension } from '../Dimension'
+import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
 import { dimensionLines } from './dimensions'
 import { useDrag } from './useDrag'
 import './PlanView.css'
 
 const WALL = 10
-const MARGIN = 46
 
 interface PlanViewProps {
   scene: Scene
@@ -21,6 +21,8 @@ interface PlanViewProps {
   dispatch: (action: Action) => void
   description: string
   ghost?: { scene: Scene; name: string }
+  margin?: number
+  size?: { width: string; height: string }
 }
 
 function cloudPath(b: Box2, pad = 5, bump = 9): string {
@@ -57,7 +59,7 @@ function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
   return `M ${a.x} ${a.y} A ${door.width} ${door.width} 0 0 ${sweep} ${b.x} ${b.y}`
 }
 
-export function PlanView({ scene, checks, state, dispatch, description, ghost }: PlanViewProps) {
+export function PlanView({ scene, checks, state, dispatch, description, ghost, margin = PLAN_MARGIN, size }: PlanViewProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const { room } = scene
   const status = worstStatusById(checks)
@@ -133,7 +135,8 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost }:
     <svg
       ref={svgRef}
       className="plan"
-      viewBox={`${-MARGIN} ${-MARGIN} ${room.width + MARGIN * 2} ${room.depth + MARGIN * 2}`}
+      viewBox={`${-margin} ${-margin} ${room.width + margin * 2} ${room.depth + margin * 2}`}
+      style={size}
       role="group"
       aria-labelledby="plan-title"
       aria-describedby="plan-desc"

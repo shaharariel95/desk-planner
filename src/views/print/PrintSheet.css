@@ -1,0 +1,98 @@
+.print-sheet {
+  display: none;
+  color: #000;
+  background: #fff;
+  font-size: 10pt;
+}
+
+.print-page + .print-page {
+  break-before: page;
+}
+
+.print-page h2 {
+  margin: 0 0 3mm;
+  font-size: 14pt;
+}
+
+.print-page h3 {
+  margin: 4mm 0 2mm;
+  font-size: 11pt;
+}
+
+.print-plan svg,
+.print-elevations svg {
+  display: block;
+}
+
+.print-scale {
+  margin: 2mm 0;
+}
+
+.scale-bar {
+  position: relative;
+  height: 7mm;
+  margin-bottom: 4mm;
+}
+
+.scale-bar span {
+  position: absolute;
+  top: 2.5mm;
+  font-size: 8pt;
+  white-space: nowrap;
+}
+
+.scale-bar .bar-start {
+  left: 0;
+}
+
+.scale-bar .bar-mid {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.scale-bar .bar-end {
+  right: 0;
+  transform: translateX(50%);
+}
+
+.scale-bar .bar-dark {
+  fill: #000;
+}
+
+.scale-bar .bar-light {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 0.3;
+}
+
+.print-checks {
+  margin: 0;
+  padding-left: 5mm;
+}
+
+.print-elevations {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+  gap: 4mm;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 15mm;
+  }
+
+  .app {
+    display: block;
+    min-height: 0;
+  }
+
+  .app > :not(.print-sheet) {
+    display: none;
+  }
+
+  .print-sheet {
+    display: block;
+  }
+}

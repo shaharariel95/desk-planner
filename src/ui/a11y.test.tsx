@@ -3,6 +3,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import axe from 'axe-core'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../App'
+import { runChecks } from '../domain/checks/runChecks'
+import { demoAfterWs } from '../domain/checks/testLayouts'
+import { resolveScene } from '../domain/scene/resolveScene'
+import { initialEditorState } from '../state/reducer'
+import { PrintSheet } from '../views/print/PrintSheet'
 
 afterEach(cleanup)
 
@@ -181,6 +186,15 @@ describe('accessibility', () => {
     fireEvent.click(within(compare).getByRole('button', { name: 'Stop comparing' }))
     expect(screen.getByText('Blank room, plan view')).toBeTruthy()
     expect(within(compare).getByRole('button', { name: 'Start comparing' })).toBeTruthy()
+  })
+
+  it('has no axe violations on the print sheet', async () => {
+    const layout = demoAfterWs()
+    const state = initialEditorState()
+    const scene = resolveScene(layout, state.person)
+    const { container } = render(<PrintSheet scene={scene} checks={runChecks(scene, state.power)} units="in" layout={layout} />)
+    expect(container.querySelector('.scale-bar')!.textContent).toBe('020″39″')
+    expect(await violations(container)).toEqual([])
   })
 
   it('describes the plan drawing as text', () => {

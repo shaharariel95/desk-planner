@@ -1,23 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CheckResult, CheckStatus } from '../domain/checks/types'
-import { formatLength, localizeLengths, type Units } from '../domain/units'
+import { localizeLengths, type Units } from '../domain/units'
 import { STATUS_WORD, announceChanges } from './announceChanges'
+import { formatCheckValue } from './formatCheck'
 
 const STATUS_ICON: Record<CheckStatus, string> = { pass: '✓', warn: '!', fail: '✕' }
 const ORDER: Record<CheckStatus, number> = { fail: 0, warn: 1, pass: 2 }
-
-function formatValue(c: CheckResult, units: Units): string | null {
-  if (c.value === null) {
-    return null
-  }
-  if (c.unit === 'cm') {
-    return formatLength(c.value, units, units === 'in' ? 1 : 0)
-  }
-  if (c.unit === 'deg') {
-    return `${c.value}°`
-  }
-  return `${c.value} ${c.unit}`
-}
 
 export function ChecksList({ checks, units }: { checks: CheckResult[]; units: Units }) {
   const previous = useRef<CheckResult[] | null>(null)
@@ -45,7 +33,7 @@ export function ChecksList({ checks, units }: { checks: CheckResult[]; units: Un
       </p>
       <ul className="checks">
         {sorted.map((c) => {
-          const value = formatValue(c, units)
+          const value = formatCheckValue(c, units)
           return (
             <li key={c.id} className={`check-item check-${c.status}`}>
               <span className="check-icon" aria-hidden="true">

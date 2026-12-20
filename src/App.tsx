@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { runChecks } from './domain/checks/runChecks'
 import { describeLayout } from './domain/describe'
 import type { Wall } from './domain/model'
@@ -21,6 +22,7 @@ import { ViewTabs } from './ui/ViewTabs'
 import { wallName } from './domain/walls'
 import { ElevationView } from './views/elevation/ElevationView'
 import { PlanView } from './views/plan/PlanView'
+import { PrintSheet } from './views/print/PrintSheet'
 import { ThreeTab } from './views/three/ThreeTab'
 import './ui/app.css'
 
@@ -93,6 +95,23 @@ function App({ initial, initialNotice = null }: AppProps) {
   const [wall, setWall] = useState<Wall>('back')
   const drawing = { plan: 'plan view', elevation: `${wallName(wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
   const drawingRef = useRef<HTMLDivElement>(null)
+  const [printing, setPrinting] = useState(false)
+
+  useEffect(() => {
+    const before = (): void => flushSync(() => setPrinting(true))
+    const after = (): void => setPrinting(false)
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [])
+
+  const print = (): void => {
+    flushSync(() => setPrinting(true))
+    window.print()
+  }
 
   const exportDrawing = async (format: 'svg' | 'png'): Promise<void> => {
     const svg = drawingRef.current?.querySelector('svg')
@@ -127,6 +146,7 @@ function App({ initial, initialNotice = null }: AppProps) {
           onOpenFile={(file) => void openFile(file)}
           canExport={view !== '3d'}
           onExport={(format) => void exportDrawing(format)}
+          onPrint={print}
         />
       </header>
       <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
@@ -153,6 +173,7 @@ function App({ initial, initialNotice = null }: AppProps) {
         <Panel state={state} checks={checks} dispatch={dispatch} />
       </main>
       {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
+      {printing && <PrintSheet scene={scene} checks={checks} units={state.units} layout={state.layout} />}
     </div>
   )
 }

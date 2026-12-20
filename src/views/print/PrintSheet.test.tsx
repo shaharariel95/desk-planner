@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { runChecks } from '../../domain/checks/runChecks'
+import { demoAfterWs } from '../../domain/checks/testLayouts'
+import { resolveScene } from '../../domain/scene/resolveScene'
+import { initialEditorState } from '../../state/reducer'
+import { STATUS_WORD } from '../../ui/announceChanges'
+import { PrintSheet } from './PrintSheet'
+
+afterEach(cleanup)
+
+function renderSheet(layout = demoAfterWs()) {
+  const state = initialEditorState()
+  const scene = resolveScene(layout, state.person)
+  const checks = runChecks(scene, state.power)
+  const view = render(<PrintSheet scene={scene} checks={checks} units="cm" layout={layout} />)
+  return { ...view, checks }
+}
+
+describe('PrintSheet', () => {
+  it('lists every check as text on the sheet', () => {
+    const { checks, container } = renderSheet()
+    expect(checks.length).toBeGreaterThan(3)
+    const text = container.querySelector('.print-checks')!.textContent ?? ''
+    for (const c of checks) {
+      expect(text).toContain(`${STATUS_WORD[c.status]}: ${c.title}`)
+    }
+  })
+
+  it('labels the plan with its scale', () => {
+    const { container } = renderSheet()
+    expect(screen.getAllByText('Scale 1:20').length).toBeGreaterThan(0)
+    const plan = container.querySelector('.print-plan svg') as SVGSVGElement
+    expect(plan.style.width).toBe(`${(274 + 60) / 2}mm`)
+    const bar = container.querySelector('.scale-bar svg') as SVGSVGElement
+    expect(bar.style.width).toBe('50mm')
+    expect(container.querySelector('.scale-bar')!.textContent).toBe('050 cm1 m')
+  })
+
+  it('says not to scale when the room is too big', () => {
+    const layout = { ...demoAfterWs(), room: { width: 1200, depth: 900, height: 250 } }
+    renderSheet(layout)
+    expect(screen.getAllByText('Not to scale').length).toBeGreaterThan(0)
+  })
+
+  it('shows all four elevations', () => {
+    renderSheet()
+    for (const wall of ['Back', 'Right', 'Front', 'Left']) {
+      expect(screen.getByRole('img', { name: new RegExp(`^${wall} wall elevation`) })).toBeTruthy()
+    }
+    expect(screen.getByText('Scale 1:50')).toBeTruthy()
+  })
+})
