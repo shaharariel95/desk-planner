@@ -1,7 +1,6 @@
-import type { Box2 } from '../geometry/box'
-import type { Rotation, Wall } from '../model'
+import type { Rotation, Vec2, Wall } from '../model'
 import type { Scene, SceneBox } from '../scene/types'
-import { aheadDistance, frontEdge, wallDistance } from './ahead'
+import { aheadDistance, facingOf, facingShape, frontEdgeOf, wallDistance } from './ahead'
 import { round } from './labels'
 import { BLOCKING_HEIGHT, FRONT_CLEARANCE, RADIATOR_CLEARANCE, WINDOW_ZONE } from './thresholds'
 import type { CheckResult } from './types'
@@ -19,13 +18,13 @@ function labelOf(scene: Scene, b: SceneBox): string {
 }
 
 /** The nearest obstacle in front of `front`, per source, sorted by distance. */
-function ahead(scene: Scene, rotation: Rotation, front: Box2, skip: string): { box: SceneBox; distance: number }[] {
+function ahead(scene: Scene, front: [Vec2, Vec2], facing: Vec2, skip: string): { box: SceneBox; distance: number }[] {
   const nearest = new Map<string, { box: SceneBox; distance: number }>()
   for (const b of scene.boxes) {
     if (b.sourceId === skip || !isObstacle(b)) {
       continue
     }
-    const distance = aheadDistance(rotation, front, b.box)
+    const distance = aheadDistance(front, facing, b.shape)
     const prev = nearest.get(b.sourceId)
     if (distance !== null && (!prev || distance < prev.distance)) {
       nearest.set(b.sourceId, { box: b, distance })
@@ -40,10 +39,10 @@ function frontClearanceChecks(scene: Scene): CheckResult[] {
       return []
     }
     const needed = FRONT_CLEARANCE[b.kind]
-    const rotation = b.rotation ?? 0
-    const front = frontEdge(b.box, rotation)
-    const near = ahead(scene, rotation, front, b.sourceId).filter((o) => o.box.box.z < BLOCKING_HEIGHT)[0]
-    const toWall = wallDistance(scene, rotation, front)
+    const front = frontEdgeOf(b.shape)
+    const facing = facingOf(b.angle)
+    const near = ahead(scene, front, facing, b.sourceId).filter((o) => o.box.box.z < BLOCKING_HEIGHT)[0]
+    const toWall = wallDistance(scene, front, facing)
     const free = round(Math.min(toWall, near?.distance ?? Infinity), 1)
     const blocker = near && near.distance < toWall ? near.box : null
     return [
@@ -67,7 +66,7 @@ function radiatorChecks(scene: Scene): CheckResult[] {
       return []
     }
     const rotation = FACING[b.feature.wall]
-    const near = ahead(scene, rotation, frontEdge(b.box, rotation), b.sourceId)[0]
+    const near = ahead(scene, frontEdgeOf(facingShape(b.box, rotation)), facingOf(rotation), b.sourceId)[0]
     const tooClose = near !== undefined && near.distance < RADIATOR_CLEARANCE
     return [
       {
@@ -88,15 +87,8 @@ function radiatorChecks(scene: Scene): CheckResult[] {
 
 function windowChecks(scene: Scene): CheckResult[] {
   return scene.windows.flatMap((w) => {
-    const rotation = FACING[w.wall]
-    const span: Box2 = {
-      x: Math.min(w.from.x, w.to.x),
-      y: Math.min(w.from.y, w.to.y),
-      w: Math.abs(w.to.x - w.from.x),
-      d: Math.abs(w.to.y - w.from.y),
-    }
     const tall = new Map<string, SceneBox>()
-    for (const { box, distance } of ahead(scene, rotation, span, w.id)) {
+    for (const { box, distance } of ahead(scene, [w.from, w.to], facingOf(FACING[w.wall]), w.id)) {
       if (distance <= WINDOW_ZONE && box.box.z + box.box.h > w.sill && !tall.has(box.sourceId)) {
         tall.set(box.sourceId, box)
       }

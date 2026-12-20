@@ -1,6 +1,7 @@
-import { workstationToRoom } from '../scene/frame'
+import type { Vec2 } from '../model'
+import { localPointToRoom } from '../scene/frame'
 import type { LocalPart, Scene, SceneWorkstation } from '../scene/types'
-import { aheadDistance, wallDistance } from './ahead'
+import { aheadDistance, facingOf, wallDistance } from './ahead'
 import { round } from './labels'
 import {
   BLOCKING_HEIGHT,
@@ -173,14 +174,18 @@ function chairPulloutCheck(scene: Scene, ws: SceneWorkstation): CheckResult | nu
   if (!ws.chair) {
     return null
   }
-  const front = workstationToRoom(ws, { x: ws.chair.x, y: ws.desk.depth, z: 0, w: ws.chair.w, d: 0, h: 0 })
-  let free = wallDistance(scene, ws.rotation, front)
+  const front: [Vec2, Vec2] = [
+    localPointToRoom(ws, { x: ws.chair.x, y: ws.desk.depth }),
+    localPointToRoom(ws, { x: ws.chair.x + ws.chair.w, y: ws.desk.depth }),
+  ]
+  const facing = facingOf(ws.rotation)
+  let free = wallDistance(scene, front, facing)
   let blocker: string | null = null
   for (const b of scene.boxes) {
     if (b.workstationId === ws.id || b.role === 'rug' || b.box.z >= BLOCKING_HEIGHT) {
       continue
     }
-    const d = aheadDistance(ws.rotation, front, b.box)
+    const d = aheadDistance(front, facing, b.shape)
     if (d !== null && d < free) {
       free = d
       blocker = b.sourceId
