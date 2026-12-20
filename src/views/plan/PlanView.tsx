@@ -6,13 +6,13 @@ import type { Vec2 } from '../../domain/model'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
 import type { Action, EditorState } from '../../state/actions'
 import { Dimension } from '../Dimension'
+import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
 import { dimensionLines } from './dimensions'
 import { useDrag } from './useDrag'
 import './PlanView.css'
 
 const WALL = 10
-const MARGIN = 46
 
 interface PlanViewProps {
   scene: Scene
@@ -20,6 +20,9 @@ interface PlanViewProps {
   state: EditorState
   dispatch: (action: Action) => void
   description: string
+  ghost?: { scene: Scene; name: string }
+  margin?: number
+  size?: { width: string; height: string }
 }
 
 function cloudPath(b: Box2, pad = 5, bump = 9): string {
@@ -56,7 +59,7 @@ function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
   return `M ${a.x} ${a.y} A ${door.width} ${door.width} 0 0 ${sweep} ${b.x} ${b.y}`
 }
 
-export function PlanView({ scene, checks, state, dispatch, description }: PlanViewProps) {
+export function PlanView({ scene, checks, state, dispatch, description, ghost, margin = PLAN_MARGIN, size }: PlanViewProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const { room } = scene
   const status = worstStatusById(checks)
@@ -132,7 +135,8 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
     <svg
       ref={svgRef}
       className="plan"
-      viewBox={`${-MARGIN} ${-MARGIN} ${room.width + MARGIN * 2} ${room.depth + MARGIN * 2}`}
+      viewBox={`${-margin} ${-margin} ${room.width + margin * 2} ${room.depth + margin * 2}`}
+      style={size}
       role="group"
       aria-labelledby="plan-title"
       aria-describedby="plan-desc"
@@ -143,7 +147,7 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
       }}
     >
       <title id="plan-title">Plan view of the room, {room.width} by {room.depth} cm</title>
-      <desc id="plan-desc">{description}</desc>
+      <desc id="plan-desc">{ghost ? `${description} Ghost: the ${ghost.name} layout.` : description}</desc>
       <defs>
         <pattern id="wall-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="4" className="hatch-line" />
@@ -225,6 +229,15 @@ export function PlanView({ scene, checks, state, dispatch, description }: PlanVi
           </g>
         )
       })}
+
+      {ghost && (
+        <g className="ghost" aria-hidden="true">
+          <rect x={0} y={0} width={ghost.scene.room.width} height={ghost.scene.room.depth} className="ghost-room" />
+          {ghost.scene.boxes.map((b) => (
+            <rect key={b.id} x={b.box.x} y={b.box.y} width={b.box.w} height={b.box.d} />
+          ))}
+        </g>
+      )}
 
       {ordered.map((b) => {
         const box = boxFor(b)

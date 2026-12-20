@@ -3,6 +3,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import axe from 'axe-core'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../App'
+import { runChecks } from '../domain/checks/runChecks'
+import { demoAfterWs } from '../domain/checks/testLayouts'
+import { resolveScene } from '../domain/scene/resolveScene'
+import { initialEditorState } from '../state/reducer'
+import { PrintSheet } from '../views/print/PrintSheet'
 
 afterEach(cleanup)
 
@@ -125,6 +130,71 @@ describe('accessibility', () => {
     render(<App />)
     const checks = screen.getByRole('region', { name: 'Fit checks' })
     expect(within(checks).getAllByText(/^(Pass|Warning|Fail):$/).length).toBeGreaterThan(0)
+  })
+
+  it('undoes an added plant with Ctrl+Z, and the toolbar has no axe violations', async () => {
+    const { container } = render(<App />)
+    const undo = screen.getByRole('button', { name: 'Undo' })
+    expect(undo.getAttribute('aria-keyshortcuts')).toBe('Control+Z Meta+Z')
+    expect((undo as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    const selected = screen.getByRole('region', { name: 'Selected: Plant' })
+    expect(await violations(container)).toEqual([])
+    fireEvent.keyDown(within(selected).getByLabelText('Name'), { key: 'z', ctrlKey: true })
+    expect(screen.queryByRole('region', { name: 'Selected: Plant' })).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    expect(screen.queryByRole('region', { name: 'Selected: Plant' })).toBeNull()
+    expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('opens the share dialog with a labelled link field and no axe violations', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Share this plan' })
+    const field = await within(dialog).findByDisplayValue(/#s=[A-Za-z0-9_-]+$/)
+    expect(field).toBe(within(dialog).getByLabelText('Link to this plan'))
+    expect(await violations(container)).toEqual([])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Copy link' }))
+    expect(await within(dialog).findByText('Select the link and copy it.')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows a notice in a live region and dismisses it', () => {
+    render(<App initialNotice="Your saved plan couldn't be read, so a blank room is shown." />)
+    const status = screen.getByRole('status')
+    expect(status.textContent).toContain("Your saved plan couldn't be read")
+    fireEvent.click(within(status).getByRole('button', { name: 'Dismiss' }))
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
+  it('compares two layouts from the panel with no axe violations', async () => {
+    const { container } = render(<App />)
+    const compare = screen.getByRole('region', { name: 'Compare' })
+    fireEvent.click(within(compare).getByRole('button', { name: 'Start comparing' }))
+    expect(within(compare).getByText('No changes')).toBeTruthy()
+    const after = within(compare).getByRole('radio', { name: 'After' }) as HTMLInputElement
+    expect(after.checked).toBe(true)
+    expect((within(compare).getByLabelText('Show the other layout as a ghost') as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    expect(within(compare).getByText('Added: Plant.')).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+    fireEvent.click(within(compare).getByRole('radio', { name: 'Before' }))
+    expect(screen.getByText('Before, plan view')).toBeTruthy()
+    fireEvent.change(within(compare).getByLabelText('Name of this layout'), { target: { value: 'Option A' } })
+    expect(within(compare).getByRole('radio', { name: 'Option A' })).toBeTruthy()
+    fireEvent.click(within(compare).getByRole('button', { name: 'Stop comparing' }))
+    expect(screen.getByText('Blank room, plan view')).toBeTruthy()
+    expect(within(compare).getByRole('button', { name: 'Start comparing' })).toBeTruthy()
+  })
+
+  it('has no axe violations on the print sheet', async () => {
+    const layout = demoAfterWs()
+    const state = initialEditorState()
+    const scene = resolveScene(layout, state.person)
+    const { container } = render(<PrintSheet scene={scene} checks={runChecks(scene, state.power)} units="in" layout={layout} />)
+    expect(container.querySelector('.scale-bar')!.textContent).toBe('020″39″')
+    expect(await violations(container)).toEqual([])
   })
 
   it('describes the plan drawing as text', () => {

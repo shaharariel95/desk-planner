@@ -7,11 +7,12 @@ import type { Scene } from '../../domain/scene/types'
 import { formatLength, type Units } from '../../domain/units'
 import { wallName } from '../../domain/walls'
 import { Dimension } from '../Dimension'
+import { ELEVATION_MARGIN } from '../margins'
 import type { DimLine } from '../plan/dimensions'
 import { partStatus, worstStatusById } from '../status'
 import './ElevationView.css'
 
-const MARGIN = 34
+const MARGIN = ELEVATION_MARGIN
 const LABEL_SIZE = 5
 const WALLS: Wall[] = ['back', 'right', 'front', 'left']
 
@@ -43,6 +44,32 @@ interface ElevationViewProps {
 
 export function ElevationView({ scene, checks, wall, onWall, units }: ElevationViewProps) {
   const id = useId()
+  return (
+    <div className="elevation">
+      <fieldset className="wall-picker">
+        <legend>Looking at</legend>
+        {WALLS.map((w) => (
+          <label key={w}>
+            <input type="radio" name={`${id}-wall`} value={w} checked={w === wall} onChange={() => onWall(w)} />
+            {wallName(w)}
+          </label>
+        ))}
+      </fieldset>
+      <ElevationDrawing scene={scene} checks={checks} wall={wall} units={units} />
+    </div>
+  )
+}
+
+interface ElevationDrawingProps {
+  scene: Scene
+  checks: CheckResult[]
+  wall: Wall
+  units: Units
+  size?: { width: string; height: string }
+}
+
+export function ElevationDrawing({ scene, checks, wall, units, size }: ElevationDrawingProps) {
+  const id = useId()
   const e = elevationOf(scene, wall)
   const status = worstStatusById(checks)
   const workstationIds = new Set(scene.workstations.map((ws) => ws.id))
@@ -55,56 +82,46 @@ export function ElevationView({ scene, checks, wall, onWall, units }: ElevationV
     }
   }
   return (
-    <div className="elevation">
-      <fieldset className="wall-picker">
-        <legend>Looking at</legend>
-        {WALLS.map((w) => (
-          <label key={w}>
-            <input type="radio" name={`${id}-wall`} value={w} checked={w === wall} onChange={() => onWall(w)} />
-            {wallName(w)}
-          </label>
-        ))}
-      </fieldset>
-      <svg
-        className="elevation-drawing"
-        viewBox={`${-MARGIN} ${-MARGIN / 2} ${e.length + MARGIN * 1.5} ${H + MARGIN * 1.5}`}
-        role="img"
-        aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-desc`}
-      >
-        <title id={`${id}-title`}>
-          {wallName(wall)} elevation, {formatLength(e.length, units)} by {formatLength(H, units)}
-        </title>
-        <desc id={`${id}-desc`}>{describeElevation(scene, wall, units)}</desc>
-        {wallPanels(e).map((p, i) => (
-          <rect key={i} x={p.u} y={svgY(p.z + p.h)} width={p.w} height={p.h} className="el-wall" />
-        ))}
-        <rect x={0} y={0} width={e.length} height={H} className="el-outline" />
-        {e.openings.map((o) => (
-          <g key={o.id} className={`el-opening el-${o.kind}`}>
-            <rect x={o.u} y={svgY(o.z + o.h)} width={o.w} height={o.h} />
-            {o.kind === 'door' && <path d={doorSwing(o, H)} className="el-door-swing" />}
-            {o.kind === 'window' && <line x1={o.u - 3} y1={svgY(o.z)} x2={o.u + o.w + 3} y2={svgY(o.z)} className="el-sill" />}
+    <svg
+      className="elevation-drawing"
+      viewBox={`${-MARGIN} ${-MARGIN / 2} ${e.length + MARGIN * 1.5} ${H + MARGIN * 1.5}`}
+      style={size}
+      role="img"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-desc`}
+    >
+      <title id={`${id}-title`}>
+        {wallName(wall)} elevation, {formatLength(e.length, units)} by {formatLength(H, units)}
+      </title>
+      <desc id={`${id}-desc`}>{describeElevation(scene, wall, units)}</desc>
+      {wallPanels(e).map((p, i) => (
+        <rect key={i} x={p.u} y={svgY(p.z + p.h)} width={p.w} height={p.h} className="el-wall" />
+      ))}
+      <rect x={0} y={0} width={e.length} height={H} className="el-outline" />
+      {e.openings.map((o) => (
+        <g key={o.id} className={`el-opening el-${o.kind}`}>
+          <rect x={o.u} y={svgY(o.z + o.h)} width={o.w} height={o.h} />
+          {o.kind === 'door' && <path d={doorSwing(o, H)} className="el-door-swing" />}
+          {o.kind === 'window' && <line x1={o.u - 3} y1={svgY(o.z)} x2={o.u + o.w + 3} y2={svgY(o.z)} className="el-sill" />}
+        </g>
+      ))}
+      {e.faces.map((f) => {
+        const flagged = partStatus(status, workstationIds, f)
+        return (
+          <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`}>
+            <rect x={f.u} y={svgY(f.z + f.h)} width={f.w} height={f.h} />
+            {labelFits(f.label, f.w, f.h) && (
+              <text x={f.u + f.w / 2} y={svgY(f.z + f.h / 2)} className="el-label">
+                {f.label}
+              </text>
+            )}
           </g>
-        ))}
-        {e.faces.map((f) => {
-          const flagged = partStatus(status, workstationIds, f)
-          return (
-            <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`}>
-              <rect x={f.u} y={svgY(f.z + f.h)} width={f.w} height={f.h} />
-              {labelFits(f.label, f.w, f.h) && (
-                <text x={f.u + f.w / 2} y={svgY(f.z + f.h / 2)} className="el-label">
-                  {f.label}
-                </text>
-              )}
-            </g>
-          )
-        })}
-        <line x1={-8} y1={H} x2={e.length + 8} y2={H} className="el-floor" />
-        {dims.map((l, i) => (
-          <Dimension key={i} line={l} units={units} />
-        ))}
-      </svg>
-    </div>
+        )
+      })}
+      <line x1={-8} y1={H} x2={e.length + 8} y2={H} className="el-floor" />
+      {dims.map((l, i) => (
+        <Dimension key={i} line={l} units={units} />
+      ))}
+    </svg>
   )
 }

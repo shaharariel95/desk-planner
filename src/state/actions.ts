@@ -16,6 +16,13 @@ import type {
 } from '../domain/model'
 import type { Units } from '../domain/units'
 
+export interface CompareState {
+  other: Layout
+  ghost: boolean
+  originalName: string
+  showingBefore: boolean
+}
+
 export interface EditorState {
   layout: Layout
   selectedId: string | null
@@ -23,6 +30,7 @@ export interface EditorState {
   snap: { grid: SnapOptions['grid']; edges: boolean }
   person: Person
   power: PowerSettings
+  compare: CompareState | null
 }
 
 export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair'>>
@@ -70,3 +78,8 @@ export type Action =
   | { type: 'removeUnderDesk'; workstationId: string; id: string }
   | { type: 'updatePerson'; patch: Partial<Person> }
   | { type: 'setPower'; patch: Partial<PowerSettings> }
+  | { type: 'startCompare' }
+  | { type: 'switchLayout' }
+  | { type: 'endCompare' }
+  | { type: 'setGhost'; on: boolean }
+  | { type: 'renameLayout'; name: string }

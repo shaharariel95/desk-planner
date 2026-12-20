@@ -1,39 +1,167 @@
-import { useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { runChecks } from './domain/checks/runChecks'
 import { describeLayout } from './domain/describe'
 import type { Wall } from './domain/model'
 import { resolveScene } from './domain/scene/resolveScene'
-import { initialEditorState, reducer } from './state/reducer'
+import { toPersisted } from './domain/schema'
+import type { EditorState } from './state/actions'
+import { AUTOSAVE_MS, fileName, parseFile, STORAGE_FAILED_NOTICE, STORAGE_KEY, toEditorState } from './state/persistence'
+import { initialEditorState } from './state/reducer'
+import { encodeShare, shareHash } from './state/shareLink'
+import { useEditor } from './state/useEditor'
+import { download } from './ui/download'
+import { serializeSvg, svgToPng, viewBoxSize } from './ui/exportDrawing'
 import { Panel } from './ui/Panel'
+import { ShareDialog } from './ui/ShareDialog'
+import { StatusMessage } from './ui/StatusMessage'
 import { TitleBlock } from './ui/TitleBlock'
+import { Toolbar } from './ui/Toolbar'
 import { panelId, tabId, type SheetView } from './ui/sheetView'
 import { ViewTabs } from './ui/ViewTabs'
 import { wallName } from './domain/walls'
 import { ElevationView } from './views/elevation/ElevationView'
 import { PlanView } from './views/plan/PlanView'
+import { PrintSheet } from './views/print/PrintSheet'
 import { ThreeTab } from './views/three/ThreeTab'
 import './ui/app.css'
 
-function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, initialEditorState)
+interface AppProps {
+  initial?: EditorState
+  initialNotice?: string | null
+  holdAutosave?: boolean
+}
+
+function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) {
+  const { state, dispatch, undo, redo, canUndo, canRedo, load } = useEditor(() => initial ?? initialEditorState())
+  const [notice, setNotice] = useState<string | null>(initialNotice)
+  const [shareUrl, setShareUrl] = useState<string | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const storageFailed = useRef(false)
+  const heldPlan = useRef(holdAutosave && initial ? JSON.stringify(toPersisted(initial)) : null)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const json = JSON.stringify(toPersisted(state))
+      if (json === heldPlan.current) {
+        return
+      }
+      heldPlan.current = null
+      try {
+        window.localStorage.setItem(STORAGE_KEY, json)
+      } catch {
+        if (!storageFailed.current) {
+          storageFailed.current = true
+          setNotice(STORAGE_FAILED_NOTICE)
+        }
+      }
+    }, AUTOSAVE_MS)
+    return () => clearTimeout(timer)
+  }, [state])
+
+  const share = (): void => {
+    setShareUrl(null)
+    setSharing(true)
+    encodeShare(toPersisted(state)).then(
+      (token) => {
+        const { origin, pathname, search } = window.location
+        setShareUrl(`${origin}${pathname}${search}${shareHash(token)}`)
+      },
+      () => {
+        setSharing(false)
+        setNotice("A share link can't be made in this browser, so save a file instead.")
+      },
+    )
+  }
+
+  const saveFile = (): void => {
+    const json = JSON.stringify(toPersisted(state), null, 2)
+    download(new Blob([json], { type: 'application/json' }), fileName(state.layout.name, 'json'))
+  }
+
+  const openFile = async (file: File): Promise<void> => {
+    const parsed = parseFile(await file.text())
+    if (parsed.ok) {
+      load(toEditorState(parsed.state))
+      setNotice(null)
+    } else {
+      setNotice("That file isn't a Desk Planner plan.")
+    }
+  }
   const scene = useMemo(() => resolveScene(state.layout, state.person), [state.layout, state.person])
   const checks = useMemo(() => runChecks(scene, state.power), [scene, state.power])
+  const { compare, person } = state
+  const ghost = useMemo(() => {
+    if (!compare?.ghost) {
+      return undefined
+    }
+    return { scene: resolveScene(compare.other, person), name: compare.other.name }
+  }, [compare, person])
   const description = useMemo(() => describeLayout(scene, checks, state.units), [scene, checks, state.units])
   const [view, setView] = useState<SheetView>('plan')
   const [wall, setWall] = useState<Wall>('back')
   const drawing = { plan: 'plan view', elevation: `${wallName(wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
+  const drawingRef = useRef<HTMLDivElement>(null)
+  const [printing, setPrinting] = useState(false)
+
+  useEffect(() => {
+    const before = (): void => flushSync(() => setPrinting(true))
+    const after = (): void => setPrinting(false)
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [])
+
+  const print = (): void => {
+    flushSync(() => setPrinting(true))
+    window.print()
+  }
+
+  const exportDrawing = async (format: 'svg' | 'png'): Promise<void> => {
+    const svg = drawingRef.current?.querySelector('svg')
+    if (!svg) {
+      return
+    }
+    const text = serializeSvg(svg)
+    const name = fileName(`${state.layout.name} ${view === 'plan' ? 'plan' : wallName(wall)}`, format)
+    if (format === 'svg') {
+      download(new Blob([text], { type: 'image/svg+xml' }), name)
+      return
+    }
+    try {
+      download(await svgToPng(text, svg.clientWidth || viewBoxSize(svg).width), name)
+    } catch {
+      setNotice("The PNG couldn't be made in this browser, so export an SVG instead.")
+    }
+  }
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Desk Planner</h1>
         <p>Drag furniture on the plan, or select it and use the arrow keys. Shift moves 10 cm, R rotates.</p>
+        <Toolbar
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={undo}
+          onRedo={redo}
+          onShare={share}
+          onSaveFile={saveFile}
+          onOpenFile={(file) => void openFile(file)}
+          canExport={view !== '3d'}
+          onExport={(format) => void exportDrawing(format)}
+          onPrint={print}
+        />
       </header>
+      <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
       <main className="workspace">
         <div className="sheet">
           <ViewTabs view={view} onChange={setView} />
-          <div className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
-            {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} />}
+          <div ref={drawingRef} className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
+            {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} ghost={ghost} />}
             {view === 'elevation' && <ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />}
             {view === '3d' && <ThreeTab scene={scene} checks={checks} units={state.units} description={description.join(' ')} />}
           </div>
@@ -51,6 +179,8 @@ function App() {
         </div>
         <Panel state={state} checks={checks} dispatch={dispatch} />
       </main>
+      {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
+      {printing && <PrintSheet scene={scene} checks={checks} units={state.units} layout={state.layout} />}
     </div>
   )
 }

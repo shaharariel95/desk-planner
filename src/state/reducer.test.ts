@@ -158,3 +158,58 @@ describe('wall features', () => {
     expect(reducer(s, { type: 'removeWallFeature', id: 'rad' }).layout.wallFeatures).toEqual([])
   })
 })
+
+describe('compare', () => {
+  function named(name: string): EditorState {
+    const s = initialEditorState()
+    return { ...s, layout: { ...s.layout, name } }
+  }
+
+  it('starts comparing with Before and After copies', () => {
+    const s = reducer(named('My room'), { type: 'startCompare' })
+    expect(s.layout.name).toBe('After')
+    expect(s.compare).toEqual({ other: { ...named('My room').layout, name: 'Before' }, ghost: true, originalName: 'My room', showingBefore: false })
+    expect(reducer(s, { type: 'startCompare' })).toBe(s)
+  })
+
+  it('switches layouts and keeps both', () => {
+    let s = reducer(named('My room'), { type: 'startCompare' })
+    s = reducer(s, { type: 'updateRoom', patch: { width: 400 } })
+    s = reducer(s, { type: 'switchLayout' })
+    expect(s.layout.name).toBe('Before')
+    expect(s.layout.room.width).toBe(300)
+    expect(s.compare?.other.room.width).toBe(400)
+    expect(s.compare?.showingBefore).toBe(true)
+    s = reducer(s, { type: 'switchLayout' })
+    expect(s.layout.name).toBe('After')
+  })
+
+  it('drops a selection that only exists in the other layout when switching', () => {
+    let s = reducer(named('My room'), { type: 'startCompare' })
+    s = reducer(s, { type: 'addItem', kind: 'plant', at: { x: 10, y: 10 } })
+    expect(s.selectedId).not.toBeNull()
+    expect(reducer(s, { type: 'switchLayout' }).selectedId).toBeNull()
+  })
+
+  it('stops comparing on the layout being shown, with its old name', () => {
+    let s = reducer(named('My room'), { type: 'startCompare' })
+    s = reducer(s, { type: 'switchLayout' })
+    s = reducer(s, { type: 'updateRoom', patch: { depth: 350 } })
+    s = reducer(s, { type: 'endCompare' })
+    expect(s.compare).toBeNull()
+    expect(s.layout.name).toBe('My room')
+    expect(s.layout.room.depth).toBe(350)
+  })
+
+  it('turns the ghost off and on', () => {
+    let s = reducer(named('My room'), { type: 'startCompare' })
+    s = reducer(s, { type: 'setGhost', on: false })
+    expect(s.compare?.ghost).toBe(false)
+  })
+
+  it('ignores an empty layout name', () => {
+    const s = reducer(named('My room'), { type: 'renameLayout', name: '  Option B ' })
+    expect(s.layout.name).toBe('Option B')
+    expect(reducer(s, { type: 'renameLayout', name: '   ' })).toBe(s)
+  })
+})

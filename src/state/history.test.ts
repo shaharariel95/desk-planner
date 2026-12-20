@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest'
+import { demoBefore } from '../domain/checks/testLayouts'
+import type { Action, EditorState } from './actions'
+import { HISTORY_LIMIT, historyReducer, initialHistory, MERGE_WINDOW_MS, type History } from './history'
+import { initialEditorState } from './reducer'
+
+function start(): History {
+  return initialHistory({ ...initialEditorState(), layout: demoBefore() })
+}
+
+function edit(h: History, action: Action, at = 0): History {
+  return historyReducer(h, { type: 'edit', action, at })
+}
+
+const deskOf = (s: EditorState) => s.layout.items.find((i) => i.id === 'desk')!
+
+describe('history', () => {
+  it('undoes and redoes a move', () => {
+    const moved = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
+    expect(deskOf(moved.present).x).toBe(100)
+    const undone = historyReducer(moved, { type: 'undo' })
+    expect(deskOf(undone.present).x).toBe(137)
+    const redone = historyReducer(undone, { type: 'redo' })
+    expect(deskOf(redone.present).x).toBe(100)
+  })
+
+  it('does not record selection, snap or unit changes', () => {
+    let h = start()
+    h = edit(h, { type: 'select', id: 'desk' })
+    h = edit(h, { type: 'setSnap', patch: { grid: 1 } })
+    h = edit(h, { type: 'setUnits', units: 'in' })
+    expect(h.past).toHaveLength(0)
+    expect(h.present.selectedId).toBe('desk')
+    expect(h.present.units).toBe('in')
+  })
+
+  it('keeps the current units and snap when undoing an edit', () => {
+    let h = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
+    h = edit(h, { type: 'setUnits', units: 'in' })
+    h = historyReducer(h, { type: 'undo' })
+    expect(deskOf(h.present).x).toBe(137)
+    expect(h.present.units).toBe('in')
+  })
+
+  it('merges three quick updates to the same desk width into one step', () => {
+    let h = start()
+    h = edit(h, { type: 'updateItem', id: 'desk', patch: { w: 1 } }, 0)
+    h = edit(h, { type: 'updateItem', id: 'desk', patch: { w: 15 } }, 300)
+    h = edit(h, { type: 'updateItem', id: 'desk', patch: { w: 155 } }, 600)
+    expect(h.past).toHaveLength(1)
+    expect(deskOf(h.present).w).toBe(155)
+    expect(deskOf(historyReducer(h, { type: 'undo' }).present).w).toBe(137)
+  })
+
+  it('does not merge updates more than a second apart, or to different fields', () => {
+    let h = start()
+    h = edit(h, { type: 'updateItem', id: 'desk', patch: { w: 150 } }, 0)
+    h = edit(h, { type: 'updateItem', id: 'desk', patch: { w: 155 } }, MERGE_WINDOW_MS + 1)
+    h = edit(h, { type: 'updateItem', id: 'desk', patch: { d: 80 } }, MERGE_WINDOW_MS + 2)
+    expect(h.past).toHaveLength(3)
+  })
+
+  it('keeps two quick adds and two quick moves as separate steps', () => {
+    let h = start()
+    h = edit(h, { type: 'addItem', kind: 'plant', at: { x: 50, y: 150 } }, 0)
+    h = edit(h, { type: 'addItem', kind: 'plant', at: { x: 90, y: 150 } }, 100)
+    h = edit(h, { type: 'moveItem', id: 'desk', x: 10, y: 0 }, 200)
+    h = edit(h, { type: 'moveItem', id: 'desk', x: 20, y: 0 }, 300)
+    expect(h.past).toHaveLength(4)
+  })
+
+  it('merges a held arrow key into one step', () => {
+    let h = start()
+    for (let i = 0; i < 5; i++) {
+      h = edit(h, { type: 'nudgeItem', id: 'desk', dx: -1, dy: 0 }, i * 50)
+    }
+    expect(h.past).toHaveLength(1)
+  })
+
+  it('clears redo after a new edit', () => {
+    let h = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.future).toHaveLength(1)
+    h = edit(h, { type: 'rotateItem', id: 'desk' })
+    expect(h.future).toHaveLength(0)
+  })
+
+  it('caps the history at 100 steps', () => {
+    let h = start()
+    for (let i = 0; i < HISTORY_LIMIT + 20; i++) {
+      h = edit(h, { type: 'moveItem', id: 'desk', x: i, y: 0 }, i * (MERGE_WINDOW_MS + 1))
+    }
+    expect(h.past).toHaveLength(HISTORY_LIMIT)
+  })
+
+  it('ignores edits that change nothing', () => {
+    const h = edit(start(), { type: 'removeItem', id: 'missing' })
+    expect(h.past).toHaveLength(0)
+  })
+
+  it('drops the selection when undo removes the selected item', () => {
+    let h = edit(start(), { type: 'addItem', kind: 'plant', at: { x: 50, y: 150 } })
+    const plant = h.present.layout.items.find((i) => i.kind === 'plant')!
+    h = edit(h, { type: 'select', id: plant.id })
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.present.layout.items.some((i) => i.kind === 'plant')).toBe(false)
+    expect(h.present.selectedId).toBeNull()
+    h = edit(h, { type: 'select', id: 'desk' })
+    h = historyReducer(h, { type: 'redo' })
+    expect(h.present.selectedId).toBe('desk')
+  })
+
+  it('returns to a single layout when starting a comparison is undone, and does not record the ghost toggle', () => {
+    let h = edit(start(), { type: 'startCompare' })
+    h = edit(h, { type: 'setGhost', on: false })
+    expect(h.past).toHaveLength(1)
+    h = historyReducer(h, { type: 'undo' })
+    expect(h.present.compare).toBeNull()
+    expect(h.present.layout.name).toBe('Before')
+  })
+
+  it('resets the history on load', () => {
+    let h = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
+    h = historyReducer(h, { type: 'load', state: initialEditorState() })
+    expect(h.past).toHaveLength(0)
+    expect(h.future).toHaveLength(0)
+    expect(h.present.layout.name).toBe('Blank room')
+  })
+})

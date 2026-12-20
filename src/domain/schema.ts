@@ -1,0 +1,234 @@
+import { z } from 'zod'
+import type { CompareState, EditorState } from '../state/actions'
+import type { Layout, Person, PowerSettings } from './model'
+import type { Units } from './units'
+
+export const SCHEMA_VERSION = 1
+export const MAX_LENGTH_CM = 2000
+export const MAX_ITEMS = 300
+const MAX_WORKSTATIONS = 20
+const MAX_WALL_ELEMENTS = 100
+const MAX_PARTS = 10
+
+export interface PersistedState {
+  version: number
+  units: Units
+  layout: Layout
+  compare: CompareState | null
+  person: Person
+  power: PowerSettings
+}
+
+export type ParseResult = { ok: true; state: PersistedState } | { ok: false; reason: 'invalid' | 'newer-version' }
+
+export type Migrations = Record<number, (old: unknown) => unknown>
+
+export const migrations: Migrations = {}
+
+const size = z.number().min(1).max(MAX_LENGTH_CM)
+const amount = z.number().min(0)
+const coord = z.number()
+const wall = z.enum(['back', 'right', 'front', 'left'])
+const rotation = z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)])
+
+const opening = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('door'),
+    id: z.string(),
+    wall,
+    offset: coord,
+    width: size,
+    height: size,
+    hinge: z.enum(['start', 'end']),
+    swing: z.enum(['in', 'out']),
+  }),
+  z.object({ kind: z.literal('window'), id: z.string(), wall, offset: coord, width: size, sill: amount, height: size }),
+  z.object({ kind: z.literal('opening'), id: z.string(), wall, offset: coord, width: size, height: size }),
+])
+
+const wallFeature = z.object({
+  id: z.string(),
+  kind: z.enum(['socket', 'radiator', 'switch', 'pipe', 'other']),
+  wall,
+  offset: coord,
+  width: size,
+  z: amount,
+  height: size,
+  protrusion: size,
+  label: z.string().optional(),
+})
+
+const item = z.object({
+  id: z.string(),
+  kind: z.enum([
+    'bed-single',
+    'bed-double',
+    'bed-queen',
+    'bed-king',
+    'wardrobe',
+    'drawer-unit',
+    'bookshelf',
+    'nightstand',
+    'floor-fan',
+    'armchair',
+    'plant',
+    'rug',
+    'picture',
+    'wall-shelf',
+    'tv',
+  ]),
+  label: z.string(),
+  layer: z.enum(['floor', 'wall', 'rug']),
+  x: coord,
+  y: coord,
+  rotation,
+  w: size,
+  d: size,
+  h: size,
+  wall: z.object({ wall, offset: coord, z: amount }).optional(),
+})
+
+const desk = z.object({
+  shape: z.enum(['rect', 'L']),
+  width: size,
+  depth: size,
+  thickness: size,
+  height: z.union([size, z.object({ min: size, max: size })]),
+  material: z.enum(['chipboard', 'plywood', 'steel-frame']),
+  wing: z.object({ side: z.enum(['left', 'right']), length: size, depth: size }).optional(),
+  legs: z.object({
+    type: z.enum(['frame', 'panel', 'pedestal', 'sitstand']),
+    width: size,
+    depth: size,
+    insetFromEnds: coord,
+    offsetFromBack: coord,
+  }),
+})
+
+const positive = z.number().positive()
+
+const monitorSpec = z.object({
+  label: z.string(),
+  diagonalIn: positive,
+  width: positive,
+  panelHeight: positive,
+  depthNoStand: positive,
+  weightNoStand: amount,
+  stand: z
+    .object({ baseW: positive.optional(), baseD: positive, minTop: amount, maxTop: amount, weight: amount })
+    .optional(),
+  vesa: z.string().optional(),
+  inputs: z.array(z.enum(['dp-1.2', 'dp-1.4', 'dp-2.1', 'hdmi', 'hdmi-1.4', 'hdmi-2.0', 'hdmi-2.1', 'usb-c-dp-alt'])),
+  resolution: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  maxRefresh: positive,
+  typicalWatts: amount,
+  dpOutMst: z.boolean().optional(),
+  usbcUpstream: z.enum(['data', 'video+power']).optional(),
+})
+
+const monitor = z.object({
+  id: z.string(),
+  catalogueId: z.string().optional(),
+  custom: monitorSpec.optional(),
+  mount: z.enum(['stand', 'arm']),
+  orientation: z.enum(['landscape', 'portrait']),
+})
+
+const computer = z.object({
+  id: z.string(),
+  kind: z.enum(['tower', 'mini', 'laptop']),
+  label: z.string(),
+  w: size,
+  d: size,
+  h: size,
+  place: z.enum(['under-left', 'under-right', 'desk-left', 'desk-right']),
+  laptopMode: z.enum(['open', 'closed-vertical']).optional(),
+  watts: amount.optional(),
+})
+
+const workstation = z.object({
+  id: z.string(),
+  label: z.string(),
+  placement: z.object({ x: coord, y: coord, rotation }),
+  desk,
+  monitors: z.array(monitor).max(MAX_PARTS),
+  monitorGroup: z.object({ centreOffset: coord, setback: coord }),
+  computers: z.array(computer).max(MAX_PARTS),
+  underDesk: z
+    .array(z.object({ id: z.string(), label: z.string(), w: size, d: size, h: size, side: z.enum(['left', 'right']) }))
+    .max(MAX_PARTS),
+  chair: z.object({ w: size, d: size, seatHeight: size }).nullable(),
+})
+
+const layout = z.object({
+  id: z.string(),
+  name: z.string(),
+  room: z.object({ width: size, depth: size, height: size, floorTile: z.object({ size }).optional() }),
+  openings: z.array(opening).max(MAX_WALL_ELEMENTS),
+  wallFeatures: z.array(wallFeature).max(MAX_WALL_ELEMENTS),
+  items: z.array(item).max(MAX_ITEMS),
+  workstations: z.array(workstation).max(MAX_WORKSTATIONS),
+}) satisfies z.ZodType<Layout>
+
+const persisted = z.object({
+  version: z.literal(SCHEMA_VERSION),
+  units: z.enum(['cm', 'in']),
+  layout,
+  compare: z.object({ other: layout, ghost: z.boolean(), originalName: z.string(), showingBefore: z.boolean() }).nullable(),
+  person: z.object({ stature: size, seatHeight: size, eyeHeightOverride: size.nullable(), eyeBeyondDeskEdge: coord }),
+  power: z.object({ preset: z.enum(['230v-16a', '120v-15a', 'custom']), ratingW: z.number().min(1) }),
+}) satisfies z.ZodType<PersistedState>
+
+export function toPersisted(state: EditorState): PersistedState {
+  return {
+    version: SCHEMA_VERSION,
+    units: state.units,
+    layout: state.layout,
+    compare: state.compare,
+    person: state.person,
+    power: state.power,
+  }
+}
+
+function versionOf(input: unknown): number | null {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return null
+  }
+  const version = (input as { version?: unknown }).version
+  if (typeof version !== 'number' || !Number.isInteger(version)) {
+    return null
+  }
+  return version
+}
+
+export function parsePersisted(input: unknown, chain: Migrations = migrations): ParseResult {
+  let current = input
+  let version = versionOf(current)
+  if (version === null) {
+    return { ok: false, reason: 'invalid' }
+  }
+  if (version > SCHEMA_VERSION) {
+    return { ok: false, reason: 'newer-version' }
+  }
+  while (version < SCHEMA_VERSION) {
+    const migrate = chain[version]
+    if (!migrate) {
+      return { ok: false, reason: 'invalid' }
+    }
+    try {
+      current = migrate(current)
+    } catch {
+      return { ok: false, reason: 'invalid' }
+    }
+    const next = versionOf(current)
+    if (next === null || next <= version) {
+      return { ok: false, reason: 'invalid' }
+    }
+    version = next
+  }
+  const result = persisted.safeParse(current)
+  if (!result.success) {
+    return { ok: false, reason: 'invalid' }
+  }
+  return { ok: true, state: result.data }
+}
