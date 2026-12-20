@@ -49,6 +49,11 @@ interface ThreeTabProps {
 export function ThreeTab({ scene, checks, units, description, webgl = canUseWebGL() }: ThreeTabProps) {
   const descId = useId()
   const [chosen, setChosen] = useState<CameraPreset>('isometric')
+  const [request, setRequest] = useState(0)
+  const pick = (p: CameraPreset) => {
+    setChosen(p)
+    setRequest((r) => r + 1)
+  }
   const preset = chosen === 'chair' && cameraFor(scene, 'chair') === null ? 'isometric' : chosen
   if (!webgl) {
     return (
@@ -59,14 +64,14 @@ export function ThreeTab({ scene, checks, units, description, webgl = canUseWebG
   }
   return (
     <div className="three-tab">
-      <CameraPresets scene={scene} preset={preset} onPreset={setChosen} />
+      <CameraPresets scene={scene} preset={preset} onPreset={pick} />
       <figure className="three-figure" aria-label="3D view of the room" aria-describedby={descId}>
         <p id={descId} className="visually-hidden">
           {description}
         </p>
         <ErrorBoundary fallback={<p className="three-message">The 3D view couldn&apos;t start. The plan and wall elevations still work.</p>}>
           <Suspense fallback={<p className="three-message">Loading the 3D view…</p>}>
-            <ThreeView scene={scene} checks={checks} units={units} preset={preset} />
+            <ThreeView scene={scene} checks={checks} units={units} preset={preset} request={request} />
           </Suspense>
         </ErrorBoundary>
       </figure>

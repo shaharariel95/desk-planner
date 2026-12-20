@@ -7,9 +7,10 @@ import { sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult, CheckStatus } from '../../domain/checks/types'
 import type { Scene, SceneDoor } from '../../domain/scene/types'
 import type { Units } from '../../domain/units'
-import { cameraFor, type CameraPose, type CameraPreset } from './cameras'
+import type { CameraPose, CameraPreset } from './cameras'
 import { doorLeafPose, stepAngle } from './door'
 import { prefersReducedMotion } from './env'
+import { useCameraPose } from './useCameraPose'
 import { dimensionLabels } from './labels'
 import { floorPlane, sceneMeshes, wallPlanes, type Tone } from './meshes'
 
@@ -77,13 +78,15 @@ interface ThreeViewProps {
   checks: CheckResult[]
   units: Units
   preset: CameraPreset
+  /** Bumped each time a preset button is pressed. */
+  request: number
 }
 
-export default function ThreeView({ scene, checks, units, preset }: ThreeViewProps) {
+export default function ThreeView({ scene, checks, units, preset, request }: ThreeViewProps) {
   const meshes = useMemo(() => sceneMeshes(scene, checks), [scene, checks])
   const walls = useMemo(() => wallPlanes(scene), [scene])
   const floor = floorPlane(scene)
-  const pose = useMemo(() => cameraFor(scene, preset) ?? cameraFor(scene, 'isometric'), [scene, preset])
+  const pose = useCameraPose(scene, preset, request)
   const doors = useMemo(() => scene.doors.map((d) => ({ door: d, target: sweepSceneDoor(scene, d).maxAngle })), [scene])
   const labels = dimensionLabels(scene, units)
   // drei types `portal` as a non-null ref; the div is attached before any label mounts.
