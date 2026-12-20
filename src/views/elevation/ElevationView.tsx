@@ -5,7 +5,7 @@ import { elevationOf, wallPanels, type ElevationOpening } from '../../domain/ele
 import type { Vec2, Wall } from '../../domain/model'
 import type { Scene } from '../../domain/scene/types'
 import { formatLength, type Units } from '../../domain/units'
-import { wallName } from '../../domain/walls'
+import { roomWalls, wallName } from '../../domain/walls'
 import { Dimension } from '../Dimension'
 import { ELEVATION_MARGIN } from '../margins'
 import type { DimLine } from '../plan/dimensions'
@@ -14,7 +14,6 @@ import './ElevationView.css'
 
 const MARGIN = ELEVATION_MARGIN
 const LABEL_SIZE = 5
-const WALLS: Wall[] = ['back', 'right', 'front', 'left']
 
 // Atkinson Hyperlegible averages about 0.55 em per character.
 function labelFits(label: string, w: number, h: number): boolean {
@@ -48,10 +47,10 @@ export function ElevationView({ scene, checks, wall, onWall, units }: ElevationV
     <div className="elevation">
       <fieldset className="wall-picker">
         <legend>Looking at</legend>
-        {WALLS.map((w) => (
+        {roomWalls(scene.room).map(({ id: w, name }) => (
           <label key={w}>
             <input type="radio" name={`${id}-wall`} value={w} checked={w === wall} onChange={() => onWall(w)} />
-            {wallName(w)}
+            {name}
           </label>
         ))}
       </fieldset>
@@ -91,7 +90,7 @@ export function ElevationDrawing({ scene, checks, wall, units, size }: Elevation
       aria-describedby={`${id}-desc`}
     >
       <title id={`${id}-title`}>
-        {wallName(wall)} elevation, {formatLength(e.length, units)} by {formatLength(H, units)}
+        {wallName(scene.room, wall)} elevation, {formatLength(e.length, units)} by {formatLength(H, units)}
       </title>
       <desc id={`${id}-desc`}>{describeElevation(scene, wall, units)}</desc>
       {wallPanels(e).map((p, i) => (

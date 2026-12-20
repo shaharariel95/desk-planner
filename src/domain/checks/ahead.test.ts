@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { quadCentre, turnedBounds, turnedRect, type Quad } from '../geometry/shape'
 import type { Rotation } from '../model'
 import type { Scene } from '../scene/types'
+import { rectRoom } from '../walls'
 import { aheadDistance, facingOf, frontEdgeOf, wallDistance } from './ahead'
 
-const room = { room: { width: 300, depth: 300, height: 250 } } as Scene
+const room = { room: rectRoom(300, 300, 250) } as Scene
 
 function wardrobe(angle: Rotation): Quad {
   return turnedRect({ x: 50, y: 50, ...turnedBounds(100, 60, angle) }, 100, 60, angle)

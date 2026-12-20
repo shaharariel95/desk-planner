@@ -5,19 +5,20 @@ import { quadSize } from './geometry/shape'
 import type { Wall } from './model'
 import type { Scene, SceneBox, SceneWorkstation } from './scene/types'
 import { formatLength, localizeLengths, type Units } from './units'
-import { wallName } from './walls'
+import { roomBounds, wallName } from './walls'
 
 const STATUS_WORD: Record<CheckStatus, string> = { pass: 'Pass', warn: 'Warning', fail: 'Fail' }
 
 function mountedWall(scene: Scene, b: SceneBox): Wall {
   const { x, y, w, d } = b.box
+  const room = roomBounds(scene.room)
   if (y <= 0) {
     return 'back'
   }
-  if (x + w >= scene.room.width) {
+  if (x + w >= room.w) {
     return 'right'
   }
-  if (y + d >= scene.room.depth) {
+  if (y + d >= room.d) {
     return 'front'
   }
   return 'left'
@@ -46,10 +47,11 @@ function turnedPart(angle: number): string {
 
 function placeOf(scene: Scene, box: Box2, units: Units): string {
   const { x, y, w, d } = box
+  const room = roomBounds(scene.room)
   const left = x
-  const right = scene.room.width - x - w
+  const right = room.w - x - w
   const back = y
-  const front = scene.room.depth - y - d
+  const front = room.d - y - d
   const place = (gap: number, wall: string): string => (gap <= 0 ? `against the ${wall} wall` : `${formatLength(gap, units)} from the ${wall} wall`)
   const depthPart = back <= front ? place(back, 'back') : place(front, 'front')
   const widthPart = left <= right ? place(left, 'left') : place(right, 'right')
@@ -88,7 +90,8 @@ function describeWorkstation(scene: Scene, ws: SceneWorkstation, units: Units): 
 export function describeLayout(scene: Scene, checks: CheckResult[], units: Units): string[] {
   const len = (cm: number): string => formatLength(cm, units)
   const { room } = scene
-  const lines = [`Room: ${sizePair(room.width, room.depth, units)}, ceiling ${len(room.height)}.`]
+  const bounds = roomBounds(room)
+  const lines = [`Room: ${sizePair(bounds.w, bounds.d, units)}, ceiling ${len(room.height)}.`]
   for (const door of scene.doors) {
     const way = door.swing === 'in' ? 'opening into the room' : 'opening outward'
     lines.push(`Door on the ${door.wall} wall, ${len(door.width)} wide, ${way}.`)
@@ -131,7 +134,7 @@ function describeOpening(o: ElevationOpening, units: Units): string {
 
 export function describeElevation(scene: Scene, wall: Wall, units: Units): string {
   const e = elevationOf(scene, wall)
-  const parts = [`${wallName(wall)} elevation: ${sizePair(e.length, e.height, units)}.`, ...e.openings.map((o) => describeOpening(o, units))]
+  const parts = [`${wallName(scene.room, wall)} elevation: ${sizePair(e.length, e.height, units)}.`, ...e.openings.map((o) => describeOpening(o, units))]
   const spans = new Map<string, { label: string; bottom: number; top: number }>()
   for (const f of e.faces) {
     const label = scene.workstations.find((ws) => ws.id === f.sourceId)?.label ?? f.label

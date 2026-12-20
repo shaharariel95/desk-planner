@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FurnitureItem, Layout } from '../model'
 import { demoAfterWs } from '../checks/testLayouts'
 import { quadOfBox } from '../geometry/shape'
+import { rectRoom } from '../walls'
 import { resolveScene } from './resolveScene'
 import type { Scene } from './types'
 
@@ -9,7 +10,7 @@ function layout(patch: Partial<Layout> = {}): Layout {
   return {
     id: 't',
     name: 'Test',
-    room: { width: 274, depth: 300, height: 250 },
+    room: rectRoom(274, 300, 250),
     openings: [
       { kind: 'door', id: 'door', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'end', swing: 'in' },
     ],

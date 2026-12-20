@@ -1,6 +1,7 @@
 import { seatedEyeHeight } from '../../domain/ergonomics'
 import { workstationToRoom } from '../../domain/scene/frame'
 import type { Scene } from '../../domain/scene/types'
+import { roomBounds } from '../../domain/walls'
 import { M, toThree, type Triple } from './space'
 
 export type CameraPreset = 'isometric' | 'top' | 'front' | 'chair'
@@ -41,7 +42,8 @@ function chairPose(scene: Scene): CameraPose | null {
 }
 
 export function cameraFor(scene: Scene, preset: CameraPreset): CameraPose | null {
-  const { width: w, depth: d, height: h } = scene.room
+  const { w, d } = roomBounds(scene.room)
+  const h = scene.room.height
   const span = Math.max(w, d)
   const target = toThree({ x: w / 2, y: d / 2, z: h / 2 })
   switch (preset) {

@@ -6,6 +6,7 @@ import { blankLayout } from '../model'
 import { resolveScene } from '../scene/resolveScene'
 import { parsePersisted, toPersisted } from '../schema'
 import { initialEditorState } from '../../state/reducer'
+import { rectRoom } from '../walls'
 import { EMPTY_ANSWERS, planFromAnswers, type OnboardingAnswers } from './onboarding'
 
 const full: OnboardingAnswers = {
@@ -27,7 +28,7 @@ describe('planFromAnswers', () => {
 
   it('builds the room, openings and a centred desk from a full set of answers', () => {
     const { layout } = planFromAnswers(full)
-    expect(layout.room).toEqual(full.room)
+    expect(layout.room).toEqual(rectRoom(320, 280, 260))
     expect(layout.name).toBe('My room')
     expect(layout.openings).toEqual([
       expect.objectContaining({ kind: 'door', ...full.door }),

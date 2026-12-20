@@ -1,5 +1,6 @@
 import { workstationToRoom } from '../../domain/scene/frame'
 import type { Scene } from '../../domain/scene/types'
+import { roomBounds } from '../../domain/walls'
 import { formatLength, type Units } from '../../domain/units'
 import { toThree, type Triple } from './space'
 
@@ -10,7 +11,8 @@ export interface DimensionLabel {
 }
 
 export function dimensionLabels(scene: Scene, units: Units): DimensionLabel[] {
-  const { width, depth, height } = scene.room
+  const { w: width, d: depth } = roomBounds(scene.room)
+  const { height } = scene.room
   const len = (cm: number): string => formatLength(cm, units)
   const labels: DimensionLabel[] = [
     { id: 'room-width', text: len(width), position: toThree({ x: width / 2, y: 0, z: height }) },

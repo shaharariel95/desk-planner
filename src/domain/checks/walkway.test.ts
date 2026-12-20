@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveScene } from '../scene/resolveScene'
+import { rectRoom } from '../walls'
 import { corridorRoom, demoAfterWs, testItem } from './testLayouts'
 import { walkwayChecks } from './walkway'
 
@@ -63,7 +64,7 @@ describe('walkway', () => {
     )
     const layout = {
       ...corridorRoom([...beds, ...boxes]),
-      room: { width: 1000, depth: 1000, height: 250 },
+      room: rectRoom(1000, 1000, 250),
       openings: [
         { kind: 'door' as const, id: 'd1', wall: 'front' as const, offset: 100, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const },
         { kind: 'door' as const, id: 'd2', wall: 'left' as const, offset: 100, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const },

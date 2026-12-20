@@ -1,9 +1,9 @@
 import type { CheckResult, CheckStatus } from '../../domain/checks/types'
 import { elevationOf, wallPanels } from '../../domain/elevation'
 import { quadSize } from '../../domain/geometry/shape'
-import type { Wall } from '../../domain/model'
+import type { Room, Wall } from '../../domain/model'
 import type { Scene, SceneRole } from '../../domain/scene/types'
-import { wallFrame } from '../../domain/walls'
+import { roomBounds, roomWalls, wallBearing } from '../../domain/walls'
 import { partStatus, worstStatusById } from '../status'
 import { metres, toThree, type Triple } from './space'
 
@@ -44,8 +44,12 @@ const TONES: Record<SceneRole, Tone> = {
   chair: 'chair',
 }
 
-/** Rotation about Y that turns a plane's +Z normal to face into the room from this wall. */
-const FACING: Record<Wall, number> = { back: 0, right: -Math.PI / 2, front: Math.PI, left: Math.PI / 2 }
+/** Rotation about Y that turns a plane's +Z normal to face into the room from this wall, in (−π, π]. */
+function facing(room: Room, wall: Wall): number {
+  const bearing = wallBearing(room, wall)
+  const turn = bearing > 180 ? 360 - bearing : -bearing
+  return (turn * Math.PI) / 180 + 0
+}
 
 export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
   const status = worstStatusById(checks)
@@ -66,21 +70,20 @@ export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
 }
 
 export function wallPlanes(scene: Scene): PlaneSpec[] {
-  return (['back', 'right', 'front', 'left'] as const).flatMap((wall) => {
-    const { start, dir } = wallFrame(scene.room, wall)
+  return roomWalls(scene.room).flatMap(({ id: wall, start, dir }) => {
     return wallPanels(elevationOf(scene, wall)).map((p, i) => {
       const along = p.u + p.w / 2
       return {
         id: `${wall}-${i}`,
         position: toThree({ x: start.x + dir.x * along, y: start.y + dir.y * along, z: p.z + p.h / 2 }),
         size: [metres(p.w), metres(p.h)],
-        rotationY: FACING[wall],
+        rotationY: facing(scene.room, wall),
       }
     })
   })
 }
 
 export function floorPlane(scene: Scene): { position: Triple; size: [number, number] } {
-  const { width, depth } = scene.room
+  const { w: width, d: depth } = roomBounds(scene.room)
   return { position: toThree({ x: width / 2, y: depth / 2, z: 0 }), size: [metres(width), metres(depth)] }
 }

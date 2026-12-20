@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { rectRoom } from '../walls'
 import { buildClearance, widestPath } from './grid'
 import { quadOfBox, turnedBounds, turnedRect } from './shape'
 
-const room = { width: 100, depth: 100, height: 250 }
+const room = rectRoom(100, 100, 250)
 
 describe('clearance grid', () => {
   it('measures distance to the nearest obstacle from each cell centre', () => {

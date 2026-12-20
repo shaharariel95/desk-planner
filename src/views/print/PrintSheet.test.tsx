@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { runChecks } from '../../domain/checks/runChecks'
 import { demoAfterWs } from '../../domain/checks/testLayouts'
 import { resolveScene } from '../../domain/scene/resolveScene'
+import { rectRoom } from '../../domain/walls'
 import { initialEditorState } from '../../state/reducer'
 import { STATUS_WORD } from '../../ui/announceChanges'
 import { PrintSheet } from './PrintSheet'
@@ -39,7 +40,7 @@ describe('PrintSheet', () => {
   })
 
   it('says not to scale when the room is too big', () => {
-    const layout = { ...demoAfterWs(), room: { width: 1200, depth: 900, height: 250 } }
+    const layout = { ...demoAfterWs(), room: rectRoom(1200, 900, 250) }
     renderSheet(layout)
     expect(screen.getAllByText('Not to scale').length).toBeGreaterThan(0)
   })

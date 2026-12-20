@@ -3,6 +3,7 @@ import type { Box2 } from '../geometry/box'
 import { clipHalfPlane, turnedRect, type Quad } from '../geometry/shape'
 import type { Rotation, Vec2 } from '../model'
 import type { Scene } from '../scene/types'
+import { roomBounds } from '../walls'
 
 const EPS = 1e-6
 
@@ -40,17 +41,17 @@ export function aheadDistance(front: [Vec2, Vec2], facing: Vec2, other: Quad): n
 }
 
 function rayToWall(scene: Scene, p: Vec2, facing: Vec2): number {
-  const { width, depth } = scene.room
+  const { x, y, w, d } = roomBounds(scene.room)
   const ts: number[] = []
   if (facing.x > EPS) {
-    ts.push((width - p.x) / facing.x)
+    ts.push((x + w - p.x) / facing.x)
   } else if (facing.x < -EPS) {
-    ts.push(p.x / -facing.x)
+    ts.push((p.x - x) / -facing.x)
   }
   if (facing.y > EPS) {
-    ts.push((depth - p.y) / facing.y)
+    ts.push((y + d - p.y) / facing.y)
   } else if (facing.y < -EPS) {
-    ts.push(p.y / -facing.y)
+    ts.push((p.y - y) / -facing.y)
   }
   return Math.min(...ts)
 }

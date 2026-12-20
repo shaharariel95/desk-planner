@@ -142,7 +142,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
   const description = useMemo(() => describeLayout(scene, checks, state.units), [scene, checks, state.units])
   const [view, setView] = useState<SheetView>('plan')
   const [wall, setWall] = useState<Wall>('back')
-  const drawing = { plan: 'plan view', elevation: `${wallName(wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
+  const drawing = { plan: 'plan view', elevation: `${wallName(state.layout.room, wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
   const drawingRef = useRef<HTMLDivElement>(null)
   const [printing, setPrinting] = useState(false)
 
@@ -168,7 +168,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       return
     }
     const text = serializeSvg(svg)
-    const name = fileName(`${state.layout.name} ${view === 'plan' ? 'plan' : wallName(wall)}`, format)
+    const name = fileName(`${state.layout.name} ${view === 'plan' ? 'plan' : wallName(state.layout.room, wall)}`, format)
     if (format === 'svg') {
       download(new Blob([text], { type: 'image/svg+xml' }), name)
       return

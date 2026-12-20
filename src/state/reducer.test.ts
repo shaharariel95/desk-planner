@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { presetById } from '../domain/presets/presets'
 import { turnedBounds } from '../domain/geometry/shape'
 import { resolveScene } from '../domain/scene/resolveScene'
+import { roomBounds } from '../domain/walls'
 import { initialEditorState, reducer } from './reducer'
 import type { EditorState } from './actions'
 
@@ -70,7 +71,7 @@ describe('reducer', () => {
     const s = withBed()
     const id = onlyItem(s).id
     expect(onlyItem(reducer(s, { type: 'updateItem', id, patch: { w: 0, d: -5 } }))).toMatchObject({ w: 1, d: 1 })
-    expect(reducer(s, { type: 'updateRoom', patch: { width: -5, depth: 0 } }).layout.room).toMatchObject({ width: 1, depth: 1 })
+    expect(roomBounds(reducer(s, { type: 'updateRoom', patch: { width: -5, depth: 0 } }).layout.room)).toMatchObject({ w: 1, d: 1 })
   })
 
   it('nudges by exact amounts', () => {
@@ -215,8 +216,8 @@ describe('compare', () => {
     s = reducer(s, { type: 'updateRoom', patch: { width: 400 } })
     s = reducer(s, { type: 'switchLayout' })
     expect(s.layout.name).toBe('Before')
-    expect(s.layout.room.width).toBe(300)
-    expect(s.compare?.other.room.width).toBe(400)
+    expect(roomBounds(s.layout.room).w).toBe(300)
+    expect(roomBounds(s.compare!.other.room).w).toBe(400)
     expect(s.compare?.showingBefore).toBe(true)
     s = reducer(s, { type: 'switchLayout' })
     expect(s.layout.name).toBe('After')
@@ -236,7 +237,7 @@ describe('compare', () => {
     s = reducer(s, { type: 'endCompare' })
     expect(s.compare).toBeNull()
     expect(s.layout.name).toBe('My room')
-    expect(s.layout.room.depth).toBe(350)
+    expect(roomBounds(s.layout.room).d).toBe(350)
   })
 
   it('keeps a new name when a comparison ends', () => {

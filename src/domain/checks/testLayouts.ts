@@ -1,5 +1,6 @@
 import type { FurnitureItem, Layout, MonitorSpec, Opening, Workstation } from '../model'
 import { presetById } from '../presets/presets'
+import { rectRoom } from '../walls'
 
 export function customMonitor(label: string, diagonalIn: number, width: number): MonitorSpec {
   return {
@@ -58,7 +59,7 @@ export function demoBefore(): Layout {
   return {
     id: 'before',
     name: 'Before',
-    room: { width: 274, depth: 300, height: 250 },
+    room: rectRoom(274, 300, 250),
     openings: [demoDoor],
     wallFeatures: [],
     workstations: [],
@@ -82,7 +83,7 @@ export function corridorRoom(items: FurnitureItem[]): Layout {
   return {
     id: 'corridor',
     name: 'Corridor',
-    room: { width: 300, depth: 300, height: 250 },
+    room: rectRoom(300, 300, 250),
     openings: [{ kind: 'door', id: 'door', wall: 'front', offset: 110, width: 80, height: 200, hinge: 'start', swing: 'out' }],
     wallFeatures: [],
     items,

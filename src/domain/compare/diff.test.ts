@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { demoAfter, demoAfterWs, demoBefore, demoBeforeWs, testItem } from '../checks/testLayouts'
 import { turnedBounds } from '../geometry/shape'
 import type { FurnitureItem } from '../model'
+import { rectRoom } from '../walls'
 import { describeChange, diffLayouts } from './diff'
 
 describe('diffLayouts', () => {
@@ -52,7 +53,7 @@ describe('diffLayouts', () => {
   it('reports a room resize and a changed door', () => {
     const before = demoBefore()
     const door = before.openings[0]!
-    const after = { ...before, room: { ...before.room, width: 300 }, openings: [{ ...door, offset: 150 }] }
+    const after = { ...before, room: rectRoom(300, 300, 250), openings: [{ ...door, offset: 150 }] }
     expect(diffLayouts(before, after)).toEqual([
       { kind: 'room', from: { w: 274, d: 300, h: 250 }, to: { w: 300, d: 300, h: 250 } },
       { kind: 'opening', id: 'door', label: 'Door on the left wall' },

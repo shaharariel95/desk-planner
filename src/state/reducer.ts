@@ -8,12 +8,13 @@ import {
   type FurnitureItem,
   type Layout,
   type Opening,
+  type Room,
   type Rotation,
   type Wall,
   type WallFeature,
   type Workstation,
 } from '../domain/model'
-import { wallLength } from '../domain/walls'
+import { isRectangle, rectRoom, roomBounds, wallLength } from '../domain/walls'
 import { workstationSize } from '../domain/workstation'
 import type { Action, EditorState } from './actions'
 
@@ -34,6 +35,18 @@ function clampSizes<T extends object>(patch: T, keys: (keyof T & string)[]): T {
     }
   }
   return out as T
+}
+
+/** Keeps a rectangle's corner ids and names, and its first corner where it is. */
+function resizeRect(room: Room, width: number | undefined, depth: number | undefined): Room {
+  if ((width === undefined && depth === undefined) || !isRectangle(room)) {
+    return room
+  }
+  const bounds = roomBounds(room)
+  const shape = rectRoom(width ?? bounds.w, depth ?? bounds.d, room.height).corners
+  const [first] = room.corners
+  const corners = room.corners.map((c, i) => ({ ...c, x: first!.x + shape[i]!.x, y: first!.y + shape[i]!.y }))
+  return { ...room, corners }
 }
 
 function fitToWall<T extends { wall: Wall; offset: number; width: number }>(room: Layout['room'], o: T): T {
@@ -145,7 +158,8 @@ export function reducer(state: EditorState, action: Action): EditorState {
         selectedId: state.selectedId === action.id ? null : state.selectedId,
       }
     case 'updateRoom': {
-      const room = { ...layout.room, ...clampSizes(action.patch, ['width', 'depth', 'height']) }
+      const { width, depth, ...rest } = clampSizes(action.patch, ['width', 'depth', 'height'])
+      const room = resizeRect({ ...layout.room, ...rest }, width, depth)
       return { ...state, layout: fitOpenings({ ...layout, room }) }
     }
     case 'addOpening':

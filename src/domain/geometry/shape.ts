@@ -1,4 +1,5 @@
-import type { Rotation, Vec2 } from '../model'
+import type { Room, Rotation, Vec2 } from '../model'
+import { roomBounds } from '../walls'
 import { cosDeg, sinDeg } from './angle'
 import { pointSegmentDistance, type Box2 } from './box'
 
@@ -77,8 +78,9 @@ export function quadOverlapDepth(a: Quad, b: Quad): number | null {
   return depth
 }
 
-export function quadOutsideAmount(q: Quad, room: { width: number; depth: number }): number {
-  const out = Math.max(...q.map((p) => Math.max(-p.x, -p.y, p.x - room.width, p.y - room.depth)), 0)
+export function quadOutsideAmount(q: Quad, room: Room): number {
+  const { x, y, w, d } = roomBounds(room)
+  const out = Math.max(...q.map((p) => Math.max(x - p.x, y - p.y, p.x - x - w, p.y - y - d)), 0)
   return out <= EPS ? 0 : out
 }
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { snapPosition } from './snap'
+import { rectRoom } from './walls'
 
-const room = { width: 274, depth: 300, height: 250 }
+const room = rectRoom(274, 300, 250)
 
 describe('snapPosition', () => {
   it('snaps to a nearby wall', () => {

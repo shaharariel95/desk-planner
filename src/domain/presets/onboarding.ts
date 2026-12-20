@@ -1,9 +1,16 @@
 import { CUSTOM_MONITOR, monitorById } from '../../data/monitors'
 import { defaultPerson, defaultWorkstation } from '../../data/workstation'
 import { blankLayout, type Computer, type Layout, type Monitor, type Opening, type Person, type Room, type Wall, type Workstation } from '../model'
+import { rectRoom, roomBounds } from '../walls'
+
+export interface RoomAnswer {
+  width: number
+  depth: number
+  height: number
+}
 
 export interface OnboardingAnswers {
-  room: Room | null
+  room: RoomAnswer | null
   door: { wall: Wall; offset: number; width: number; height: number; hinge: 'start' | 'end'; swing: 'in' | 'out' } | null
   window: { wall: Wall; offset: number; width: number; sill: number; height: number } | null
   desk: { width: number; depth: number; height: number } | null
@@ -48,7 +55,7 @@ function workstationFrom(a: OnboardingAnswers, room: Room): Workstation | null {
   if (!a.desk) {
     return null
   }
-  const base = defaultWorkstation('ws', { x: (room.width - a.desk.width) / 2, y: 0 })
+  const base = defaultWorkstation('ws', { x: (roomBounds(room).w - a.desk.width) / 2, y: 0 })
   return {
     ...base,
     desk: { ...base.desk, ...a.desk, legs: { ...base.desk.legs, depth: Math.max(1, a.desk.depth - 10) } },
@@ -63,7 +70,7 @@ export function planFromAnswers(a: OnboardingAnswers): { layout: Layout; person:
   if (!a.room && !a.door && !a.window && !a.desk) {
     return { layout: blank, person }
   }
-  const room = a.room ?? blank.room
+  const room = a.room ? rectRoom(a.room.width, a.room.depth, a.room.height) : blank.room
   const openings: Opening[] = a.door ? [{ kind: 'door', id: 'door-1', ...a.door }] : blank.openings
   if (a.window) {
     openings.push({ kind: 'window', id: 'window-1', ...a.window })

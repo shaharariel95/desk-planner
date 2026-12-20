@@ -3,6 +3,7 @@ import { legroomSpan } from '../../domain/checks/workstation'
 import { quadEdges, type Quad } from '../../domain/geometry/shape'
 import { workstationToRoom } from '../../domain/scene/frame'
 import type { Scene } from '../../domain/scene/types'
+import { roomBounds } from '../../domain/walls'
 
 /** A dimension from `from` to `to`, drawn `offset` cm to the left of that direction. */
 export interface DimLine {
@@ -32,7 +33,7 @@ function extreme(shape: Quad, key: (p: Vec2) => number): Vec2 {
 }
 
 export function dimensionLines(scene: Scene, selectedId: string | null): DimLine[] {
-  const { width, depth } = scene.room
+  const { w: width, d: depth } = roomBounds(scene.room)
   const lines: DimLine[] = [
     line({ x: 0, y: 0 }, { x: width, y: 0 }, ROOM_OFFSET),
     line({ x: 0, y: depth }, { x: 0, y: 0 }, ROOM_OFFSET),

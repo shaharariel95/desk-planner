@@ -5,6 +5,7 @@ import type { Box2 } from '../../domain/geometry/box'
 import { insetQuad, quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
 import type { Rotation, Vec2 } from '../../domain/model'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
+import { roomBounds } from '../../domain/walls'
 import type { Action, EditorState } from '../../state/actions'
 import { Dimension } from '../Dimension'
 import { PLAN_MARGIN } from '../margins'
@@ -105,10 +106,10 @@ function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
 
 export function PlanView({ scene, checks, state, dispatch, description, ghost, margin = PLAN_MARGIN, size }: PlanViewProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
-  const { room } = scene
+  const { w: roomW, d: roomD } = roomBounds(scene.room)
   const status = worstStatusById(checks)
   const isWorkstation = (id: string): boolean => scene.workstations.some((w) => w.id === id)
-  const drag = useDrag(svgRef, room, state.snap, (id, x, y) =>
+  const drag = useDrag(svgRef, scene.room, state.snap, (id, x, y) =>
     dispatch(isWorkstation(id) ? { type: 'moveWorkstation', id, x, y } : { type: 'moveItem', id, x, y }),
   )
   const othersThan = (id: string): Box2[] =>
@@ -168,7 +169,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
   }
 
   const gridLines: number[] = []
-  for (let v = 10; v < Math.max(room.width, room.depth); v += 10) {
+  for (let v = 10; v < Math.max(roomW, roomD); v += 10) {
     gridLines.push(v)
   }
   const ordered = scene.boxes
@@ -180,7 +181,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
     <svg
       ref={svgRef}
       className="plan"
-      viewBox={`${-margin} ${-margin} ${room.width + margin * 2} ${room.depth + margin * 2}`}
+      viewBox={`${-margin} ${-margin} ${roomW + margin * 2} ${roomD + margin * 2}`}
       style={size}
       role="group"
       aria-labelledby="plan-title"
@@ -191,7 +192,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         }
       }}
     >
-      <title id="plan-title">Plan view of the room, {room.width} by {room.depth} cm</title>
+      <title id="plan-title">Plan view of the room, {roomW} by {roomD} cm</title>
       <desc id="plan-desc">{ghost ? `${description} Ghost: the ${ghost.name} layout.` : description}</desc>
       <defs>
         <pattern id="wall-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -202,12 +203,12 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         </pattern>
       </defs>
 
-      <rect x={0} y={0} width={room.width} height={room.depth} className="floor" />
+      <rect x={0} y={0} width={roomW} height={roomD} className="floor" />
       <g className="grid" aria-hidden="true">
         {gridLines.map((v) => (
           <g key={v} className={v % 50 === 0 ? 'grid-major' : undefined}>
-            {v < room.width && <line x1={v} y1={0} x2={v} y2={room.depth} />}
-            {v < room.depth && <line x1={0} y1={v} x2={room.width} y2={v} />}
+            {v < roomW && <line x1={v} y1={0} x2={v} y2={roomD} />}
+            {v < roomD && <line x1={0} y1={v} x2={roomW} y2={v} />}
           </g>
         ))}
       </g>
@@ -215,7 +216,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       <path
         className="wall"
         fillRule="evenodd"
-        d={`M ${-WALL} ${-WALL} H ${room.width + WALL} V ${room.depth + WALL} H ${-WALL} Z M 0 0 V ${room.depth} H ${room.width} V 0 Z`}
+        d={`M ${-WALL} ${-WALL} H ${roomW + WALL} V ${roomD + WALL} H ${-WALL} Z M 0 0 V ${roomD} H ${roomW} V 0 Z`}
       />
 
       {scene.windows.map((w) => {
@@ -277,7 +278,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
 
       {ghost && (
         <g className="ghost" aria-hidden="true">
-          <rect x={0} y={0} width={ghost.scene.room.width} height={ghost.scene.room.depth} className="ghost-room" />
+          <rect x={0} y={0} width={roomBounds(ghost.scene.room).w} height={roomBounds(ghost.scene.room).d} className="ghost-room" />
           {ghost.scene.boxes.map((b) => (
             <rect key={b.id} {...bodyOf(b.shape, b.angle, b.box)} />
           ))}

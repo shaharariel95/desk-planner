@@ -1,3 +1,4 @@
+import { roomBounds } from '../domain/walls'
 import type { Action, EditorState } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
@@ -10,12 +11,13 @@ interface RoomFormProps {
 export function RoomForm({ state, dispatch }: RoomFormProps) {
   const { room } = state.layout
   const { units } = state
+  const bounds = roomBounds(room)
   return (
     <section className="panel-section" aria-labelledby="room-heading">
       <h2 id="room-heading">Room</h2>
       <div className="field-row">
-        <LengthInput label="Width" valueCm={room.width} units={units} min={1} onChange={(width) => dispatch({ type: 'updateRoom', patch: { width } })} />
-        <LengthInput label="Depth" valueCm={room.depth} units={units} min={1} onChange={(depth) => dispatch({ type: 'updateRoom', patch: { depth } })} />
+        <LengthInput label="Width" valueCm={bounds.w} units={units} min={1} onChange={(width) => dispatch({ type: 'updateRoom', patch: { width } })} />
+        <LengthInput label="Depth" valueCm={bounds.d} units={units} min={1} onChange={(depth) => dispatch({ type: 'updateRoom', patch: { depth } })} />
         <LengthInput label="Ceiling" valueCm={room.height} units={units} min={1} onChange={(height) => dispatch({ type: 'updateRoom', patch: { height } })} />
       </div>
       <div className="field-row">

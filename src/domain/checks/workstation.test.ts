@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Layout, Workstation } from '../model'
 import { localPointToRoom } from '../scene/frame'
 import { resolveScene } from '../scene/resolveScene'
+import { roomBounds } from '../walls'
 import { customMonitor, demoAfterWs, demoBeforeWs, testItem, testWorkstation } from './testLayouts'
 import { workstationChecks } from './workstation'
 
@@ -103,7 +104,7 @@ describe('chair pull-out', () => {
     const ends = [chair.x, chair.x + chair.w].map((x) => localPointToRoom(ws, { x, y: ws.desk.depth }))
     const facing = { x: -Math.sin(Math.PI / 6), y: Math.cos(Math.PI / 6) }
     const toWall = (p: { x: number; y: number }) =>
-      Math.min((scene.room.depth - p.y) / facing.y, p.x / -facing.x)
+      Math.min((roomBounds(scene.room).d - p.y) / facing.y, p.x / -facing.x)
     const expected = Math.round(Math.min(...ends.map(toWall)) * 10) / 10
     expect(check(layout, 'chair-pullout:ws')?.value).toBeCloseTo(expected, 1)
   })

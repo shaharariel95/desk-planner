@@ -16,6 +16,9 @@ import type {
 } from '../domain/model'
 import type { Units } from '../domain/units'
 
+/** Width and depth apply only while the room is a grid-aligned rectangle. */
+export type RoomPatch = Partial<Pick<Room, 'height' | 'floorTile'> & { width: number; depth: number }>
+
 export interface CompareState {
   other: Layout
   ghost: boolean
@@ -52,7 +55,7 @@ export type Action =
   | { type: 'turnItem'; id: string; rotation: number; gesture?: string }
   | { type: 'updateItem'; id: string; patch: ItemPatch }
   | { type: 'removeItem'; id: string }
-  | { type: 'updateRoom'; patch: Partial<Room> }
+  | { type: 'updateRoom'; patch: RoomPatch }
   | { type: 'addOpening'; opening: Opening }
   | { type: 'updateOpening'; id: string; patch: OpeningPatch }
   | { type: 'removeOpening'; id: string }

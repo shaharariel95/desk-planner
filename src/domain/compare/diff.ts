@@ -1,7 +1,7 @@
 import { turnedBounds } from '../geometry/shape'
-import type { Layout, Opening, Rotation, Vec2, WallFeature, Workstation } from '../model'
+import type { Layout, Opening, Room, Rotation, Vec2, WallFeature, Workstation } from '../model'
 import { formatLength, type Units } from '../units'
-import { wallName } from '../walls'
+import { roomBounds, wallName } from '../walls'
 import { workstationSize } from '../workstation'
 
 export interface Size3 {
@@ -42,14 +42,14 @@ const GEAR = [
   { mount: 'stand', label: 'monitor stand' },
 ] as const
 
-function onWall(name: string, wall: Opening['wall']): string {
-  return `${name} on the ${wallName(wall).toLowerCase()}`
+function onWall(room: Room, name: string, wall: Opening['wall']): string {
+  return `${name} on the ${wallName(room, wall).toLowerCase()}`
 }
 
 function wallElements(layout: Layout): Map<string, { label: string; json: string }> {
   const entries = [
-    ...layout.openings.map((o) => [o.id, { label: onWall(OPENING_NAMES[o.kind], o.wall), json: JSON.stringify(o) }] as const),
-    ...layout.wallFeatures.map((f) => [f.id, { label: onWall(f.label ?? FEATURE_NAMES[f.kind], f.wall), json: JSON.stringify(f) }] as const),
+    ...layout.openings.map((o) => [o.id, { label: onWall(layout.room, OPENING_NAMES[o.kind], o.wall), json: JSON.stringify(o) }] as const),
+    ...layout.wallFeatures.map((f) => [f.id, { label: onWall(layout.room, f.label ?? FEATURE_NAMES[f.kind], f.wall), json: JSON.stringify(f) }] as const),
   ]
   return new Map(entries)
 }
@@ -122,8 +122,10 @@ function mountCount(layout: Layout, mount: 'arm' | 'stand'): number {
 
 export function diffLayouts(before: Layout, after: Layout): Change[] {
   const changes: Change[] = []
-  const roomBefore = { w: before.room.width, d: before.room.depth, h: before.room.height }
-  const roomAfter = { w: after.room.width, d: after.room.depth, h: after.room.height }
+  const boundsBefore = roomBounds(before.room)
+  const boundsAfter = roomBounds(after.room)
+  const roomBefore = { w: boundsBefore.w, d: boundsBefore.d, h: before.room.height }
+  const roomAfter = { w: boundsAfter.w, d: boundsAfter.d, h: after.room.height }
   if (!sameSize(roomBefore, roomAfter)) {
     changes.push({ kind: 'room', from: roomBefore, to: roomAfter })
   }

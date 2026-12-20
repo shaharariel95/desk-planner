@@ -43,7 +43,7 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
       <h2 id="openings-heading">Doors and windows</h2>
       {state.layout.openings.length === 0 && <p className="hint">No doors or windows yet. Add one so the checks know how people get in.</p>}
       {state.layout.openings.map((o, index) => {
-        const corners = CORNERS[o.wall]
+        const corners = CORNERS[o.wall] ?? { start: 'first', end: 'second' }
         const update = (patch: Record<string, unknown>): void => dispatch({ type: 'updateOpening', id: o.id, patch })
         return (
           <fieldset key={o.id} className="opening">

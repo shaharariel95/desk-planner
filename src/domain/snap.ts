@@ -1,5 +1,6 @@
 import type { Box2 } from './geometry/box'
 import type { Room } from './model'
+import { roomBounds } from './walls'
 
 export interface SnapOptions {
   grid: 0 | 1 | 5
@@ -33,8 +34,9 @@ export function snapPosition(moving: Box2, others: Box2[], room: Room, opts: Sna
   let x: number | null = null
   let y: number | null = null
   if (opts.edges) {
-    x = snapAxis(moving.x, moving.w, [0, room.width, ...others.flatMap((o) => [o.x, o.x + o.w])], tolerance)
-    y = snapAxis(moving.y, moving.d, [0, room.depth, ...others.flatMap((o) => [o.y, o.y + o.d])], tolerance)
+    const bounds = roomBounds(room)
+    x = snapAxis(moving.x, moving.w, [bounds.x, bounds.x + bounds.w, ...others.flatMap((o) => [o.x, o.x + o.w])], tolerance)
+    y = snapAxis(moving.y, moving.d, [bounds.y, bounds.y + bounds.d, ...others.flatMap((o) => [o.y, o.y + o.d])], tolerance)
   }
   const fallback = (v: number): number => (opts.grid > 0 ? roundTo(v, opts.grid) : v)
   return { x: x ?? fallback(moving.x), y: y ?? fallback(moving.y) }

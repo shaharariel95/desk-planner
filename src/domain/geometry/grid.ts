@@ -1,5 +1,6 @@
 import type { Room, Vec2 } from '../model'
 import { pointBoxDistance, pointSegmentDistance } from './box'
+import { roomBounds } from '../walls'
 import { pointInQuad, pointQuadDistance, quadBounds, type Quad } from './shape'
 
 export interface ClearanceGrid {
@@ -23,8 +24,9 @@ function isStraight(q: Quad): boolean {
 }
 
 export function buildClearance(room: Room, obstacles: Obstacles, cell: number): ClearanceGrid {
-  const cols = Math.max(1, Math.ceil(room.width / cell))
-  const rows = Math.max(1, Math.ceil(room.depth / cell))
+  const bounds = roomBounds(room)
+  const cols = Math.max(1, Math.ceil(bounds.w / cell))
+  const rows = Math.max(1, Math.ceil(bounds.d / cell))
   const clearance = new Float32Array(cols * rows)
   const shapes = obstacles.shapes.map((s) => ({ s, bounds: quadBounds(s), straight: isStraight(s) }))
   for (let r = 0; r < rows; r++) {
@@ -41,7 +43,7 @@ export function buildClearance(room: Room, obstacles: Obstacles, cell: number): 
       for (const [a, b] of obstacles.segments) {
         best = Math.min(best, pointSegmentDistance(p, a, b))
       }
-      clearance[r * cols + c] = best === Infinity ? Math.max(room.width, room.depth) : best
+      clearance[r * cols + c] = best === Infinity ? Math.max(bounds.w, bounds.d) : best
     }
   }
   return { cols, rows, cell, clearance }

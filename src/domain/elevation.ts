@@ -49,18 +49,15 @@ function span(frame: WallFrame, a: Vec2, b: Vec2): { u: number; w: number } {
   return { u: Math.min(ua, ub), w: Math.abs(ub - ua) }
 }
 
-function depthFromWall(scene: Scene, wall: Wall, b: Box3): { distance: number; front: number } {
-  const { width, depth } = scene.room
-  switch (wall) {
-    case 'back':
-      return { distance: b.y, front: b.y + b.d }
-    case 'right':
-      return { distance: width - b.x - b.w, front: width - b.x }
-    case 'front':
-      return { distance: depth - b.y - b.d, front: depth - b.y }
-    case 'left':
-      return { distance: b.x, front: b.x + b.w }
-  }
+function depthFromWall(frame: WallFrame, b: Box3): { distance: number; front: number } {
+  const corners = [
+    { x: b.x, y: b.y },
+    { x: b.x + b.w, y: b.y },
+    { x: b.x + b.w, y: b.y + b.d },
+    { x: b.x, y: b.y + b.d },
+  ]
+  const depths = corners.map((p) => (p.x - frame.start.x) * frame.inward.x + (p.y - frame.start.y) * frame.inward.y + 0)
+  return { distance: Math.min(...depths), front: Math.max(...depths) }
 }
 
 function openingsOn(scene: Scene, wall: Wall, frame: WallFrame): ElevationOpening[] {
@@ -86,7 +83,7 @@ export function elevationOf(scene: Scene, wall: Wall): Elevation {
     if (b.role === 'rug' || (b.role === 'wall-feature' && b.feature?.wall !== wall)) {
       continue
     }
-    const { distance, front } = depthFromWall(scene, wall, b.box)
+    const { distance, front } = depthFromWall(frame, b.box)
     if (distance > ELEVATION_DEPTH) {
       continue
     }

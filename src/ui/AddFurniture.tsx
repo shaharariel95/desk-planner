@@ -1,5 +1,6 @@
 import { FURNITURE_LIBRARY } from '../data/furniture'
 import { defaultWorkstation } from '../data/workstation'
+import { roomBounds } from '../domain/walls'
 import type { Action, EditorState } from '../state/actions'
 
 const DEFAULT_DESK_WIDTH = defaultWorkstation('', { x: 0, y: 0 }).desk.width
@@ -10,14 +11,14 @@ interface AddFurnitureProps {
 }
 
 export function AddFurniture({ state, dispatch }: AddFurnitureProps) {
-  const { room } = state.layout
+  const room = roomBounds(state.layout.room)
   return (
     <section className="panel-section" aria-labelledby="add-heading">
       <h2 id="add-heading">Add furniture</h2>
       <div className="button-row add-workstation">
         <button
           type="button"
-          onClick={() => dispatch({ type: 'addWorkstation', at: { x: Math.max(0, Math.round(room.width / 2 - DEFAULT_DESK_WIDTH / 2)), y: 0 } })}
+          onClick={() => dispatch({ type: 'addWorkstation', at: { x: Math.max(0, Math.round(room.w / 2 - DEFAULT_DESK_WIDTH / 2)), y: 0 } })}
         >
           Add workstation
         </button>
@@ -33,7 +34,7 @@ export function AddFurniture({ state, dispatch }: AddFurnitureProps) {
               dispatch({
                 type: 'addItem',
                 kind: t.kind,
-                at: { x: Math.round(room.width / 2 - t.w / 2), y: Math.round(room.depth / 2 - t.d / 2) },
+                at: { x: Math.round(room.w / 2 - t.w / 2), y: Math.round(room.d / 2 - t.d / 2) },
               })
             }
           >

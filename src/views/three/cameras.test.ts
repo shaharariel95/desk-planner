@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { demoAfterWs, testWorkstation } from '../../domain/checks/testLayouts'
 import { blankLayout, type Rotation } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
+import { rectRoom } from '../../domain/walls'
 import { cameraFor } from './cameras'
 import { M } from './space'
 
@@ -43,7 +44,7 @@ describe('cameraFor', () => {
   })
 
   it('fits the whole room, wall tops included, in the top view', () => {
-    const scene = resolveScene({ ...blankLayout(), room: { ...blankLayout().room, width: 400, depth: 300, height: 250 } })
+    const scene = resolveScene({ ...blankLayout(), room: rectRoom(400, 300, 250) })
     const cam = cameraFor(scene, 'top')
     const above = (cam?.position[1] ?? 0) - 250 * M
     const halfAngle = Math.atan((200 * M) / above) * (180 / Math.PI)
