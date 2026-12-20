@@ -3,6 +3,7 @@ import { elevationOf } from '../../domain/elevation'
 import type { Layout, Wall } from '../../domain/model'
 import type { Scene } from '../../domain/scene/types'
 import { formatLength, type Units } from '../../domain/units'
+import { wallName } from '../../domain/walls'
 import { STATUS_WORD } from '../../ui/announceChanges'
 import { formatCheckValue } from '../../ui/formatCheck'
 import { TitleBlock } from '../../ui/TitleBlock'
@@ -94,7 +95,10 @@ export function PrintSheet({ scene, checks, units, layout }: PrintSheetProps) {
         <p className="print-scale">{scaleText(elevationScale)}</p>
         <div className="print-elevations">
           {elevations.map((e) => (
-            <ElevationDrawing key={e.wall} scene={scene} checks={checks} wall={e.wall} units={units} size={sizeAt(e.cm, elevationScale.scale)} />
+            <figure key={e.wall}>
+              <ElevationDrawing scene={scene} checks={checks} wall={e.wall} units={units} size={sizeAt(e.cm, elevationScale.scale)} />
+              <figcaption aria-hidden="true">{wallName(e.wall)}</figcaption>
+            </figure>
           ))}
         </div>
       </section>

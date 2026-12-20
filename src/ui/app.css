@@ -293,6 +293,13 @@ button:hover {
   background: #1d2125;
 }
 
+button:disabled,
+button:disabled:hover {
+  border-color: var(--graphite-soft);
+  background: var(--graphite-soft);
+  cursor: not-allowed;
+}
+
 button.quiet,
 button.chip {
   background: transparent;
