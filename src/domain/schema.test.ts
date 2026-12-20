@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initialEditorState } from '../state/reducer'
 import type { EditorState } from '../state/actions'
-import { demoAfterWs, demoBeforeWs } from './checks/testLayouts'
+import { demoAfterWs, demoBeforeWs, patioRoom } from './checks/testLayouts'
 import type { Layout } from './model'
 import { MAX_ITEMS, MAX_LENGTH_CM, migrations, parsePersisted, SCHEMA_VERSION, toPersisted, type PersistedState } from './schema'
 import { rectRoom, roomBounds } from './walls'
@@ -164,5 +164,15 @@ describe('persisted state', () => {
     }
     expect(parsePersisted(old)).toEqual({ ok: false, reason: 'invalid' })
     expect(parsePersisted(old, chain)).toEqual({ ok: true, state: valid })
+  })
+})
+
+describe('patio doors in files', () => {
+  it('keeps a patio door, and refuses one without its open half', () => {
+    const persisted = toPersisted(stateWith(patioRoom('end')))
+    expect(parsePersisted(JSON.parse(JSON.stringify(persisted)))).toMatchObject({ ok: true, state: { layout: { openings: [{ kind: 'patio', opens: 'end' }] } } })
+    const broken = JSON.parse(JSON.stringify(persisted))
+    delete broken.layout.openings[0].opens
+    expect(parsePersisted(broken)).toEqual({ ok: false, reason: 'invalid' })
   })
 })

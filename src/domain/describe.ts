@@ -110,6 +110,10 @@ export function describeLayout(scene: Scene, checks: CheckResult[], units: Units
   for (const p of scene.passages) {
     lines.push(`Open doorway on ${on(p.wall)}, ${len(Math.hypot(p.to.x - p.from.x, p.to.y - p.from.y))} wide.`)
   }
+  for (const p of scene.patios) {
+    const clear = Math.hypot(p.clearTo.x - p.clearFrom.x, p.clearTo.y - p.clearFrom.y)
+    lines.push(`Patio door on ${on(p.wall)}, ${len(Math.hypot(p.to.x - p.from.x, p.to.y - p.from.y))} wide, opening ${len(clear)}.`)
+  }
   for (const b of scene.boxes) {
     if (b.workstationId === undefined) {
       lines.push(describeBox(scene, b, units))

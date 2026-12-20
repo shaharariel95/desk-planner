@@ -69,7 +69,7 @@ function resolveDoor(room: Room, door: Door): SceneDoor {
 
 export function resolveScene(layout: Layout, person: Person = defaultPerson()): Scene {
   const { room } = layout
-  const scene: Scene = { room, boxes: [], doors: [], windows: [], passages: [], workstations: [], person }
+  const scene: Scene = { room, boxes: [], doors: [], windows: [], passages: [], patios: [], workstations: [], person }
 
   for (const opening of layout.openings) {
     const from = pointOnWall(room, opening.wall, opening.offset)
@@ -78,6 +78,10 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
       scene.doors.push(resolveDoor(room, opening))
     } else if (opening.kind === 'window') {
       scene.windows.push({ id: opening.id, wall: opening.wall, from, to, sill: opening.sill, height: opening.height })
+    } else if (opening.kind === 'patio') {
+      const middle = pointOnWall(room, opening.wall, opening.offset + opening.width / 2)
+      const [clearFrom, clearTo] = opening.opens === 'start' ? [from, middle] : [middle, to]
+      scene.patios.push({ id: opening.id, wall: opening.wall, from, to, height: opening.height, clearFrom, clearTo })
     } else {
       scene.passages.push({ id: opening.id, wall: opening.wall, from, to, height: opening.height })
     }

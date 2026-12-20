@@ -27,6 +27,16 @@ const roomPanel = (): HTMLElement => screen.getByRole('region', { name: 'Room' }
 const width = (): HTMLInputElement => within(roomPanel()).getByLabelText('Width') as HTMLInputElement
 const hintOf = (input: HTMLElement): string | null | undefined => document.getElementById(input.getAttribute('aria-describedby') ?? '')?.textContent
 
+describe('patio doors in the panel', () => {
+  it('adds one with a choice of which half slides open', () => {
+    renderRoom(rect())
+    fireEvent.click(screen.getByRole('button', { name: 'Add patio door' }))
+    const patio = screen.getByRole('group', { name: 'Patio door 2' })
+    const slides = within(patio).getByLabelText('Slides open') as HTMLSelectElement
+    expect([...slides.options].map((o) => o.textContent)).toEqual(['By the left wall', 'By the right wall'])
+  })
+})
+
 describe('the Walls list', () => {
   it('keeps Width and Depth on a rectangle', () => {
     renderRoom(rect())

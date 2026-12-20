@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { runChecks } from './checks/runChecks'
-import { demoAfterWs, demoBefore, lRoom, testItem } from './checks/testLayouts'
+import { demoAfterWs, demoBefore, lRoom, patioRoom, testItem } from './checks/testLayouts'
 import { describeElevation, describeLayout } from './describe'
 import { blankLayout } from './model'
 import { resolveScene } from './scene/resolveScene'
@@ -94,5 +94,11 @@ describe('describeLayout', () => {
 
   it('uses the chosen units', () => {
     expect(lines(demoBefore(), 'in')[0]).toBe('Room: 108″ by 118″, ceiling 98″.')
+  })
+})
+
+describe('patio doors in the text', () => {
+  it('gives the width and the clear opening', () => {
+    expect(describeLayout(resolveScene(patioRoom('start')), [], 'cm')).toContain('Patio door on the back wall, 180 cm wide, opening 90 cm.')
   })
 })

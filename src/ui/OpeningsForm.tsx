@@ -4,7 +4,7 @@ import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
 import { neighbourRef, wallOptions } from './wallOptions'
 
-const KIND_LABEL: Record<Opening['kind'], string> = { door: 'Door', window: 'Window', opening: 'Open doorway' }
+const KIND_LABEL: Record<Opening['kind'], string> = { door: 'Door', window: 'Window', opening: 'Open doorway', patio: 'Patio door' }
 
 interface OpeningsFormProps {
   state: EditorState
@@ -18,13 +18,13 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
   const add = (kind: Opening['kind']): void => {
     const id = crypto.randomUUID()
     const base = { id, wall: walls[0]!.value, offset: 20 }
-    const opening: Opening =
-      kind === 'door'
-        ? { ...base, kind, width: 80, height: 200, hinge: 'start', swing: 'in' }
-        : kind === 'window'
-          ? { ...base, kind, width: 100, sill: 90, height: 120 }
-          : { ...base, kind, width: 90, height: 200 }
-    dispatch({ type: 'addOpening', opening })
+    const opening: Record<Opening['kind'], Opening> = {
+      door: { ...base, kind: 'door', width: 80, height: 200, hinge: 'start', swing: 'in' },
+      window: { ...base, kind: 'window', width: 100, sill: 90, height: 120 },
+      opening: { ...base, kind: 'opening', width: 90, height: 200 },
+      patio: { ...base, kind: 'patio', width: 180, height: 210, opens: 'start' },
+    }
+    dispatch({ type: 'addOpening', opening: opening[kind] })
   }
 
   return (
@@ -71,6 +71,19 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
                 />
               </div>
             )}
+            {o.kind === 'patio' && (
+              <div className="field-row">
+                <SelectField
+                  label="Slides open"
+                  value={o.opens}
+                  options={[
+                    { value: 'start', label: `By ${start}` },
+                    { value: 'end', label: `By ${end}` },
+                  ]}
+                  onChange={(opens) => update({ opens })}
+                />
+              </div>
+            )}
             <button type="button" className="quiet" onClick={() => dispatch({ type: 'removeOpening', id: o.id })}>
               Remove {KIND_LABEL[o.kind].toLowerCase()} {index + 1}
             </button>
@@ -86,6 +99,9 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
         </button>
         <button type="button" onClick={() => add('opening')}>
           Add open doorway
+        </button>
+        <button type="button" onClick={() => add('patio')}>
+          Add patio door
         </button>
       </div>
     </section>

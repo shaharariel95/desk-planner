@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Layout, Room } from '../model'
 import { resolveScene } from '../scene/resolveScene'
 import { collisionChecks } from './collisions'
-import { demoAfterWs, demoBefore, demoBeforeWs, lRoom, testItem } from './testLayouts'
+import { demoAfterWs, demoBefore, demoBeforeWs, lRoom, patioRoom, testItem } from './testLayouts'
 
 function run(layout: Layout) {
   return collisionChecks(resolveScene(layout))
@@ -136,5 +136,14 @@ describe('collisions', () => {
       openings: [{ kind: 'window', id: 'win', wall: 'right', offset: 150, width: 100, sill: 90, height: 120 }],
     }
     expect(run(l).find((c) => c.id === 'collision:tv:win')?.status).toBe('fail')
+  })
+})
+
+describe('patio door collisions', () => {
+  it('counts the fixed half as solid', () => {
+    const wardrobe = testItem({ id: 'w', label: 'Wardrobe', x: 170, y: 0, w: 60, d: 60, h: 200 })
+    const hit = run(patioRoom('start', [wardrobe])).find((r) => r.involves.includes('patio') && r.involves.includes('w'))
+    expect(hit?.status).toBe('fail')
+    expect(hit?.title).toContain('Patio door on the back wall')
   })
 })

@@ -106,12 +106,24 @@ export interface ScenePassage {
   height: number
 }
 
+/** `clearFrom`–`clearTo` is the half that slides open. */
+export interface ScenePatio {
+  id: string
+  wall: Wall
+  from: Vec2
+  to: Vec2
+  height: number
+  clearFrom: Vec2
+  clearTo: Vec2
+}
+
 export interface Scene {
   room: Room
   boxes: SceneBox[]
   doors: SceneDoor[]
   windows: SceneWindow[]
   passages: ScenePassage[]
+  patios: ScenePatio[]
   workstations: SceneWorkstation[]
   person: Person
 }

@@ -71,6 +71,7 @@ const opening = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('window'), id: z.string(), wall, offset: coord, width: size, sill: amount, height: size }),
   z.object({ kind: z.literal('opening'), id: z.string(), wall, offset: coord, width: size, height: size }),
+  z.object({ kind: z.literal('patio'), id: z.string(), wall, offset: coord, width: size, height: size, opens: z.enum(['start', 'end']) }),
 ])
 
 const wallFeature = z.object({
