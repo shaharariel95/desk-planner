@@ -681,6 +681,7 @@ button.check-fold:hover {
     z-index: 10;
     max-height: 70dvh;
     border-top: 1.5px solid var(--graphite);
+    background: var(--sheet);
     box-shadow: 0 -2px 0 rgb(0 0 0 / 0.06);
   }
 
@@ -695,8 +696,8 @@ button.check-fold:hover {
     min-height: 3.5rem;
     box-sizing: border-box;
     padding: 0.4rem 0.75rem;
-    border-bottom: 1px solid var(--graphite-soft);
-    background: var(--vellum-raised);
+    border-bottom: 1px solid var(--sheet-edge);
+    background: var(--sheet);
   }
 
   .sheet-header button {
