@@ -84,7 +84,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       dispatch({ type: 'nudgeWorkstation', id, dx: move[0], dy: move[1] })
     } else if (e.key === 'r' || e.key === 'R') {
       e.preventDefault()
-      dispatch({ type: 'rotateWorkstation', id })
+      dispatch({ type: 'rotateWorkstation', id, step: 90 })
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
       dispatch({ type: 'removeWorkstation', id })
@@ -114,7 +114,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       dispatch({ type: 'nudgeItem', id: b.sourceId, dx: move[0], dy: move[1] })
     } else if ((e.key === 'r' || e.key === 'R') && b.role !== 'wall-item') {
       e.preventDefault()
-      dispatch({ type: 'rotateItem', id: b.sourceId })
+      dispatch({ type: 'rotateItem', id: b.sourceId, step: 90 })
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
       dispatch({ type: 'removeItem', id: b.sourceId })

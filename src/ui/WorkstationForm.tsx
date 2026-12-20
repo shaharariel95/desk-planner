@@ -178,7 +178,7 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
       </fieldset>
 
       <div className="button-row">
-        <button type="button" onClick={() => dispatch({ type: 'rotateWorkstation', id: ws.id })}>
+        <button type="button" onClick={() => dispatch({ type: 'rotateWorkstation', id: ws.id, step: 90 })}>
           Rotate 90° (now {ws.placement.rotation}°)
         </button>
         <button type="button" className="quiet" onClick={() => dispatch({ type: 'removeWorkstation', id: ws.id })}>

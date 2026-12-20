@@ -1,4 +1,5 @@
 import { createItem } from '../data/furniture'
+import { nextAngle, normaliseAngle } from '../domain/geometry/angle'
 import { turnedBounds } from '../domain/geometry/shape'
 import { POWER_PRESETS, defaultPerson, defaultPower, defaultWorkstation } from '../data/workstation'
 import {
@@ -85,10 +86,9 @@ function mapWorkstation(layout: Layout, id: string, fn: (ws: Workstation) => Wor
   return { ...layout, workstations: layout.workstations.map((ws) => (ws.id === id ? fn(ws) : ws)) }
 }
 
-function rotateWorkstation(ws: Workstation): Workstation {
+function turnWorkstation(ws: Workstation, rotation: Rotation): Workstation {
   const size = workstationSize(ws)
   const before = turnedBounds(size.w, size.d, ws.placement.rotation)
-  const rotation = ((ws.placement.rotation + 90) % 360) as Rotation
   const after = turnedBounds(size.w, size.d, rotation)
   const cx = ws.placement.x + before.w / 2
   const cy = ws.placement.y + before.d / 2
@@ -107,9 +107,8 @@ function mapItem(layout: Layout, id: string, fn: (item: FurnitureItem) => Furnit
   return { ...layout, items: layout.items.map((item) => (item.id === id ? fn(item) : item)) }
 }
 
-function rotate(item: FurnitureItem): FurnitureItem {
+function turn(item: FurnitureItem, rotation: Rotation): FurnitureItem {
   const before = turnedBounds(item.w, item.d, item.rotation)
-  const rotation = ((item.rotation + 90) % 360) as Rotation
   const after = turnedBounds(item.w, item.d, rotation)
   const cx = item.x + before.w / 2
   const cy = item.y + before.d / 2
@@ -132,7 +131,9 @@ export function reducer(state: EditorState, action: Action): EditorState {
     case 'nudgeItem':
       return { ...state, layout: mapItem(layout, action.id, (i) => ({ ...i, x: i.x + action.dx, y: i.y + action.dy })) }
     case 'rotateItem':
-      return { ...state, layout: mapItem(layout, action.id, rotate) }
+      return { ...state, layout: mapItem(layout, action.id, (item) => turn(item, nextAngle(item.rotation, action.step))) }
+    case 'turnItem':
+      return { ...state, layout: mapItem(layout, action.id, (item) => turn(item, normaliseAngle(action.rotation))) }
     case 'updateItem': {
       const patch = clampSizes(action.patch, ['w', 'd', 'h'])
       return { ...state, layout: mapItem(layout, action.id, (i) => ({ ...i, ...patch })) }
@@ -196,7 +197,12 @@ export function reducer(state: EditorState, action: Action): EditorState {
         })),
       }
     case 'rotateWorkstation':
-      return { ...state, layout: mapWorkstation(layout, action.id, rotateWorkstation) }
+      return {
+        ...state,
+        layout: mapWorkstation(layout, action.id, (ws) => turnWorkstation(ws, nextAngle(ws.placement.rotation, action.step))),
+      }
+    case 'turnWorkstation':
+      return { ...state, layout: mapWorkstation(layout, action.id, (ws) => turnWorkstation(ws, normaliseAngle(action.rotation))) }
     case 'updateWorkstation': {
       const { desk, chair } = action.patch
       const patch = {

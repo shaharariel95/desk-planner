@@ -57,7 +57,7 @@ describe('workstation in the plan', () => {
     fireEvent.keyDown(ws, { key: 'Delete' })
     expect(actions.filter((a) => a.type !== 'select')).toEqual([
       { type: 'nudgeWorkstation', id: 'ws', dx: -10, dy: 0 },
-      { type: 'rotateWorkstation', id: 'ws' },
+      { type: 'rotateWorkstation', id: 'ws', step: 90 },
       { type: 'removeWorkstation', id: 'ws' },
     ])
   })

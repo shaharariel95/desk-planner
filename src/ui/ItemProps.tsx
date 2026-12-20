@@ -54,7 +54,7 @@ export function ItemProps({ state, dispatch }: ItemPropsProps) {
       </div>
       <div className="button-row">
         {!mount && (
-          <button type="button" onClick={() => dispatch({ type: 'rotateItem', id: item.id })}>
+          <button type="button" onClick={() => dispatch({ type: 'rotateItem', id: item.id, step: 90 })}>
             Rotate 90° (now {item.rotation}°)
           </button>
         )}
