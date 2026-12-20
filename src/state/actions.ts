@@ -48,7 +48,8 @@ export type Action =
   | { type: 'addItem'; kind: FurnitureKind; at: Vec2 }
   | { type: 'moveItem'; id: string; x: number; y: number }
   | { type: 'nudgeItem'; id: string; dx: number; dy: number }
-  | { type: 'rotateItem'; id: string }
+  | { type: 'rotateItem'; id: string; step: 90 | 15 }
+  | { type: 'turnItem'; id: string; rotation: number; gesture?: string }
   | { type: 'updateItem'; id: string; patch: ItemPatch }
   | { type: 'removeItem'; id: string }
   | { type: 'updateRoom'; patch: Partial<Room> }
@@ -64,7 +65,8 @@ export type Action =
   | { type: 'addWorkstation'; at: Vec2 }
   | { type: 'moveWorkstation'; id: string; x: number; y: number }
   | { type: 'nudgeWorkstation'; id: string; dx: number; dy: number }
-  | { type: 'rotateWorkstation'; id: string }
+  | { type: 'rotateWorkstation'; id: string; step: 90 | 15 }
+  | { type: 'turnWorkstation'; id: string; rotation: number; gesture?: string }
   | { type: 'updateWorkstation'; id: string; patch: WorkstationPatch }
   | { type: 'removeWorkstation'; id: string }
   | { type: 'addMonitor'; workstationId: string; monitor: Monitor }

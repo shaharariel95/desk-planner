@@ -18,6 +18,17 @@ describe('describeLayout', () => {
     expect(text).toContain('Drawer unit, 40 by 38 cm, against the back wall, 97 cm from the left wall.')
   })
 
+  it('describes a turned item with its true size and angle', () => {
+    const layout = { ...blankLayout(), openings: [], items: [testItem({ id: 'desk', label: 'Desk', x: 50, y: 40, w: 120, d: 60, rotation: 30 })] }
+    expect(lines(layout)).toContain('Desk, 120 by 60 cm, turned 30°, 40 cm from the back wall, 50 cm from the left wall.')
+  })
+
+  it('describes a turned workstation with its angle', () => {
+    const ws = demoAfterWs().workstations[0]!
+    const layout = { ...demoAfterWs(), workstations: [{ ...ws, placement: { x: 60, y: 40, rotation: 30 } }] }
+    expect(lines(layout).find((l) => l.startsWith('Workstation:'))).toMatch(/^Workstation: desk 155 by 80 cm, turned 30°, /)
+  })
+
   it('describes a workstation in one sentence instead of part by part', () => {
     const text = lines(demoAfterWs())
     expect(text).toContain(

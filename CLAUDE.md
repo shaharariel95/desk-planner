@@ -34,7 +34,7 @@ A to-scale room and multi-PC desk planner. React + TypeScript (strict) on Vite, 
   - right: back → front
   - front: right → left
   - left: front → back
-- Rotation is 0, 90, 180 or 270 only.
+- Rotation is a whole number of degrees, 0–359, clockwise seen from above.
 - Every `if` has braces (lint `curly: all`). No `any` without a justifying comment.
 - Every number shown in the UI is computed from the model. No placeholder text.
 

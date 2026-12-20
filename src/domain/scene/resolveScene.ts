@@ -1,9 +1,10 @@
-import { rotatedFootprint, type Box2 } from '../geometry/box'
+import type { Box2 } from '../geometry/box'
+import { quadBounds, quadOfBox, turnedBounds, turnedRect } from '../geometry/shape'
 import { defaultPerson } from '../../data/workstation'
 import type { Door, FurnitureItem, Layout, Person, Room, Vec2, Wall } from '../model'
 import { pointOnWall, wallFrame } from '../walls'
 import { workstationSize } from '../workstation'
-import { localToRoom } from './frame'
+import { localToRoomShape } from './frame'
 import { layoutWorkstation } from './workstationLayout'
 import type { Scene, SceneBox, SceneDoor } from './types'
 
@@ -33,16 +34,20 @@ function resolveItem(room: Room, item: FurnitureItem): SceneBox {
       label: item.label,
       kind: item.kind,
       box: { ...footprint, z: item.wall.z, h: item.h },
+      shape: quadOfBox(footprint),
+      angle: 0,
     }
   }
-  const { w, d } = rotatedFootprint(item.w, item.d, item.rotation)
+  const bounds = { x: item.x, y: item.y, ...turnedBounds(item.w, item.d, item.rotation) }
   return {
     id: item.id,
     sourceId: item.id,
     role: item.layer === 'rug' ? 'rug' : 'furniture',
     label: item.label,
     kind: item.kind,
-    box: { x: item.x, y: item.y, w, d, z: 0, h: item.h },
+    box: { ...bounds, z: 0, h: item.h },
+    shape: turnedRect(bounds, item.w, item.d, item.rotation),
+    angle: item.rotation,
     rotation: item.rotation,
   }
 }
@@ -90,6 +95,8 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
       label: feature.label ?? feature.kind,
       kind: null,
       box: { ...footprint, z: feature.z, h: feature.height },
+      shape: quadOfBox(footprint),
+      angle: 0,
       feature: { kind: feature.kind, wall: feature.wall },
     })
   }
@@ -101,16 +108,20 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
   for (const ws of layout.workstations) {
     const local = layoutWorkstation(ws)
     const size = workstationSize(ws)
-    const fp = localToRoom({ x: 0, y: 0, z: 0, w: size.w, d: size.d, h: 0 }, size, ws.placement)
-    scene.workstations.push({ ...local, footprint: { x: fp.x, y: fp.y, w: fp.w, d: fp.d } })
+    const shape = localToRoomShape({ x: 0, y: 0, w: size.w, d: size.d }, size, ws.placement)
+    scene.workstations.push({ ...local, footprint: quadBounds(shape), shape })
     for (const part of local.parts) {
+      const partShape = localToRoomShape(part.box, size, ws.placement)
+      const b = quadBounds(partShape)
       scene.boxes.push({
         id: part.id,
         sourceId: ws.id,
         role: part.role,
         label: part.label,
         kind: null,
-        box: localToRoom(part.box, size, ws.placement),
+        box: { ...b, z: part.box.z, h: part.box.h },
+        shape: partShape,
+        angle: ws.placement.rotation,
         workstationId: ws.id,
       })
     }

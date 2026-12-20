@@ -36,6 +36,14 @@ describe('elevationOf', () => {
     expect(onLeft.faces.find((f) => f.role === 'desk-top')).toMatchObject({ u: 300 - 190, w: 140 })
   })
 
+  it('shows a turned item as wide as its turned silhouette', () => {
+    const scene = resolveScene(emptyRoom({ items: [testItem({ id: 'desk', x: 50, y: 0, w: 120, d: 60, rotation: 30 })] }))
+    const box = scene.boxes[0]!.box
+    const face = elevationOf(scene, 'back').faces.find((f) => f.sourceId === 'desk')
+    expect(face?.u).toBeCloseTo(box.x, 9)
+    expect(face?.w).toBeCloseTo(120 * Math.cos(Math.PI / 6) + 60 * Math.sin(Math.PI / 6), 9)
+  })
+
   it('includes a box 60 cm from the wall and leaves out one at 61', () => {
     const layout = emptyRoom({ items: [testItem({ id: 'near', y: 60 }), testItem({ id: 'far', x: 50, y: 61 })] })
     const ids = elevationOf(resolveScene(layout), 'back').faces.map((f) => f.sourceId)

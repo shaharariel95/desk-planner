@@ -34,6 +34,16 @@ describe('walkway', () => {
     expect(chair?.title).toContain('Chair at Workstation')
   })
 
+  it('finds the walkway past a turned item that a straight box would block', () => {
+    const side = 70 * Math.SQRT2
+    const layout = (diamond: ReturnType<typeof testItem>) =>
+      corridorRoom([bed, testItem({ id: 'w', x: 0, y: 200, w: 140, d: 50, h: 200 }), diamond])
+    const turned = walkwayChecks(resolveScene(layout(testItem({ id: 'd', x: 150, y: 90, w: side, d: side, h: 200, rotation: 45 }))))[0]
+    const straight = walkwayChecks(resolveScene(layout(testItem({ id: 'd', x: 150, y: 90, w: 140, d: 140, h: 200 }))))[0]
+    expect(straight?.value).toBeLessThan(15)
+    expect(turned?.value).toBeGreaterThan(25)
+  })
+
   it('does not route through the bed to reach its far side', () => {
     const layout = corridorRoom([
       testItem({ id: 'bed', kind: 'bed-queen', label: 'Queen bed', x: 0, y: 0, w: 160, d: 200, h: 50 }),

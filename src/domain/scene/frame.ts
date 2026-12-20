@@ -1,31 +1,47 @@
-import type { Box3 } from '../geometry/box'
+import type { Box2, Box3 } from '../geometry/box'
+import { quadBounds, turnedBounds, turnPoint, type Quad } from '../geometry/shape'
 import type { Vec2, Workstation } from '../model'
 import type { SceneWorkstation } from './types'
 
-function pointToRoom(p: Vec2, size: { w: number; d: number }, placement: Workstation['placement']): Vec2 {
-  const { x, y, rotation } = placement
-  switch (rotation) {
-    case 0:
-      return { x: x + p.x, y: y + p.y }
-    case 90:
-      return { x: x + size.d - p.y, y: y + p.x }
-    case 180:
-      return { x: x + size.w - p.x, y: y + size.d - p.y }
-    case 270:
-      return { x: x + p.y, y: y + size.w - p.x }
-  }
+type Size = { w: number; d: number }
+
+function pointToRoom(p: Vec2, size: Size, placement: Workstation['placement']): Vec2 {
+  const bounds = turnedBounds(size.w, size.d, placement.rotation)
+  const turned = turnPoint({ x: p.x - size.w / 2, y: p.y - size.d / 2 }, placement.rotation)
+  return { x: placement.x + bounds.w / 2 + turned.x, y: placement.y + bounds.d / 2 + turned.y }
 }
 
-/** A box in a resolved workstation's local frame, in room coordinates. */
+function localSize(ws: SceneWorkstation): Size {
+  const [a, b, , d] = ws.shape
+  return { w: Math.hypot(b.x - a.x, b.y - a.y), d: Math.hypot(d.x - a.x, d.y - a.y) }
+}
+
+function placementOf(ws: SceneWorkstation): Workstation['placement'] {
+  return { x: ws.footprint.x, y: ws.footprint.y, rotation: ws.rotation }
+}
+
+/** A point in a resolved workstation's local frame, in room coordinates. */
+export function localPointToRoom(ws: SceneWorkstation, p: Vec2): Vec2 {
+  return pointToRoom(p, localSize(ws), placementOf(ws))
+}
+
+/** A local box of a resolved workstation, turned into room coordinates. */
+export function workstationToRoomShape(ws: SceneWorkstation, box: Box2): Quad {
+  return localToRoomShape(box, localSize(ws), placementOf(ws))
+}
+
+/** The straight box around a local box of a resolved workstation, in room coordinates. */
 export function workstationToRoom(ws: SceneWorkstation, box: Box3): Box3 {
-  const turned = ws.rotation === 90 || ws.rotation === 270
-  const size = { w: turned ? ws.footprint.d : ws.footprint.w, d: turned ? ws.footprint.w : ws.footprint.d }
-  return localToRoom(box, size, { x: ws.footprint.x, y: ws.footprint.y, rotation: ws.rotation })
+  return localToRoom(box, localSize(ws), placementOf(ws))
 }
 
 /** Local frame: x along the desk from its left end seen from the chair, y from the back edge toward the user. */
-export function localToRoom(box: Box3, size: { w: number; d: number }, placement: Workstation['placement']): Box3 {
-  const a = pointToRoom({ x: box.x, y: box.y }, size, placement)
-  const b = pointToRoom({ x: box.x + box.w, y: box.y + box.d }, size, placement)
-  return { x: Math.min(a.x, b.x) + 0, y: Math.min(a.y, b.y) + 0, z: box.z, w: Math.abs(b.x - a.x), d: Math.abs(b.y - a.y), h: box.h }
+export function localToRoomShape(box: Box2, size: Size, placement: Workstation['placement']): Quad {
+  const at = (x: number, y: number): Vec2 => pointToRoom({ x, y }, size, placement)
+  return [at(box.x, box.y), at(box.x + box.w, box.y), at(box.x + box.w, box.y + box.d), at(box.x, box.y + box.d)]
+}
+
+export function localToRoom(box: Box3, size: Size, placement: Workstation['placement']): Box3 {
+  const b = quadBounds(localToRoomShape(box, size, placement))
+  return { x: b.x, y: b.y, z: box.z, w: b.w, d: b.d, h: box.h }
 }

@@ -1,6 +1,8 @@
-import type { Layout, Opening, Rotation, WallFeature, Workstation } from '../model'
+import { turnedBounds } from '../geometry/shape'
+import type { Layout, Opening, Rotation, Vec2, WallFeature, Workstation } from '../model'
 import { formatLength, type Units } from '../units'
 import { wallName } from '../walls'
+import { workstationSize } from '../workstation'
 
 export interface Size3 {
   w: number
@@ -10,7 +12,7 @@ export interface Size3 {
 
 export type Change =
   | { kind: 'added' | 'removed'; id: string; label: string }
-  | { kind: 'moved'; id: string; label: string; dx: number; dy: number; rotated: boolean }
+  | { kind: 'moved'; id: string; label: string; dx: number; dy: number; from: Rotation; to: Rotation }
   | { kind: 'resized'; id: string; label: string; from: Size3; to: Size3 }
   | { kind: 'room'; from: Size3; to: Size3 }
   | { kind: 'opening'; id: string; label: string }
@@ -24,6 +26,7 @@ interface Placed {
   y: number
   rotation: Rotation
   size: Size3
+  centre: Vec2
 }
 
 const OPENING_NAMES: Record<Opening['kind'], string> = { door: 'Door', window: 'Window', opening: 'Opening' }
@@ -56,11 +59,37 @@ function deskSize(ws: Workstation): Size3 {
   return { w: desk.width, d: desk.depth, h: typeof desk.height === 'number' ? desk.height : desk.height.max }
 }
 
+/** A turn keeps the centre and a resize keeps the corner, so each is measured from the point it keeps. */
+function movement(old: Placed, now: Placed): { dx: number; dy: number } {
+  const turned = old.rotation !== now.rotation
+  const from = turned ? old.centre : old
+  const to = turned ? now.centre : now
+  const round = (v: number): number => Math.round(v * 1000) / 1000 + 0
+  return { dx: round(to.x - from.x), dy: round(to.y - from.y) }
+}
+
+function centreOf(x: number, y: number, w: number, d: number, rotation: Rotation): Vec2 {
+  const box = turnedBounds(w, d, rotation)
+  return { x: x + box.w / 2, y: y + box.d / 2 }
+}
+
 function placed(layout: Layout): Map<string, Placed> {
-  const items = layout.items.map((i): Placed => ({ id: i.id, label: i.label, x: i.x, y: i.y, rotation: i.rotation, size: { w: i.w, d: i.d, h: i.h } }))
-  const stations = layout.workstations.map(
-    (ws): Placed => ({ id: ws.id, label: ws.label, ...ws.placement, size: deskSize(ws) }),
+  const items = layout.items.map(
+    (i): Placed => ({
+      id: i.id,
+      label: i.label,
+      x: i.x,
+      y: i.y,
+      rotation: i.rotation,
+      size: { w: i.w, d: i.d, h: i.h },
+      centre: centreOf(i.x, i.y, i.w, i.d, i.rotation),
+    }),
   )
+  const stations = layout.workstations.map((ws): Placed => {
+    const { x, y, rotation } = ws.placement
+    const size = workstationSize(ws)
+    return { id: ws.id, label: ws.label, ...ws.placement, size: deskSize(ws), centre: centreOf(x, y, size.w, size.d, rotation) }
+  })
   return new Map([...items, ...stations].map((p) => [p.id, p]))
 }
 
@@ -123,9 +152,9 @@ export function diffLayouts(before: Layout, after: Layout): Change[] {
       changes.push({ kind: 'removed', id, label: old.label })
       continue
     }
-    const rotated = now.rotation !== old.rotation
-    if (now.x !== old.x || now.y !== old.y || rotated) {
-      changes.push({ kind: 'moved', id, label: now.label, dx: now.x - old.x, dy: now.y - old.y, rotated })
+    const shift = movement(old, now)
+    if (shift.dx !== 0 || shift.dy !== 0 || now.rotation !== old.rotation) {
+      changes.push({ kind: 'moved', id, label: now.label, ...shift, from: old.rotation, to: now.rotation })
     }
     if (!sameSize(old.size, now.size)) {
       changes.push({ kind: 'resized', id, label: now.label, from: old.size, to: now.size })
@@ -174,10 +203,11 @@ export function describeChange(c: Change, units: Units): string {
       if (c.dy !== 0) {
         steps.push(`${formatLength(Math.abs(c.dy), units)} towards the ${c.dy > 0 ? 'front' : 'back'}`)
       }
+      const turn = `from ${c.from}° to ${c.to}°`
       if (steps.length === 0) {
-        return `Turned ${c.label}.`
+        return `Turned ${c.label} ${turn}.`
       }
-      return `Moved ${c.label} ${steps.join(' and ')}${c.rotated ? ', and turned it' : ''}.`
+      return `Moved ${c.label} ${steps.join(' and ')}${c.from !== c.to ? `, and turned it ${turn}` : ''}.`
     }
     case 'resized':
       return `Resized ${c.label} from ${formatSize(c.from, units)} to ${formatSize(c.to, units)}.`

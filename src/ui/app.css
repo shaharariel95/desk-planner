@@ -431,6 +431,19 @@ button.primary:focus-visible {
   pointer-events: none;
 }
 
+.field-hint {
+  color: var(--redline);
+  font-size: var(--step--1);
+}
+
+.field-row-end {
+  align-items: flex-end;
+}
+
+.field-row-end > button {
+  min-height: 2.5rem;
+}
+
 .check {
   display: flex;
   align-items: center;

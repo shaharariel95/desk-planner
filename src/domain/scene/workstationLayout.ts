@@ -15,7 +15,7 @@ export const CHAIR_GAP = 5
 export const ARM_PANEL_LIFT = 10
 const OPEN_LAPTOP = { w: 33, d: 23, h: 2 }
 
-type Layout = Omit<SceneWorkstation, 'footprint'>
+type Layout = Omit<SceneWorkstation, 'footprint' | 'shape'>
 
 interface Packing {
   left: number

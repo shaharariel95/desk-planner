@@ -19,6 +19,14 @@ function planSvg(): SVGSVGElement {
 }
 
 describe('serializeSvg', () => {
+  it('leaves the rotate knob out of the drawing', () => {
+    const svg = planSvg()
+    expect(svg.querySelector('[data-testid="rotate-knob"]')).not.toBeNull()
+    const text = serializeSvg(svg)
+    expect(text).not.toContain('rotate-knob')
+    expect(text).not.toContain('<circle')
+  })
+
   it('serializes the plan with inline styles and no classes', () => {
     const svg = planSvg()
     const text = serializeSvg(svg)

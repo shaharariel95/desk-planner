@@ -66,6 +66,23 @@ describe('collisions', () => {
     expect(r?.value).toBe(16)
   })
 
+  it('does not report a turned item whose straight box overlaps but whose shape does not', () => {
+    const half = 30 * Math.SQRT2
+    const l = {
+      ...demoBefore(),
+      items: [
+        testItem({ id: 'diamond', x: 100, y: 100, rotation: 45, w: 60, d: 60 }),
+        testItem({ id: 'box', x: 100 + 2 * half - 5, y: 100 + 2 * half - 5, w: 30, d: 30 }),
+      ],
+    }
+    expect(run(l).some((c) => c.id.startsWith('collision:'))).toBe(false)
+  })
+
+  it('reports a turned item sticking out by its corner', () => {
+    const l = { ...demoBefore(), items: [testItem({ id: 'diamond', x: -5, y: 100, rotation: 45, w: 60, d: 60 })] }
+    expect(run(l).find((c) => c.id === 'outside:diamond')?.value).toBe(5)
+  })
+
   it('fails when furniture blocks a doorway', () => {
     const l = { ...demoBefore(), items: [testItem({ id: 'box', x: 0, y: 200, w: 30, d: 30 })], openings: [{ kind: 'door' as const, id: 'd', wall: 'left' as const, offset: 50, width: 80, height: 200, hinge: 'start' as const, swing: 'out' as const }] }
     const r = run(l).find((c) => c.id === 'collision:box:d')

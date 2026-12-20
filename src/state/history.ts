@@ -24,6 +24,9 @@ export function initialHistory(state: EditorState): History {
 }
 
 function mergeKey(action: Action): string | null {
+  if (action.type === 'turnItem' || action.type === 'turnWorkstation') {
+    return action.gesture === undefined ? null : `turn:${action.id}:${action.gesture}`
+  }
   const mergeable =
     action.type.startsWith('update') || action.type.startsWith('nudge') || action.type === 'setPower' || action.type === 'renameLayout'
   if (!mergeable) {
@@ -52,7 +55,8 @@ function applyEdit(h: History, action: Action, at: number): History {
     return { ...h, present: next }
   }
   const key = mergeKey(action)
-  if (key !== null && key === h.lastKey && at - h.lastAt <= MERGE_WINDOW_MS) {
+  const sameGesture = key !== null && key.startsWith('turn:')
+  if (key !== null && key === h.lastKey && (sameGesture || at - h.lastAt <= MERGE_WINDOW_MS)) {
     return { ...h, present: next, future: [], lastAt: at }
   }
   return {

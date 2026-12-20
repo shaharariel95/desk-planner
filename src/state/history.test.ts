@@ -92,8 +92,32 @@ describe('history', () => {
     let h = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
     h = historyReducer(h, { type: 'undo' })
     expect(h.future).toHaveLength(1)
-    h = edit(h, { type: 'rotateItem', id: 'desk' })
+    h = edit(h, { type: 'rotateItem', id: 'desk', step: 90 })
     expect(h.future).toHaveLength(0)
+  })
+
+  it('one knob drag is one undo step, however long it pauses', () => {
+    let h = start()
+    const before = deskOf(h.present).rotation
+    h = edit(h, { type: 'turnItem', id: 'desk', rotation: 10, gesture: 'g1' }, 0)
+    h = edit(h, { type: 'turnItem', id: 'desk', rotation: 20, gesture: 'g1' }, 2000)
+    h = edit(h, { type: 'turnItem', id: 'desk', rotation: 30, gesture: 'g1' }, 5000)
+    expect(h.past).toHaveLength(1)
+    expect(deskOf(historyReducer(h, { type: 'undo' }).present).rotation).toBe(before)
+  })
+
+  it('separate drags are separate undo steps', () => {
+    let h = start()
+    h = edit(h, { type: 'turnItem', id: 'desk', rotation: 10, gesture: 'g1' }, 0)
+    h = edit(h, { type: 'turnItem', id: 'desk', rotation: 20, gesture: 'g2' }, 10)
+    expect(h.past).toHaveLength(2)
+  })
+
+  it('never merges typed turns', () => {
+    let h = start()
+    h = edit(h, { type: 'turnItem', id: 'desk', rotation: 10 }, 0)
+    h = edit(h, { type: 'turnItem', id: 'desk', rotation: 20 }, 10)
+    expect(h.past).toHaveLength(2)
   })
 
   it('caps the history at 100 steps', () => {

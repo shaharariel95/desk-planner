@@ -1,6 +1,5 @@
-import type { Box2 } from '../geometry/box'
-import { segmentBoxDistance } from '../geometry/box'
 import { sweepDoor, type DoorSweepResult } from '../geometry/doorSweep'
+import { segmentQuadDistance, type Quad } from '../geometry/shape'
 import type { Vec2 } from '../model'
 import type { Scene, SceneDoor } from '../scene/types'
 import { doorLabel, round } from './labels'
@@ -18,7 +17,7 @@ export function leafEnd(door: SceneDoor, angleDeg: number): Vec2 {
 interface Obstacle {
   id: string
   label: string
-  box: Box2
+  shape: Quad
 }
 
 // Other doors' closed leaves sit in their wall plane, which an in-room sweep never crosses;
@@ -26,7 +25,7 @@ interface Obstacle {
 function obstaclesFor(scene: Scene, door: SceneDoor): Obstacle[] {
   return scene.boxes
     .filter((b) => b.role !== 'rug' && b.box.z < door.height)
-    .map((b) => ({ id: b.sourceId, label: b.label, box: b.box }))
+    .map((b) => ({ id: b.sourceId, label: b.label, shape: b.shape }))
 }
 
 export function sweepSceneDoor(scene: Scene, door: SceneDoor): DoorSweepResult {
@@ -64,7 +63,7 @@ function swingResult(scene: Scene, door: SceneDoor, sweep: DoorSweepResult): Che
   const openEnd = leafEnd(door, 90)
   let nearest: { label: string; id: string; gap: number } | null = null
   for (const o of obstacles) {
-    const gap = segmentBoxDistance(door.hinge, openEnd, o.box)
+    const gap = segmentQuadDistance(door.hinge, openEnd, o.shape)
     if (!nearest || gap < nearest.gap) {
       nearest = { label: o.label, id: o.id, gap }
     }

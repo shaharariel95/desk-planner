@@ -2,14 +2,16 @@ import { useRef, type KeyboardEvent } from 'react'
 import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult } from '../../domain/checks/types'
 import type { Box2 } from '../../domain/geometry/box'
-import type { Vec2 } from '../../domain/model'
+import { insetQuad, quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
+import type { Rotation, Vec2 } from '../../domain/model'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
 import type { Action, EditorState } from '../../state/actions'
 import { Dimension } from '../Dimension'
 import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
 import { dimensionLines } from './dimensions'
-import { useDrag } from './useDrag'
+import { RotateKnob } from './RotateKnob'
+import { useDrag, type DragPreview } from './useDrag'
 import './PlanView.css'
 
 const WALL = 10
@@ -25,18 +27,60 @@ interface PlanViewProps {
   size?: { width: string; height: string }
 }
 
-function cloudPath(b: Box2, pad = 5, bump = 9): string {
-  const x0 = b.x - pad
-  const y0 = b.y - pad
-  const x1 = b.x + b.w + pad
-  const y1 = b.y + b.d + pad
-  const corners: Vec2[] = [
-    { x: x0, y: y0 },
-    { x: x1, y: y0 },
-    { x: x1, y: y1 },
-    { x: x0, y: y1 },
-  ]
-  let d = `M ${x0} ${y0}`
+interface Body {
+  x: number
+  y: number
+  width: number
+  height: number
+  transform?: string
+}
+
+/** A shape as a rect of its true size turned about its centre; at right angles, its straight box. */
+function bodyOf(shape: Quad, angle: number, box: Box2, grow = 0): Body {
+  if (angle % 90 === 0) {
+    return { x: box.x - grow, y: box.y - grow, width: box.w + 2 * grow, height: box.d + 2 * grow }
+  }
+  const { w, d } = quadSize(shape)
+  const c = quadCentre(shape)
+  return { x: c.x - w / 2 - grow, y: c.y - d / 2 - grow, width: w + 2 * grow, height: d + 2 * grow, transform: `rotate(${angle} ${c.x} ${c.y})` }
+}
+
+function shifted(q: Quad, dx: number, dy: number): Quad {
+  return q.map((p) => ({ x: p.x + dx, y: p.y + dy })) as unknown as Quad
+}
+
+function sizeLabel(label: string, shape: Quad, angle: number, at: Vec2): string {
+  const { w, d } = quadSize(shape)
+  const turned = angle === 0 ? '' : `, turned ${angle}°`
+  return `${label}, ${Math.round(w)} by ${Math.round(d)} cm${turned}, at ${Math.round(at.x)}, ${Math.round(at.y)}`
+}
+
+interface KnobTarget {
+  shape: Quad
+  angle: Rotation
+  onTurn: (rotation: Rotation, gesture: string) => void
+}
+
+/** The selected floor item or workstation, where it is being dragged to if it is. */
+function knobTarget(scene: Scene, id: string | null, preview: DragPreview | null, dispatch: (action: Action) => void): KnobTarget | null {
+  const follow = (shape: Quad, box: Box2): Quad =>
+    preview && preview.id === id ? shifted(shape, preview.x - box.x, preview.y - box.y) : shape
+  const ws = scene.workstations.find((w) => w.id === id)
+  if (ws) {
+    const onTurn = (rotation: Rotation, gesture: string): void => dispatch({ type: 'turnWorkstation', id: ws.id, rotation, gesture })
+    return { shape: follow(ws.shape, ws.footprint), angle: ws.rotation, onTurn }
+  }
+  const b = scene.boxes.find((x) => x.sourceId === id && x.workstationId === undefined)
+  if (!b || b.role === 'wall-item' || b.role === 'wall-feature') {
+    return null
+  }
+  const onTurn = (rotation: Rotation, gesture: string): void => dispatch({ type: 'turnItem', id: b.sourceId, rotation, gesture })
+  return { shape: follow(b.shape, b.box), angle: b.angle, onTurn }
+}
+
+function cloudPath(shape: Quad, pad = 5, bump = 9): string {
+  const corners = insetQuad(shape, -pad)
+  let d = `M ${corners[0].x} ${corners[0].y}`
   corners.forEach((from, i) => {
     const to = corners[(i + 1) % 4] as Vec2
     const len = Math.hypot(to.x - from.x, to.y - from.y)
@@ -84,7 +128,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       dispatch({ type: 'nudgeWorkstation', id, dx: move[0], dy: move[1] })
     } else if (e.key === 'r' || e.key === 'R') {
       e.preventDefault()
-      dispatch({ type: 'rotateWorkstation', id })
+      dispatch({ type: 'rotateWorkstation', id, step: e.shiftKey ? 15 : 90 })
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
       dispatch({ type: 'removeWorkstation', id })
@@ -114,7 +158,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       dispatch({ type: 'nudgeItem', id: b.sourceId, dx: move[0], dy: move[1] })
     } else if ((e.key === 'r' || e.key === 'R') && b.role !== 'wall-item') {
       e.preventDefault()
-      dispatch({ type: 'rotateItem', id: b.sourceId })
+      dispatch({ type: 'rotateItem', id: b.sourceId, step: e.shiftKey ? 15 : 90 })
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
       dispatch({ type: 'removeItem', id: b.sourceId })
@@ -130,6 +174,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
   const ordered = scene.boxes
     .filter((b) => b.workstationId === undefined)
     .sort((a, b) => Number(b.role === 'rug') - Number(a.role === 'rug'))
+  const knob = knobTarget(scene, state.selectedId, drag.preview, dispatch)
 
   return (
     <svg
@@ -234,13 +279,14 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         <g className="ghost" aria-hidden="true">
           <rect x={0} y={0} width={ghost.scene.room.width} height={ghost.scene.room.depth} className="ghost-room" />
           {ghost.scene.boxes.map((b) => (
-            <rect key={b.id} x={b.box.x} y={b.box.y} width={b.box.w} height={b.box.d} />
+            <rect key={b.id} {...bodyOf(b.shape, b.angle, b.box)} />
           ))}
         </g>
       )}
 
       {ordered.map((b) => {
         const box = boxFor(b)
+        const shape = shifted(b.shape, box.x - b.box.x, box.y - b.box.y)
         const flagged = status.get(b.sourceId)
         const selected = state.selectedId === b.sourceId
         const others = othersThan(b.sourceId)
@@ -252,7 +298,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             tabIndex={0}
             role="button"
             aria-pressed={selected}
-            aria-label={`${b.label}, ${Math.round(box.w)} by ${Math.round(box.d)} cm, at ${Math.round(box.x)}, ${Math.round(box.y)}`}
+            aria-label={sizeLabel(b.label, shape, b.angle, box)}
             onFocus={() => dispatch({ type: 'select', id: b.sourceId })}
             onKeyDown={(e) => onItemKey(e, b)}
             onPointerDown={(e) => {
@@ -265,16 +311,14 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             onPointerUp={drag.end}
             onPointerCancel={drag.end}
           >
-            <rect x={box.x} y={box.y} width={box.w} height={box.d} className="item-body" />
+            <rect {...bodyOf(shape, b.angle, box)} className="item-body" />
             {b.role !== 'wall-item' && (
               <text x={box.x + box.w / 2} y={box.y + box.d / 2} className="item-label" style={{ fontSize: size }}>
                 {b.label}
               </text>
             )}
-            {flagged === 'fail' && <path d={cloudPath(box)} className="redline" />}
-            {flagged === 'warn' && (
-              <rect x={box.x - 4} y={box.y - 4} width={box.w + 8} height={box.d + 8} className="warnline" />
-            )}
+            {flagged === 'fail' && <path d={cloudPath(shape)} className="redline" />}
+            {flagged === 'warn' && <rect {...bodyOf(shape, b.angle, box, 4)} className="warnline" />}
           </g>
         )
       })}
@@ -295,6 +339,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
           return b.role !== 'chair' && b.box.z + b.box.h <= underside ? 0 : 2
         }
         const frame: Box2 = { ...fp, x: at.x, y: at.y }
+        const outline = shifted(ws.shape, dx, dy)
         return (
           <g
             key={ws.id}
@@ -302,7 +347,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             tabIndex={0}
             role="button"
             aria-pressed={selected}
-            aria-label={`${ws.label}, ${Math.round(fp.w)} by ${Math.round(fp.d)} cm, at ${Math.round(at.x)}, ${Math.round(at.y)}`}
+            aria-label={sizeLabel(ws.label, ws.shape, ws.rotation, at)}
             onFocus={() => dispatch({ type: 'select', id: ws.id })}
             onKeyDown={(e) => onWorkstationKey(e, ws.id)}
             onPointerDown={(e) => {
@@ -319,10 +364,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
                 .map((p) => (
                   <rect
                     key={p.id}
-                    x={p.box.x}
-                    y={p.box.y}
-                    width={p.box.w}
-                    height={p.box.d}
+                    {...bodyOf(p.shape, p.angle, p.box)}
                     rx={p.role === 'chair' ? 6 : 0}
                     className={`ws-part ws-${p.role}${layer(p) === 0 ? ' ws-under' : ''}`}
                   />
@@ -331,8 +373,8 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             <text x={frame.x + frame.w / 2} y={frame.y + frame.d / 2} className="item-label" style={{ fontSize: 6 }}>
               {ws.label}
             </text>
-            {flagged === 'fail' && <path d={cloudPath(frame)} className="redline" />}
-            {flagged === 'warn' && <rect x={frame.x - 4} y={frame.y - 4} width={frame.w + 8} height={frame.d + 8} className="warnline" />}
+            {flagged === 'fail' && <path d={cloudPath(outline)} className="redline" />}
+            {flagged === 'warn' && <rect {...bodyOf(outline, ws.rotation, frame, 4)} className="warnline" />}
           </g>
         )
       })}
@@ -340,6 +382,8 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       {dimensionLines(scene, state.selectedId).map((l, i) => (
         <Dimension key={i} line={l} units={state.units} />
       ))}
+
+      {knob && <RotateKnob {...knob} />}
     </svg>
   )
 }

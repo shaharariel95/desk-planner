@@ -45,7 +45,8 @@ There is no backend and no analytics. Your plan is saved in your browser's local
 
 ## Accessibility
 
-- Everything works from the keyboard: furniture moves with the arrow keys and turns with R, and focus is always visible.
+- Everything works from the keyboard: furniture moves with the arrow keys, R turns it to the next right angle and Shift+R to the next 15°, and the panel's Angle field takes any whole degree. Focus is always visible.
+- With a mouse or touch, drag the round handle above a selected item to turn it to any angle: it snaps every 15°, and holding Shift turns it 1° at a time.
 - Each check is written out as text for screen readers, never shown by colour alone, and changes are announced.
 - The plan has a text description of the whole layout.
 - axe runs in the test suite, and Lighthouse scores Accessibility 100 on desktop and mobile.

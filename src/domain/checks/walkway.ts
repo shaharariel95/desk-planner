@@ -1,7 +1,7 @@
-import type { Box2 } from '../geometry/box'
 import { buildClearance, widestPath } from '../geometry/grid'
+import { quadCentre, quadOutsideAmount, type Quad } from '../geometry/shape'
 import type { Vec2, Wall } from '../model'
-import { workstationToRoom } from '../scene/frame'
+import { workstationToRoomShape } from '../scene/frame'
 import type { Scene, SceneBox } from '../scene/types'
 import { wallFrame, wallLength } from '../walls'
 import { leafEnd, sweepSceneDoor } from './doorSwing'
@@ -9,7 +9,7 @@ import { doorLabel, round } from './labels'
 import { ACCESS_OFFSET, BLOCKING_HEIGHT, GRID_CELL, WALKWAY_PASS, WALKWAY_WARN } from './thresholds'
 import { statusAtLeast, type CheckResult } from './types'
 
-interface Endpoint<G extends Vec2 | Box2 = Vec2 | Box2> {
+interface Endpoint<G extends Vec2 | Quad = Vec2 | Quad> {
   id: string
   label: string
   goal: G
@@ -65,19 +65,31 @@ function doorEndpoints(scene: Scene): Endpoint<Vec2>[] {
   })
 }
 
+/** A strip `depth` wide along the outside of the edge p→q, away from `centre`. */
+function stripOutside(p: Vec2, q: Vec2, centre: Vec2, depth: number): Quad {
+  const len = Math.hypot(q.x - p.x, q.y - p.y)
+  let n = { x: -(q.y - p.y) / len, y: (q.x - p.x) / len }
+  if ((centre.x - p.x) * n.x + (centre.y - p.y) * n.y > 0) {
+    n = { x: -n.x, y: -n.y }
+  }
+  return [p, q, { x: q.x + n.x * depth, y: q.y + n.y * depth }, { x: p.x + n.x * depth, y: p.y + n.y * depth }]
+}
+
 /** The strip of floor beside each long side of a bed, where you stand to get in. */
 function bedEndpoints(scene: Scene): Endpoint[] {
-  const inside = (s: Box2): boolean => insideRoom(scene, s)
-  const a = ACCESS_OFFSET
   return scene.boxes
     .filter((b): b is SceneBox => b.kind !== null && b.kind.startsWith('bed-'))
     .flatMap((b) => {
-      const { x, y, w, d } = b.box
-      const strips: Box2[] =
-        w >= d
-          ? [{ x, y: y - a, w, d: a }, { x, y: y + d, w, d: a }]
-          : [{ x: x - a, y, w: a, d }, { x: x + w, y, w: a, d }]
-      return strips.filter(inside).map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: b.label, goal, sourceId: b.sourceId }))
+      const [bl, br, fr, fl] = b.shape
+      const centre = quadCentre(b.shape)
+      const wide = Math.hypot(br.x - bl.x, br.y - bl.y) >= Math.hypot(fl.x - bl.x, fl.y - bl.y)
+      const sides: [Vec2, Vec2][] = wide ? [[bl, br], [fl, fr]] : [[bl, fl], [br, fr]]
+      const strips = sides
+        .map(([p, q]) => stripOutside(p, q, centre, ACCESS_OFFSET))
+        .sort((s, t) => quadCentre(s).y - quadCentre(t).y || quadCentre(s).x - quadCentre(t).x)
+      return strips
+        .filter((s) => quadOutsideAmount(s, scene.room) === 0)
+        .map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: b.label, goal, sourceId: b.sourceId }))
     })
 }
 
@@ -87,14 +99,9 @@ function chairEndpoints(scene: Scene): Endpoint[] {
     if (!ws.chair) {
       return []
     }
-    const r = workstationToRoom(ws, { x: ws.chair.x, y: ws.chair.y + ws.chair.d, z: 0, w: ws.chair.w, d: ACCESS_OFFSET, h: 0 })
-    const goal: Box2 = { x: r.x, y: r.y, w: r.w, d: r.d }
-    return insideRoom(scene, goal) ? [{ id: `${ws.id}#chair`, label: `Chair at ${ws.label}`, goal, sourceId: ws.id }] : []
+    const goal = workstationToRoomShape(ws, { x: ws.chair.x, y: ws.chair.y + ws.chair.d, w: ws.chair.w, d: ACCESS_OFFSET })
+    return quadOutsideAmount(goal, scene.room) === 0 ? [{ id: `${ws.id}#chair`, label: `Chair at ${ws.label}`, goal, sourceId: ws.id }] : []
   })
-}
-
-function insideRoom(scene: Scene, s: Box2): boolean {
-  return s.x >= 0 && s.y >= 0 && s.x + s.w <= scene.room.width && s.y + s.d <= scene.room.depth
 }
 
 export function walkwayChecks(scene: Scene): CheckResult[] {
@@ -110,8 +117,8 @@ export function walkwayChecks(scene: Scene): CheckResult[] {
   if (starts.length === 0 || starts.length + beds.length < 2) {
     return results
   }
-  const boxes = scene.boxes.filter((b) => b.role !== 'rug' && b.role !== 'chair' && b.box.z < BLOCKING_HEIGHT).map((b) => b.box)
-  const grid = buildClearance(scene.room, { boxes, segments }, GRID_CELL)
+  const shapes = scene.boxes.filter((b) => b.role !== 'rug' && b.role !== 'chair' && b.box.z < BLOCKING_HEIGHT).map((b) => b.shape)
+  const grid = buildClearance(scene.room, { shapes, segments }, GRID_CELL)
   starts.forEach((start, i) => {
     const targets = [...starts.slice(i + 1), ...beds]
     for (const target of targets) {

@@ -210,3 +210,33 @@
   stroke-width: 1;
 }
 
+
+.plan .rotate-knob .knob-frame,
+.plan .rotate-knob .knob-stem {
+  fill: none;
+  stroke: var(--graphite);
+  pointer-events: none;
+}
+
+.plan .rotate-knob .knob-handle {
+  fill: var(--sheet);
+  stroke: var(--graphite);
+  pointer-events: none;
+}
+
+.plan .rotate-knob .knob-hit {
+  fill: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.plan .rotate-knob .knob-hit:active {
+  cursor: grabbing;
+}
+
+.plan .rotate-knob .knob-readout {
+  font-family: var(--font-figures);
+  fill: var(--graphite);
+  dominant-baseline: middle;
+  pointer-events: none;
+}

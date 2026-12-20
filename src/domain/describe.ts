@@ -1,6 +1,7 @@
 import type { CheckResult, CheckStatus } from './checks/types'
 import { ELEVATION_DEPTH, elevationOf, type ElevationOpening } from './elevation'
 import type { Box2 } from './geometry/box'
+import { quadSize } from './geometry/shape'
 import type { Wall } from './model'
 import type { Scene, SceneBox, SceneWorkstation } from './scene/types'
 import { formatLength, localizeLengths, type Units } from './units'
@@ -35,7 +36,12 @@ function describeBox(scene: Scene, b: SceneBox, units: Units): string {
     const along = wall === 'back' || wall === 'front' ? w : d
     return `${b.label} on the ${wall} wall, ${len(along)} wide, bottom edge at ${len(z)}.`
   }
-  return `${b.label}, ${sizePair(w, d, units)}, ${placeOf(scene, b.box, units)}.`
+  const size = quadSize(b.shape)
+  return `${b.label}, ${sizePair(size.w, size.d, units)}${turnedPart(b.angle)}, ${placeOf(scene, b.box, units)}.`
+}
+
+function turnedPart(angle: number): string {
+  return angle === 0 ? '' : `, turned ${angle}°`
 }
 
 function placeOf(scene: Scene, box: Box2, units: Units): string {
@@ -76,7 +82,7 @@ function describeWorkstation(scene: Scene, ws: SceneWorkstation, units: Units): 
     onDesk > 0 ? `${onDesk} on the desk` : '',
   ].filter((s) => s !== '')
   const parts = [plural(ws.monitors.length, 'monitor'), computers.length > 0 ? computers.join(', ') : 'no computers']
-  return `${ws.label}: desk ${sizePair(ws.desk.width, ws.desk.depth, units)}, ${place}; ${parts.join('; ')}.`
+  return `${ws.label}: desk ${sizePair(ws.desk.width, ws.desk.depth, units)}${turnedPart(ws.rotation)}, ${place}; ${parts.join('; ')}.`
 }
 
 export function describeLayout(scene: Scene, checks: CheckResult[], units: Units): string[] {

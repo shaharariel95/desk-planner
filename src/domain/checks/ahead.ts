@@ -1,43 +1,61 @@
+import { cosDeg, sinDeg } from '../geometry/angle'
 import type { Box2 } from '../geometry/box'
-import type { Rotation } from '../model'
+import { clipHalfPlane, turnedRect, type Quad } from '../geometry/shape'
+import type { Rotation, Vec2 } from '../model'
 import type { Scene } from '../scene/types'
 
 const EPS = 1e-6
 
-/** The front edge (zero depth) of a box whose front faces +y at rotation 0, turning clockwise seen from above. */
-export function frontEdge(b: Box2, rotation: Rotation): Box2 {
-  switch (rotation) {
-    case 0:
-      return { x: b.x, y: b.y + b.d, w: b.w, d: 0 }
-    case 90:
-      return { x: b.x, y: b.y, w: 0, d: b.d }
-    case 180:
-      return { x: b.x, y: b.y, w: b.w, d: 0 }
-    case 270:
-      return { x: b.x + b.w, y: b.y, w: 0, d: b.d }
-  }
+/** From the front-left corner to the front-right corner. */
+export function frontEdgeOf(q: Quad): [Vec2, Vec2] {
+  return [q[3], q[2]]
 }
 
-/** Distance from a front edge, in the direction it faces, to the near face of `b`; null if `b` is beside or behind it. */
-export function aheadDistance(rotation: Rotation, front: Box2, b: Box2): number | null {
-  const across = rotation === 0 || rotation === 180
-  const lo = across ? front.x : front.y
-  const hi = across ? front.x + front.w : front.y + front.d
-  const blo = across ? b.x : b.y
-  const bhi = across ? b.x + b.w : b.y + b.d
-  if (Math.min(hi, bhi) - Math.max(lo, blo) <= EPS) {
+/** The way a front faces: +y at 0°, turning clockwise seen from above. */
+export function facingOf(angle: Rotation): Vec2 {
+  return { x: -sinDeg(angle), y: cosDeg(angle) }
+}
+
+/** A straight box turned to face `angle`, a right angle; its corners in front-facing order. */
+export function facingShape(box: Box2, angle: Rotation): Quad {
+  const across = angle % 180 === 0
+  return turnedRect(box, across ? box.w : box.d, across ? box.d : box.w, angle)
+}
+
+/** Distance from a front edge, in the direction it faces, to the near side of `other`; null if beside or behind it. */
+export function aheadDistance(front: [Vec2, Vec2], facing: Vec2, other: Quad): number | null {
+  const [a, b] = front
+  const len = Math.hypot(b.x - a.x, b.y - a.y)
+  const e = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }
+  const strip = clipHalfPlane(clipHalfPlane(other, a, e), b, { x: -e.x, y: -e.y })
+  if (strip.length < 3) {
     return null
   }
-  const gap = {
-    0: b.y - front.y,
-    90: front.x - (b.x + b.w),
-    180: front.y - (b.y + b.d),
-    270: b.x - front.x,
-  }[rotation]
+  const us = strip.map((p) => (p.x - a.x) * e.x + (p.y - a.y) * e.y)
+  if (Math.max(...us) - Math.min(...us) <= EPS) {
+    return null
+  }
+  const gap = Math.min(...strip.map((p) => (p.x - a.x) * facing.x + (p.y - a.y) * facing.y))
   return gap >= -EPS ? Math.max(0, gap) : null
 }
 
+function rayToWall(scene: Scene, p: Vec2, facing: Vec2): number {
+  const { width, depth } = scene.room
+  const ts: number[] = []
+  if (facing.x > EPS) {
+    ts.push((width - p.x) / facing.x)
+  } else if (facing.x < -EPS) {
+    ts.push(p.x / -facing.x)
+  }
+  if (facing.y > EPS) {
+    ts.push((depth - p.y) / facing.y)
+  } else if (facing.y < -EPS) {
+    ts.push(p.y / -facing.y)
+  }
+  return Math.min(...ts)
+}
+
 /** Distance from a front edge to the wall it faces. */
-export function wallDistance(scene: Scene, rotation: Rotation, front: Box2): number {
-  return { 0: scene.room.depth - front.y, 90: front.x, 180: front.y, 270: scene.room.width - front.x }[rotation]
+export function wallDistance(scene: Scene, front: [Vec2, Vec2], facing: Vec2): number {
+  return Math.min(rayToWall(scene, front[0], facing), rayToWall(scene, front[1], facing))
 }

@@ -1,5 +1,6 @@
 export type Wall = 'back' | 'right' | 'front' | 'left'
-export type Rotation = 0 | 90 | 180 | 270
+/** Whole degrees, 0–359, clockwise seen from above. */
+export type Rotation = number
 
 export interface Vec2 {
   x: number

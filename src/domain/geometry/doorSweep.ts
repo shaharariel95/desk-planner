@@ -1,12 +1,12 @@
 import type { Vec2 } from '../model'
-import { boxCorners, boxEdges, segmentIntersectsBox, type Box2 } from './box'
+import { insetQuad, quadEdges, segmentQuadDistance, type Quad } from './shape'
 
 export interface DoorSweepInput {
   hinge: Vec2
   closedDir: Vec2
   openDir: Vec2
   length: number
-  obstacles: { id: string; box: Box2 }[]
+  obstacles: { id: string; shape: Quad }[]
 }
 
 export interface DoorSweepResult {
@@ -17,10 +17,6 @@ export interface DoorSweepResult {
 
 const EPS = 1e-9
 const ANGLE_EPS = 1e-6
-
-function shrink(b: Box2, by: number): Box2 {
-  return { x: b.x + by, y: b.y + by, w: b.w - 2 * by, d: b.d - 2 * by }
-}
 
 function circleSegmentHits(centre: Vec2, r: number, a: Vec2, b: Vec2): Vec2[] {
   const dx = b.x - a.x
@@ -60,19 +56,20 @@ export function sweepDoor(input: DoorSweepInput): DoorSweepResult {
     }
   }
 
-  for (const { id, box: outline } of obstacles) {
-    // Shrinking by a hair means a box that only touches the leaf or doorway is not contact.
-    const box = shrink(outline, EPS)
-    if (box.w > 0 && box.d > 0 && segmentIntersectsBox(hinge, closedTip, box)) {
+  for (const { id, shape: outline } of obstacles) {
+    // Shrinking by a hair means a shape that only touches the leaf or doorway is not contact.
+    const shape = insetQuad(outline, EPS)
+    const solid = quadEdges(outline).every(([a, b]) => Math.hypot(b.x - a.x, b.y - a.y) > 2 * EPS)
+    if (solid && segmentQuadDistance(hinge, closedTip, shape) === 0) {
       consider(0, id, { ...hinge })
       continue
     }
-    for (const c of boxCorners(box)) {
+    for (const c of shape) {
       if (Math.hypot(c.x - hinge.x, c.y - hinge.y) <= length + EPS) {
         consider(angleOf(c), id, c)
       }
     }
-    for (const [a, b] of boxEdges(box)) {
+    for (const [a, b] of quadEdges(shape)) {
       for (const p of circleSegmentHits(hinge, length, a, b)) {
         consider(angleOf(p), id, p)
       }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoAfter, demoAfterWs, demoBefore, demoBeforeWs, testItem } from '../checks/testLayouts'
+import { turnedBounds } from '../geometry/shape'
+import type { FurnitureItem } from '../model'
 import { describeChange, diffLayouts } from './diff'
 
 describe('diffLayouts', () => {
@@ -18,7 +20,7 @@ describe('diffLayouts', () => {
 
   it('reports a workstation moved and resized', () => {
     const changes = diffLayouts(demoBeforeWs(), demoAfterWs())
-    expect(changes).toContainEqual({ kind: 'moved', id: 'ws', label: 'Workstation', dx: -18, dy: 0, rotated: false })
+    expect(changes).toContainEqual({ kind: 'moved', id: 'ws', label: 'Workstation', dx: -18, dy: 0, from: 0, to: 0 })
     expect(changes).toContainEqual({
       kind: 'resized',
       id: 'ws',
@@ -28,10 +30,23 @@ describe('diffLayouts', () => {
     })
   })
 
-  it('reports a rotation as moved, rotated', () => {
+  it('reports a 90° turn of a desk without a move', () => {
     const before = demoBefore()
-    const after = { ...before, items: before.items.map((i) => (i.id === 'drawer' ? { ...i, rotation: 90 as const } : i)) }
-    expect(diffLayouts(before, after)).toEqual([{ kind: 'moved', id: 'drawer', label: 'Drawer unit', dx: 0, dy: 0, rotated: true }])
+    const turn = (i: FurnitureItem): FurnitureItem => ({ ...i, rotation: 90, x: i.x + (i.w - i.d) / 2, y: i.y + (i.d - i.w) / 2 })
+    const after = { ...before, items: before.items.map((i) => (i.id === 'drawer' ? turn(i) : i)) }
+    const changes = diffLayouts(before, after)
+    expect(changes).toEqual([{ kind: 'moved', id: 'drawer', label: 'Drawer unit', dx: 0, dy: 0, from: 0, to: 90 }])
+    expect(describeChange(changes[0]!, 'cm')).toBe('Turned Drawer unit from 0° to 90°.')
+  })
+
+  it('reports a turn in place as a turn only', () => {
+    const desk = testItem({ id: 'desk', label: 'Desk', x: 50, y: 50, w: 120, d: 60 })
+    const box = turnedBounds(120, 60, 32)
+    const turned = { ...desk, rotation: 32, x: 110 - box.w / 2, y: 80 - box.d / 2 }
+    const before = { ...demoBefore(), items: [desk] }
+    const changes = diffLayouts(before, { ...before, items: [turned] })
+    expect(changes).toEqual([{ kind: 'moved', id: 'desk', label: 'Desk', dx: 0, dy: 0, from: 0, to: 32 }])
+    expect(describeChange(changes[0]!, 'cm')).toBe('Turned Desk from 0° to 32°.')
   })
 
   it('reports a room resize and a changed door', () => {
@@ -65,7 +80,7 @@ describe('diffLayouts', () => {
   it('reports the desk item moving and growing between the simple demos', () => {
     expect(diffLayouts(demoBefore(), demoAfter())).toEqual([
       { kind: 'removed', id: 'drawer', label: 'Drawer unit' },
-      { kind: 'moved', id: 'desk', label: 'Desk', dx: -18, dy: 0, rotated: false },
+      { kind: 'moved', id: 'desk', label: 'Desk', dx: -18, dy: 0, from: 0, to: 0 },
       { kind: 'resized', id: 'desk', label: 'Desk', from: { w: 137, d: 60, h: 74 }, to: { w: 155, d: 80, h: 74 } },
     ])
   })
@@ -73,11 +88,11 @@ describe('diffLayouts', () => {
 
 describe('describeChange', () => {
   it('describes a move in plain words, in cm and in inches', () => {
-    const move = { kind: 'moved', id: 'desk', label: 'Desk', dx: 40, dy: 10, rotated: false } as const
+    const move = { kind: 'moved', id: 'desk', label: 'Desk', dx: 40, dy: 10, from: 0, to: 0 } as const
     expect(describeChange(move, 'cm')).toBe('Moved Desk 40 cm right and 10 cm towards the front.')
     expect(describeChange(move, 'in')).toBe('Moved Desk 16″ right and 4″ towards the front.')
-    expect(describeChange({ ...move, dx: -5, dy: 0, rotated: true }, 'cm')).toBe('Moved Desk 5 cm left, and turned it.')
-    expect(describeChange({ ...move, dx: 0, dy: 0, rotated: true }, 'cm')).toBe('Turned Desk.')
+    expect(describeChange({ ...move, dx: -5, dy: 0, to: 90 }, 'cm')).toBe('Moved Desk 5 cm left, and turned it from 0° to 90°.')
+    expect(describeChange({ ...move, dx: 0, dy: 0, to: 90 }, 'cm')).toBe('Turned Desk from 0° to 90°.')
   })
 
   it('describes the other kinds of change', () => {

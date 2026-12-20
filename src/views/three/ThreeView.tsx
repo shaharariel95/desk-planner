@@ -112,7 +112,7 @@ export default function ThreeView({ scene, checks, units, preset, request }: Thr
         </mesh>
       ))}
       {meshes.map((m) => (
-        <mesh key={m.id} position={m.position}>
+        <mesh key={m.id} position={m.position} rotation={[0, m.rotationY, 0]}>
           <boxGeometry args={m.size} />
           <meshStandardMaterial color={m.status && m.status !== 'pass' ? STATUS_COLOURS[m.status] : TONE_COLOURS[m.tone]} />
           <Edges color={GRAPHITE} />

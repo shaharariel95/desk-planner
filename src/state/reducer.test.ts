@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { presetById } from '../domain/presets/presets'
+import { turnedBounds } from '../domain/geometry/shape'
 import { resolveScene } from '../domain/scene/resolveScene'
 import { initialEditorState, reducer } from './reducer'
 import type { EditorState } from './actions'
@@ -25,8 +26,44 @@ describe('reducer', () => {
 
   it('rotates around the footprint centre', () => {
     const s = withBed()
-    const rotated = onlyItem(reducer(s, { type: 'rotateItem', id: onlyItem(s).id }))
+    const rotated = onlyItem(reducer(s, { type: 'rotateItem', id: onlyItem(s).id, step: 90 }))
     expect(rotated).toMatchObject({ rotation: 90, x: -30, y: 30, w: 140, d: 200 })
+  })
+
+  it('R goes to the next right angle and Shift+R to the next 15°', () => {
+    const s = withBed()
+    const id = onlyItem(s).id
+    const at32 = reducer(s, { type: 'turnItem', id, rotation: 32 })
+    expect(onlyItem(reducer(at32, { type: 'rotateItem', id, step: 90 })).rotation).toBe(90)
+    expect(onlyItem(reducer(at32, { type: 'rotateItem', id, step: 15 })).rotation).toBe(45)
+    const at350 = reducer(s, { type: 'turnItem', id, rotation: 350 })
+    expect(onlyItem(reducer(at350, { type: 'rotateItem', id, step: 15 })).rotation).toBe(0)
+  })
+
+  it('turns about the centre', () => {
+    const bed = withBed()
+    const id = onlyItem(bed).id
+    const s = reducer(bed, { type: 'updateItem', id, patch: { x: 100, y: 100, w: 120, d: 60 } })
+    const turned = onlyItem(reducer(s, { type: 'turnItem', id, rotation: 30 }))
+    const box = turnedBounds(120, 60, 30)
+    expect(turned.rotation).toBe(30)
+    expect(turned.x + box.w / 2).toBeCloseTo(160, 9)
+    expect(turned.y + box.d / 2).toBeCloseTo(130, 9)
+  })
+
+  it('stores turn angles normalised', () => {
+    const s = withBed()
+    const id = onlyItem(s).id
+    expect(onlyItem(reducer(s, { type: 'turnItem', id, rotation: 375 })).rotation).toBe(15)
+    expect(onlyItem(reducer(s, { type: 'turnItem', id, rotation: -15 })).rotation).toBe(345)
+  })
+
+  it('turns a workstation about its centre', () => {
+    const s = reducer(initialEditorState(), { type: 'addWorkstation', at: { x: 0, y: 0 } })
+    const id = s.layout.workstations[0]?.id ?? ''
+    const placed = reducer(s, { type: 'moveWorkstation', id, x: 0, y: 0 })
+    const turned = reducer(placed, { type: 'turnWorkstation', id, rotation: 405 }).layout.workstations[0]
+    expect(turned?.placement.rotation).toBe(45)
   })
 
   it('clamps sizes to at least 1 cm', () => {
@@ -80,7 +117,7 @@ describe('reducer', () => {
     expect(s.selectedId).toBe(ws?.id)
     const id = ws?.id ?? ''
     const placed = reducer(s, { type: 'moveWorkstation', id, x: 0, y: 0 })
-    const rotated = reducer(placed, { type: 'rotateWorkstation', id }).layout.workstations[0]
+    const rotated = reducer(placed, { type: 'rotateWorkstation', id, step: 90 }).layout.workstations[0]
     expect(rotated?.placement).toEqual({ x: 35, y: -35, rotation: 90 })
   })
 

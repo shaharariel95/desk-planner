@@ -228,7 +228,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
             </div>
             <TitleBlock layout={state.layout} checks={checks} units={state.units} drawing={drawing} />
           </div>
-          <p className="sheet-hint">Drag furniture on the plan, or select it and use the arrow keys. Shift moves 10 cm, R rotates.</p>
+          <p className="sheet-hint">Drag furniture on the plan, or select it and use the arrow keys. Shift moves 10 cm, R turns 90° and Shift+R 15°.</p>
           <details className="as-text">
             <summary>Layout as text</summary>
             <ul>

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FurnitureItem, Layout } from '../model'
+import { demoAfterWs } from '../checks/testLayouts'
+import { quadOfBox } from '../geometry/shape'
 import { resolveScene } from './resolveScene'
 import type { Scene } from './types'
 
@@ -50,6 +52,30 @@ describe('resolveScene', () => {
   it('flips the open direction for out-swing doors', () => {
     const l = layout({ openings: [{ kind: 'door', id: 'd', wall: 'left', offset: 202, width: 98, height: 200, hinge: 'end', swing: 'out' }] })
     expect(resolveScene(l).doors[0]?.openDir).toEqual({ x: -1, y: 0 })
+  })
+
+  it('resolves a 30° item with a turned shape and its straight box', () => {
+    const scene = resolveScene(layout({ items: [item({ id: 'desk', x: 100, y: 100, w: 120, d: 60, h: 75, rotation: 30 })] }))
+    const b = boxOf(scene, 'desk')
+    expect(b.angle).toBe(30)
+    expect(b.box.w).toBeCloseTo(133.92, 2)
+    expect(b.box.d).toBeCloseTo(111.96, 2)
+    const cx = b.shape.reduce((s, p) => s + p.x, 0) / 4
+    const cy = b.shape.reduce((s, p) => s + p.y, 0) / 4
+    expect(cx).toBeCloseTo(166.96, 2)
+    expect(cy).toBeCloseTo(155.98, 2)
+    expect(Math.hypot(b.shape[1].x - b.shape[0].x, b.shape[1].y - b.shape[0].y)).toBeCloseTo(120, 9)
+  })
+
+  it('keeps every existing scene box at right angles', () => {
+    const scene = resolveScene(demoAfterWs())
+    const sorted = (ps: readonly { x: number; y: number }[]) => [...ps].sort((a, b) => a.x - b.x || a.y - b.y)
+    for (const b of scene.boxes) {
+      expect(sorted(b.shape)).toEqual(sorted(quadOfBox(b.box)))
+    }
+    for (const ws of scene.workstations) {
+      expect(sorted(ws.shape)).toEqual(sorted(quadOfBox(ws.footprint)))
+    }
   })
 
   it('rotates floor footprints', () => {

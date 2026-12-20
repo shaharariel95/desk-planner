@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Layout, Workstation } from '../model'
+import { localPointToRoom } from '../scene/frame'
 import { resolveScene } from '../scene/resolveScene'
 import { customMonitor, demoAfterWs, demoBeforeWs, testItem, testWorkstation } from './testLayouts'
 import { workstationChecks } from './workstation'
@@ -92,6 +93,19 @@ describe('chair pull-out', () => {
     const r = check(layout, 'chair-pullout:ws')
     expect(r).toMatchObject({ value: 85, status: 'warn' })
     expect(r?.involves).toEqual(['ws', 'w'])
+  })
+
+  it('measures a turned workstation chair pull-out to the wall along its turned facing', () => {
+    const layout = withWs(demoAfterWs(), { placement: { x: 60, y: 60, rotation: 30 } })
+    const scene = resolveScene(layout)
+    const ws = scene.workstations[0]!
+    const chair = ws.chair!
+    const ends = [chair.x, chair.x + chair.w].map((x) => localPointToRoom(ws, { x, y: ws.desk.depth }))
+    const facing = { x: -Math.sin(Math.PI / 6), y: Math.cos(Math.PI / 6) }
+    const toWall = (p: { x: number; y: number }) =>
+      Math.min((scene.room.depth - p.y) / facing.y, p.x / -facing.x)
+    const expected = Math.round(Math.min(...ends.map(toWall)) * 10) / 10
+    expect(check(layout, 'chair-pullout:ws')?.value).toBeCloseTo(expected, 1)
   })
 
   it('measures toward the user when the desk is rotated', () => {

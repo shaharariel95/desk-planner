@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Wall } from '../domain/model'
 import type { Action, EditorState, ItemPatch } from '../state/actions'
+import { AngleInput } from './AngleInput'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
 
@@ -52,12 +53,19 @@ export function ItemProps({ state, dispatch }: ItemPropsProps) {
         <LengthInput label={mount ? 'Depth from wall' : 'Depth'} valueCm={item.d} units={units} min={1} onChange={(d) => update({ d })} />
         <LengthInput label="Height" valueCm={item.h} units={units} min={1} onChange={(h) => update({ h })} />
       </div>
-      <div className="button-row">
-        {!mount && (
-          <button type="button" onClick={() => dispatch({ type: 'rotateItem', id: item.id })}>
-            Rotate 90° (now {item.rotation}°)
+      {!mount && (
+        <div className="field-row field-row-end">
+          <AngleInput
+            label="Angle"
+            valueDeg={item.rotation}
+            onChange={(rotation, gesture) => dispatch({ type: 'turnItem', id: item.id, rotation, gesture })}
+          />
+          <button type="button" onClick={() => dispatch({ type: 'rotateItem', id: item.id, step: 90 })}>
+            Rotate 90°
           </button>
-        )}
+        </div>
+      )}
+      <div className="button-row">
         <button type="button" className="quiet" onClick={() => dispatch({ type: 'removeItem', id: item.id })}>
           Remove {item.label}
         </button>
