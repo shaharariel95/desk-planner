@@ -275,18 +275,39 @@ button.primary:focus-visible {
 
 .title-block {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, auto);
   margin: 0;
-  border-top: 1.5px solid var(--graphite);
+  border: 1.5px solid var(--graphite);
+  background: var(--vellum-raised);
   font-size: var(--step--1);
 }
 
 .title-block div {
-  padding: 0.35rem 0.75rem;
-  border-left: 1px solid var(--graphite);
+  padding: 0.25rem 0.6rem;
+  border-top: 1px solid var(--graphite-soft);
+  border-left: 1px solid var(--graphite-soft);
 }
 
 .title-block .tb-name {
+  grid-column: 1 / -1;
+  border-top: 0;
+}
+
+.paper .title-block {
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  border: 0;
+  border-top: 1.5px solid var(--graphite);
+  background: transparent;
+}
+
+.paper .title-block div {
+  padding: 0.35rem 0.75rem;
+  border-top: 0;
+  border-left: 1px solid var(--graphite);
+}
+
+.paper .title-block .tb-name {
+  grid-column: auto;
   border-left: 0;
 }
 
@@ -627,19 +648,19 @@ button.check-fold:hover {
     padding: 0.5rem 0.5rem 0;
   }
 
-  .title-block {
+  .paper .title-block {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .title-block .tb-name {
+  .paper .title-block .tb-name {
     grid-column: 1 / -1;
   }
 
-  .title-block div:nth-child(n + 2) {
+  .paper .title-block div:nth-child(n + 2) {
     border-top: 1px solid var(--graphite);
   }
 
-  .title-block div:nth-child(2n + 2) {
+  .paper .title-block div:nth-child(2n + 2) {
     border-left: 0;
   }
 
