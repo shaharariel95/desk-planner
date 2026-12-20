@@ -69,7 +69,7 @@ export function isRectangle(room: Room): boolean {
   })
 }
 
-function wallInfo(room: Room, wall: Wall): WallInfo {
+export function wallInfo(room: Room, wall: Wall): WallInfo {
   const found = roomWalls(room).find((w) => w.id === wall)
   if (!found) {
     throw new Error(`No wall ${wall} in this room`)

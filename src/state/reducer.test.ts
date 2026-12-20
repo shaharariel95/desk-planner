@@ -71,7 +71,22 @@ describe('reducer', () => {
     const s = withBed()
     const id = onlyItem(s).id
     expect(onlyItem(reducer(s, { type: 'updateItem', id, patch: { w: 0, d: -5 } }))).toMatchObject({ w: 1, d: 1 })
-    expect(roomBounds(reducer(s, { type: 'updateRoom', patch: { width: -5, depth: 0 } }).layout.room)).toMatchObject({ w: 1, d: 1 })
+    expect(reducer(s, { type: 'updateRoom', patch: { height: -5 } }).layout.room.height).toBe(1)
+  })
+
+  it('returns the same state for a refused room edit', () => {
+    const s = withBed()
+    expect(reducer(s, { type: 'setWallLength', wall: 'back', length: 0 })).toBe(s)
+    expect(reducer(s, { type: 'removeCorner', id: 'nowhere' })).toBe(s)
+    expect(reducer(s, { type: 'setCornerAngle', wall: 'back', angle: 360 })).toBe(s)
+  })
+
+  it('splits a wall under a fresh corner id and moves a corner', () => {
+    const split = reducer(initialEditorState(), { type: 'splitWall', wall: 'back' })
+    expect(split.layout.room.corners).toHaveLength(5)
+    const id = split.layout.room.corners[1]!.id
+    const moved = reducer(split, { type: 'moveCorner', id, to: { x: 150, y: -40 } })
+    expect(moved.layout.room.corners[1]).toMatchObject({ x: 150, y: -40 })
   })
 
   it('nudges by exact amounts', () => {
@@ -107,7 +122,7 @@ describe('reducer', () => {
     expect(past.layout.openings[0]).toMatchObject({ offset: 220, width: 80 })
     const negative = reducer(s, { type: 'updateOpening', id: 'door-1', patch: { offset: -10 } })
     expect(negative.layout.openings[0]).toMatchObject({ offset: 0 })
-    const shrunk = reducer(past, { type: 'updateRoom', patch: { width: 50 } })
+    const shrunk = reducer(past, { type: 'setWallLength', wall: 'front', length: 50 })
     expect(shrunk.layout.openings[0]).toMatchObject({ offset: 0, width: 50 })
   })
 
@@ -213,7 +228,7 @@ describe('compare', () => {
 
   it('switches layouts and keeps both', () => {
     let s = reducer(named('My room'), { type: 'startCompare' })
-    s = reducer(s, { type: 'updateRoom', patch: { width: 400 } })
+    s = reducer(s, { type: 'setWallLength', wall: 'back', length: 400 })
     s = reducer(s, { type: 'switchLayout' })
     expect(s.layout.name).toBe('Before')
     expect(roomBounds(s.layout.room).w).toBe(300)
@@ -233,7 +248,7 @@ describe('compare', () => {
   it('stops comparing on the layout being shown, with its old name', () => {
     let s = reducer(named('My room'), { type: 'startCompare' })
     s = reducer(s, { type: 'switchLayout' })
-    s = reducer(s, { type: 'updateRoom', patch: { depth: 350 } })
+    s = reducer(s, { type: 'setWallLength', wall: 'right', length: 350 })
     s = reducer(s, { type: 'endCompare' })
     expect(s.compare).toBeNull()
     expect(s.layout.name).toBe('My room')

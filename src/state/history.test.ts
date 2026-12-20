@@ -120,6 +120,23 @@ describe('history', () => {
     expect(h.past).toHaveLength(2)
   })
 
+  it('one corner drag is one undo step, however long it pauses', () => {
+    let h = start()
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 280, y: 0 }, gesture: 'g' }, 0)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 290, y: 0 }, gesture: 'g' }, 2000)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 300, y: 0 }, gesture: 'g' }, 5000)
+    expect(h.past).toHaveLength(1)
+    expect(historyReducer(h, { type: 'undo' }).present.layout.room.corners[1]).toMatchObject({ x: 274, y: 0 })
+  })
+
+  it('never merges typed corner moves', () => {
+    let h = start()
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 280, y: 0 } }, 0)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 290, y: 0 } }, 10)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: 300, y: 0 } }, 20)
+    expect(h.past).toHaveLength(3)
+  })
+
   it('caps the history at 100 steps', () => {
     let h = start()
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) {

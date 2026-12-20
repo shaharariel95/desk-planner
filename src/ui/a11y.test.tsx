@@ -224,7 +224,7 @@ describe('accessibility', () => {
     render(<App />)
     let state = initialEditorState()
     state = reducer({ ...state, layout: { ...state.layout, name: 'My room' } }, { type: 'startCompare' })
-    state = reducer(state, { type: 'updateRoom', patch: { width: 400 } })
+    state = reducer(state, { type: 'setWallLength', wall: 'back', length: 400 })
     state = reducer(state, { type: 'switchLayout' })
     const file = new File([JSON.stringify(toPersisted(state))], 'my-room.json', { type: 'application/json' })
     fireEvent.change(screen.getByLabelText('Open file'), { target: { files: [file] } })
