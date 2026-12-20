@@ -14,6 +14,7 @@ export type Change =
   | { kind: 'resized'; id: string; label: string; from: Size3; to: Size3 }
   | { kind: 'room'; from: Size3; to: Size3 }
   | { kind: 'opening'; id: string; label: string }
+  | { kind: 'setup'; id: string; label: string; parts: string[] }
   | { kind: 'gear'; label: string; count: number }
 
 interface Placed {
@@ -63,6 +64,25 @@ function placed(layout: Layout): Map<string, Placed> {
   return new Map([...items, ...stations].map((p) => [p.id, p]))
 }
 
+function setupParts(ws: Workstation): [string, string][] {
+  const { width: _w, depth: _d, height: _h, ...desk } = ws.desk
+  return [
+    ['desk', JSON.stringify(desk)],
+    ['monitors', JSON.stringify(ws.monitors)],
+    ['monitor position', JSON.stringify(ws.monitorGroup)],
+    ['computers', JSON.stringify(ws.computers)],
+    ['under-desk units', JSON.stringify(ws.underDesk)],
+    ['chair', JSON.stringify(ws.chair)],
+  ]
+}
+
+function changedParts(before: Workstation, after: Workstation): string[] {
+  const now = new Map(setupParts(after))
+  return setupParts(before)
+    .filter(([part, json]) => now.get(part) !== json)
+    .map(([part]) => part)
+}
+
 function sameSize(a: Size3, b: Size3): boolean {
   return a.w === b.w && a.d === b.d && a.h === b.h
 }
@@ -109,6 +129,12 @@ export function diffLayouts(before: Layout, after: Layout): Change[] {
     }
     if (!sameSize(old.size, now.size)) {
       changes.push({ kind: 'resized', id, label: now.label, from: old.size, to: now.size })
+    }
+    const wsBefore = before.workstations.find((ws) => ws.id === id)
+    const wsAfter = after.workstations.find((ws) => ws.id === id)
+    const parts = wsBefore && wsAfter ? changedParts(wsBefore, wsAfter) : []
+    if (parts.length > 0) {
+      changes.push({ kind: 'setup', id, label: now.label, parts })
     }
   }
   for (const [id, now] of placedAfter) {
@@ -159,6 +185,11 @@ export function describeChange(c: Change, units: Units): string {
       return `Resized the room from ${formatSize(c.from, units)} to ${formatSize(c.to, units)}.`
     case 'opening':
       return `Changed the ${lowerFirst(c.label)}.`
+    case 'setup': {
+      const last = c.parts.at(-1) ?? ''
+      const list = c.parts.length > 1 ? `${c.parts.slice(0, -1).join(', ')} and ${last}` : last
+      return `Changed ${c.label}: ${list}.`
+    }
     case 'gear':
       return `New: ${c.count} ${c.label}${c.count === 1 ? '' : 's'}.`
   }

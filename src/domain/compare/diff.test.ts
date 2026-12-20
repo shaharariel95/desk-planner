@@ -50,6 +50,18 @@ describe('diffLayouts', () => {
     expect(changes.filter((c) => c.kind === 'gear')).toHaveLength(1)
   })
 
+  it('reports changes inside a workstation that keep its size and place', () => {
+    const before = demoAfterWs()
+    const ws = before.workstations[0]!
+    const after = {
+      ...before,
+      workstations: [{ ...ws, monitors: ws.monitors.slice(1), computers: [], desk: { ...ws.desk, material: 'plywood' as const } }],
+    }
+    expect(diffLayouts(before, after)).toEqual([
+      { kind: 'setup', id: 'ws', label: 'Workstation', parts: ['desk', 'monitors', 'computers'] },
+    ])
+  })
+
   it('reports the desk item moving and growing between the simple demos', () => {
     expect(diffLayouts(demoBefore(), demoAfter())).toEqual([
       { kind: 'removed', id: 'drawer', label: 'Drawer unit' },
@@ -78,6 +90,10 @@ describe('describeChange', () => {
       'Resized the room from 274 cm × 300 cm × 250 cm to 300 cm × 300 cm × 250 cm.',
     )
     expect(describeChange({ kind: 'opening', id: 'door', label: 'Door on the left wall' }, 'cm')).toBe('Changed the door on the left wall.')
+    expect(describeChange({ kind: 'setup', id: 'ws', label: 'Workstation', parts: ['desk', 'monitors', 'computers'] }, 'cm')).toBe(
+      'Changed Workstation: desk, monitors and computers.',
+    )
+    expect(describeChange({ kind: 'setup', id: 'ws', label: 'Workstation', parts: ['chair'] }, 'cm')).toBe('Changed Workstation: chair.')
     expect(describeChange({ kind: 'gear', label: 'monitor arm', count: 2 }, 'cm')).toBe('New: 2 monitor arms.')
     expect(describeChange({ kind: 'gear', label: 'monitor stand', count: 1 }, 'cm')).toBe('New: 1 monitor stand.')
   })
