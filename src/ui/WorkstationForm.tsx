@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Desk, DeskMaterial, Workstation } from '../domain/model'
 import type { Action, EditorState } from '../state/actions'
+import { AngleInput } from './AngleInput'
 import { ComputersForm } from './ComputersForm'
 import { LengthInput } from './LengthInput'
 import { MonitorsForm } from './MonitorsForm'
@@ -177,10 +178,17 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
         )}
       </fieldset>
 
-      <div className="button-row">
+      <div className="field-row field-row-end">
+        <AngleInput
+          label="Angle"
+          valueDeg={ws.placement.rotation}
+          onChange={(rotation, gesture) => dispatch({ type: 'turnWorkstation', id: ws.id, rotation, gesture })}
+        />
         <button type="button" onClick={() => dispatch({ type: 'rotateWorkstation', id: ws.id, step: 90 })}>
-          Rotate 90° (now {ws.placement.rotation}°)
+          Rotate 90°
         </button>
+      </div>
+      <div className="button-row">
         <button type="button" className="quiet" onClick={() => dispatch({ type: 'removeWorkstation', id: ws.id })}>
           Remove {ws.label}
         </button>

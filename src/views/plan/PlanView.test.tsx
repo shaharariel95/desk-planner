@@ -130,6 +130,20 @@ describe('rotate knob', () => {
     expect(actions.filter((a) => a.type === 'turnWorkstation')).toHaveLength(1)
   })
 
+  it('Shift+R turns by 15° and R by a right angle', () => {
+    const { actions } = renderKnob('desk')
+    const desk = screen.getByRole('button', { name: /^Desk,/ })
+    fireEvent.keyDown(desk, { key: 'R', shiftKey: true })
+    fireEvent.keyDown(desk, { key: 'r' })
+    const ws = screen.getByRole('button', { name: /^Workstation,/ })
+    fireEvent.keyDown(ws, { key: 'R', shiftKey: true })
+    expect(actions.filter((a) => a.type === 'rotateItem' || a.type === 'rotateWorkstation')).toEqual([
+      { type: 'rotateItem', id: 'desk', step: 15 },
+      { type: 'rotateItem', id: 'desk', step: 90 },
+      { type: 'rotateWorkstation', id: 'ws', step: 15 },
+    ])
+  })
+
   it('puts the start angle back when Escape is pressed mid-drag', () => {
     const { actions, knob } = renderKnob('desk')
     dragKnob(knob!, { x: 220, y: 180 })
