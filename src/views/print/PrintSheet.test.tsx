@@ -2,7 +2,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { runChecks } from '../../domain/checks/runChecks'
-import { demoAfterWs } from '../../domain/checks/testLayouts'
+import { demoAfterWs, lRoom } from '../../domain/checks/testLayouts'
+import { blankLayout } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
 import { rectRoom } from '../../domain/walls'
 import { initialEditorState } from '../../state/reducer'
@@ -51,5 +52,11 @@ describe('PrintSheet', () => {
       expect(screen.getByRole('img', { name: new RegExp(`^${wall} wall elevation`) })).toBeTruthy()
     }
     expect(screen.getByText('Scale 1:50')).toBeTruthy()
+  })
+
+  it('shows an elevation for every wall of an L', () => {
+    renderSheet({ ...blankLayout(), room: lRoom(), openings: [] })
+    expect(screen.getAllByRole('img', { name: / elevation, / })).toHaveLength(6)
+    expect(screen.getByRole('img', { name: /^Wall 3 elevation, 150 cm by 250 cm/ })).toBeTruthy()
   })
 })

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { runChecks } from '../../domain/checks/runChecks'
-import { testItem } from '../../domain/checks/testLayouts'
+import { lRoom, testItem } from '../../domain/checks/testLayouts'
 import { blankLayout, type Layout } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
-import { wallFrame } from '../../domain/walls'
-import { floorPlane, sceneMeshes, wallPlanes } from './meshes'
+import { roomWalls, wallFrame } from '../../domain/walls'
+import { floorShape, sceneMeshes, wallPlanes } from './meshes'
 import { M, toThree } from './space'
 
 function cross(a: number[], b: number[]): number[] {
@@ -80,8 +80,33 @@ describe('wallPlanes', () => {
   })
 })
 
-describe('floorPlane', () => {
-  it('covers the room at floor level', () => {
-    expect(floorPlane(resolveScene(room()))).toEqual({ position: [1.5, 0, 1.5], size: [3, 3] })
+describe('wallPlanes on any outline', () => {
+  it('gives every wall of an L an inward-facing plane', () => {
+    const scene = resolveScene(room({ room: lRoom() }))
+    for (const { id, inward } of roomWalls(scene.room)) {
+      const plane = wallPlanes(scene).find((p) => p.id.startsWith(`${id}-`))
+      expect(Math.sin(plane?.rotationY ?? NaN), id).toBeCloseTo(inward.x)
+      expect(Math.cos(plane?.rotationY ?? NaN), id).toBeCloseTo(inward.y)
+    }
+  })
+
+  it('keeps each turn in (−π, π]', () => {
+    const planes = wallPlanes(resolveScene(room()))
+    expect(planes.find((p) => p.id.startsWith('front-'))?.rotationY).toBeCloseTo(Math.PI)
+    expect(planes.find((p) => p.id.startsWith('right-'))?.rotationY).toBeCloseTo(-Math.PI / 2)
+    expect(planes.find((p) => p.id.startsWith('left-'))?.rotationY).toBeCloseTo(Math.PI / 2)
+  })
+})
+
+describe('floorShape', () => {
+  it('follows the outline, in metres, on the plane that lies flat under a −90° turn about X', () => {
+    expect(floorShape(resolveScene(room({ room: lRoom() })))).toEqual([
+      { x: 0, y: -0 },
+      { x: 3, y: -0 },
+      { x: 3, y: -1.5 },
+      { x: 1.5, y: -1.5 },
+      { x: 1.5, y: -3 },
+      { x: 0, y: -3 },
+    ])
   })
 })

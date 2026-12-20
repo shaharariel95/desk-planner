@@ -107,4 +107,14 @@ describe('drawing sheet', () => {
     const hint = screen.getByText(/Drag furniture on the plan/)
     expect(hint.closest('header')).toBeNull()
   })
+
+  it('falls back to the first wall when the elevation’s wall is removed', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Wall elevations' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Right wall' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the corner at the start of the right wall' }))
+    expect(screen.queryByRole('radio', { name: 'Right wall' })).toBeNull()
+    expect((screen.getByRole('radio', { name: 'Back wall' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('img', { name: /^Back wall elevation, / })).toBeTruthy()
+  })
 })

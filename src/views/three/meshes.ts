@@ -1,9 +1,10 @@
 import type { CheckResult, CheckStatus } from '../../domain/checks/types'
 import { elevationOf, wallPanels } from '../../domain/elevation'
 import { quadSize } from '../../domain/geometry/shape'
-import type { Room, Wall } from '../../domain/model'
+import { roomPolygon } from '../../domain/geometry/polygon'
+import type { Room, Vec2, Wall } from '../../domain/model'
 import type { Scene, SceneRole } from '../../domain/scene/types'
-import { roomBounds, roomWalls, wallBearing } from '../../domain/walls'
+import { roomWalls, wallBearing } from '../../domain/walls'
 import { partStatus, worstStatusById } from '../status'
 import { metres, toThree, type Triple } from './space'
 
@@ -46,9 +47,8 @@ const TONES: Record<SceneRole, Tone> = {
 
 /** Rotation about Y that turns a plane's +Z normal to face into the room from this wall, in (−π, π]. */
 function facing(room: Room, wall: Wall): number {
-  const bearing = wallBearing(room, wall)
-  const turn = bearing > 180 ? 360 - bearing : -bearing
-  return (turn * Math.PI) / 180 + 0
+  const turn = -wallBearing(room, wall)
+  return ((turn <= -180 ? turn + 360 : turn) * Math.PI) / 180 + 0
 }
 
 export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
@@ -83,7 +83,7 @@ export function wallPlanes(scene: Scene): PlaneSpec[] {
   })
 }
 
-export function floorPlane(scene: Scene): { position: Triple; size: [number, number] } {
-  const { w: width, d: depth } = roomBounds(scene.room)
-  return { position: toThree({ x: width / 2, y: depth / 2, z: 0 }), size: [metres(width), metres(depth)] }
+/** The floor outline in metres, as a shape that lies flat once turned −90° about X. */
+export function floorShape(scene: Scene): Vec2[] {
+  return roomPolygon(scene.room).map((p) => ({ x: metres(p.x), y: -metres(p.y) }))
 }

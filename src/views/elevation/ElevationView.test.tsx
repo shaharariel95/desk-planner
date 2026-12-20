@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runChecks } from '../../domain/checks/runChecks'
-import { demoAfterWs, testItem } from '../../domain/checks/testLayouts'
+import { demoAfterWs, lRoom, testItem } from '../../domain/checks/testLayouts'
 import { blankLayout, type Layout, type Wall } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
 import { ElevationView } from './ElevationView'
@@ -15,6 +15,12 @@ function renderWall(layout: Layout, wall: Wall, onWall: (w: Wall) => void = () =
 }
 
 describe('ElevationView', () => {
+  it('offers every wall of an L', () => {
+    renderWall({ ...blankLayout(), room: lRoom(), openings: [] }, 'c3')
+    expect(screen.getAllByRole('radio')).toHaveLength(6)
+    expect(screen.getByRole('img', { name: 'Wall 4 elevation, 150 cm by 250 cm' })).toBeTruthy()
+  })
+
   it('titles the drawing by wall and size', () => {
     renderWall(blankLayout(), 'back')
     expect(screen.getByRole('img', { name: 'Back wall elevation, 300 cm by 250 cm' })).toBeTruthy()
