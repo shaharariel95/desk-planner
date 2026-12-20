@@ -323,13 +323,14 @@ export function reducer(state: EditorState, action: Action): EditorState {
     case 'replacePlan': {
       const other = action.compareWith
       const fresh = other ? { other, ghost: true, originalName: action.layout.name, showingBefore: false } : null
+      const compare = action.compare ?? fresh
       return {
         ...state,
-        layout: action.layout,
+        layout: fitOpenings(action.layout),
         person: action.person ?? state.person,
         power: action.power ?? state.power,
         selectedId: null,
-        compare: action.compare ?? fresh,
+        compare: compare && { ...compare, other: fitOpenings(compare.other) },
       }
     }
   }

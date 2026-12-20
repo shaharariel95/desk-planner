@@ -247,4 +247,14 @@ describe('replacePlan', () => {
     expect(s.layout).toEqual(office())
     expect(s.compare).toEqual({ other, ghost: true, originalName: 'Small office, after', showingBefore: false })
   })
+
+  it('fits doors and windows to their walls in both layouts', () => {
+    const blank = initialEditorState().layout
+    const door = blank.openings[0]!
+    const odd = { ...blank, openings: [{ ...door, wall: 'front' as const, offset: 0, width: 500 }, { ...door, id: 'd2', wall: 'back' as const, offset: 250, width: 80 }] }
+    const s = reducer(initialEditorState(), { type: 'replacePlan', layout: odd, compareWith: odd })
+    for (const layout of [s.layout, s.compare!.other]) {
+      expect(layout.openings.map((o) => [o.offset, o.width])).toEqual([[0, 300], [220, 80]])
+    }
+  })
 })
