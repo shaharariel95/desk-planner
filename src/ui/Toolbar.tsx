@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 interface ToolbarProps {
   canUndo: boolean
@@ -12,6 +12,7 @@ interface ToolbarProps {
   canExport: boolean
   onExport: (format: 'svg' | 'png') => void
   onPrint: () => void
+  compact?: boolean
 }
 
 const NO_EXPORT = 'Export is available for the plan and wall elevations.'
@@ -20,7 +21,24 @@ function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement
 }
 
-export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onNewPlan, onShare, onSaveFile, onOpenFile, canExport, onExport, onPrint }: ToolbarProps) {
+export function Toolbar({
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  onNewPlan,
+  onShare,
+  onSaveFile,
+  onOpenFile,
+  canExport,
+  onExport,
+  onPrint,
+  compact = false,
+}: ToolbarProps) {
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreButton = useRef<HTMLButtonElement>(null)
+  const menuId = useId()
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || isTextField(e.target)) {
@@ -39,20 +57,13 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onNewPlan, onShare, 
     return () => document.removeEventListener('keydown', onKey)
   }, [onUndo, onRedo])
 
-  return (
-    <div className="toolbar" role="group" aria-label="Plan actions">
-      <button type="button" onClick={onUndo} disabled={!canUndo} aria-keyshortcuts="Control+Z Meta+Z">
-        Undo
-      </button>
-      <button type="button" onClick={onRedo} disabled={!canRedo} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">
-        Redo
-      </button>
-      <button type="button" onClick={onNewPlan}>
-        New plan
-      </button>
-      <button type="button" onClick={onShare}>
-        Share
-      </button>
+  const newPlan = (
+    <button type="button" onClick={onNewPlan}>
+      New plan
+    </button>
+  )
+  const rest = (
+    <>
       <button type="button" onClick={onSaveFile}>
         Save file
       </button>
@@ -80,6 +91,59 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onNewPlan, onShare, 
       <button type="button" onClick={onPrint}>
         Print
       </button>
+    </>
+  )
+  const closeMenu = (): void => {
+    setMoreOpen(false)
+    moreButton.current?.focus()
+  }
+
+  return (
+    <div className="toolbar" role="group" aria-label="Plan actions">
+      <button type="button" onClick={onUndo} disabled={!canUndo} aria-keyshortcuts="Control+Z Meta+Z">
+        Undo
+      </button>
+      <button type="button" onClick={onRedo} disabled={!canRedo} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">
+        Redo
+      </button>
+      {!compact && newPlan}
+      <button type="button" onClick={onShare}>
+        Share
+      </button>
+      {!compact && rest}
+      {compact && (
+        <>
+          <button
+            ref={moreButton}
+            type="button"
+            aria-haspopup="true"
+            aria-expanded={moreOpen}
+            aria-controls={menuId}
+            onClick={() => setMoreOpen(!moreOpen)}
+          >
+            More
+          </button>
+          {moreOpen && (
+            <div
+              id={menuId}
+              className="toolbar-more"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  closeMenu()
+                }
+              }}
+              onClick={(e) => {
+                if (e.target instanceof HTMLButtonElement) {
+                  setMoreOpen(false)
+                }
+              }}
+            >
+              {newPlan}
+              {rest}
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

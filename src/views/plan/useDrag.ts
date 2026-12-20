@@ -14,11 +14,14 @@ interface DragStart {
   pointer: Vec2
   client: Vec2
   dragging: boolean
+  armed: boolean
+  timer: ReturnType<typeof setTimeout> | null
   origin: Box2
   others: Box2[]
 }
 
 const DRAG_THRESHOLD_PX = 3
+export const LONG_PRESS_MS = 350
 
 function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Vec2 {
   const matrix = svg.getScreenCTM()
@@ -38,6 +41,14 @@ export function useDrag(
   const start = useRef<DragStart | null>(null)
   const [preview, setPreview] = useState<DragPreview | null>(null)
 
+  const cancel = (): void => {
+    if (start.current?.timer) {
+      clearTimeout(start.current.timer)
+    }
+    start.current = null
+    setPreview(null)
+  }
+
   const positionFor = (e: ReactPointerEvent): DragPreview | null => {
     const s = start.current
     const svg = svgRef.current
@@ -45,6 +56,10 @@ export function useDrag(
       return null
     }
     if (Math.hypot(e.clientX - s.client.x, e.clientY - s.client.y) >= DRAG_THRESHOLD_PX) {
+      if (!s.armed) {
+        cancel()
+        return null
+      }
       s.dragging = true
     }
     if (!s.dragging) {
@@ -62,14 +77,23 @@ export function useDrag(
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    start.current = {
+    const touch = e.pointerType === 'touch'
+    const s: DragStart = {
       id,
       pointer: toSvgPoint(svg, e.clientX, e.clientY),
       client: { x: e.clientX, y: e.clientY },
       dragging: false,
+      armed: !touch,
+      timer: null,
       origin,
       others,
     }
+    if (touch) {
+      s.timer = setTimeout(() => {
+        s.armed = true
+      }, LONG_PRESS_MS)
+    }
+    start.current = s
   }
 
   const move = (e: ReactPointerEvent): void => {
@@ -82,8 +106,7 @@ export function useDrag(
   const end = (e: ReactPointerEvent): void => {
     const next = positionFor(e)
     const s = start.current
-    start.current = null
-    setPreview(null)
+    cancel()
     if (next && s && (next.x !== s.origin.x || next.y !== s.origin.y)) {
       onCommit(next.id, next.x, next.y)
     }

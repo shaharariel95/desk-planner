@@ -15,6 +15,7 @@ import { serializeSvg, svgToPng, viewBoxSize } from './ui/exportDrawing'
 import { planFromAnswers, type OnboardingAnswers } from './domain/presets/onboarding'
 import { presetById, type Preset } from './domain/presets/presets'
 import { Onboarding } from './ui/Onboarding'
+import { PHONE_QUERY, useMediaQuery } from './ui/useMediaQuery'
 import { NewPlanDialog } from './ui/NewPlanDialog'
 import { Panel } from './ui/Panel'
 import { ShareDialog } from './ui/ShareDialog'
@@ -44,6 +45,8 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
   const [sharing, setSharing] = useState(false)
   const [choosingPlan, setChoosingPlan] = useState(false)
   const [onboarding, setOnboarding] = useState(firstVisit)
+  const phone = useMediaQuery(PHONE_QUERY)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const appHeading = useRef<HTMLHeadingElement>(null)
   const wasOnboarding = useRef(firstVisit)
 
@@ -190,7 +193,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
   }
 
   return (
-    <div className="app">
+    <div className={phone ? 'app has-sheet' : 'app'}>
       <header className="app-header">
         <h1 ref={appHeading} tabIndex={-1}>
           Desk Planner
@@ -208,6 +211,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
           canExport={view !== '3d'}
           onExport={(format) => void exportDrawing(format)}
           onPrint={print}
+          compact={phone}
         />
       </header>
       <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
@@ -231,7 +235,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
             <TitleBlock layout={state.layout} checks={checks} units={state.units} drawing={drawing} />
           </div>
         </div>
-        <Panel state={state} checks={checks} dispatch={dispatch} />
+        <Panel state={state} checks={checks} dispatch={dispatch} sheet={phone ? { open: sheetOpen, onToggle: () => setSheetOpen(!sheetOpen) } : undefined} />
       </main>
       {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
       {choosingPlan && (

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CheckResult, CheckStatus } from '../domain/checks/types'
 import { localizeLengths, type Units } from '../domain/units'
 import { STATUS_WORD, announceChanges } from './announceChanges'
-import { formatCheckValue } from './formatCheck'
+import { checkSummary, formatCheckValue } from './formatCheck'
 
 const STATUS_ICON: Record<CheckStatus, string> = { pass: '✓', warn: '!', fail: '✕' }
 const ORDER: Record<CheckStatus, number> = { fail: 0, warn: 1, pass: 2 }
@@ -20,17 +20,11 @@ export function ChecksList({ checks, units }: { checks: CheckResult[]; units: Un
   }, [checks])
 
   const sorted = [...checks].sort((a, b) => ORDER[a.status] - ORDER[b.status])
-  const counts = { fail: 0, warn: 0, pass: 0 }
-  for (const c of checks) {
-    counts[c.status]++
-  }
 
   return (
     <section className="panel-section" aria-labelledby="checks-heading">
       <h2 id="checks-heading">Fit checks</h2>
-      <p className="check-summary">
-        {counts.fail} failing, {counts.warn} {counts.warn === 1 ? 'warning' : 'warnings'}, {counts.pass} passing
-      </p>
+      <p className="check-summary">{checkSummary(checks)}</p>
       <ul className="checks">
         {sorted.map((c) => {
           const value = formatCheckValue(c, units)
