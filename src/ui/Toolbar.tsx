@@ -17,8 +17,10 @@ interface ToolbarProps {
 
 const NO_EXPORT = 'Export is available for the plan and wall elevations.'
 
+const TEXT_INPUT_TYPES = new Set(['text', 'number', 'search', 'email', 'url', 'tel', 'password'])
+
 function isTextField(target: EventTarget | null): boolean {
-  return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement
+  return (target instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(target.type)) || target instanceof HTMLTextAreaElement
 }
 
 export function Toolbar({

@@ -149,6 +149,15 @@ describe('accessibility', () => {
     expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('undoes with Ctrl+Z while a checkbox has focus', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start comparing' }))
+    const ghost = screen.getByLabelText('Show the other layout as a ghost')
+    ghost.focus()
+    fireEvent.keyDown(ghost, { key: 'z', ctrlKey: true })
+    expect(screen.queryByLabelText('Show the other layout as a ghost')).toBeNull()
+  })
+
   it('opens the share dialog with a labelled link field and no axe violations', async () => {
     const { container } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Share' }))
