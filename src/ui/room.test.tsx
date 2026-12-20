@@ -33,7 +33,7 @@ describe('patio doors in the panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add patio door' }))
     const patio = screen.getByRole('group', { name: 'Patio door 2' })
     const slides = within(patio).getByLabelText('Slides open') as HTMLSelectElement
-    expect([...slides.options].map((o) => o.textContent)).toEqual(['By the left wall', 'By the right wall'])
+    expect([...slides.options].map((o) => o.textContent)).toEqual(['By the back wall', 'By the front wall'])
   })
 })
 

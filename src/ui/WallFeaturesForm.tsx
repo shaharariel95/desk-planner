@@ -1,4 +1,5 @@
 import type { WallFeature } from '../domain/model'
+import { freeWallSpot } from '../domain/placement'
 import type { Action, EditorState, WallFeaturePatch } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
@@ -24,7 +25,8 @@ export function WallFeaturesForm({ state, dispatch }: WallFeaturesFormProps) {
   const { room } = state.layout
   const walls = wallOptions(room)
   const add = (): void => {
-    const feature: WallFeature = { id: crypto.randomUUID(), kind: 'socket', wall: walls[0]!.value, offset: 20, width: 8, z: 30, height: 8, protrusion: 1 }
+    const spot = freeWallSpot(state.layout, 8, 'feature', null)
+    const feature: WallFeature = { id: crypto.randomUUID(), kind: 'socket', ...spot, width: 8, z: 30, height: 8, protrusion: 1 }
     dispatch({ type: 'addWallFeature', feature })
   }
 

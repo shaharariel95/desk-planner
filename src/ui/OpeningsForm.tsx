@@ -1,4 +1,5 @@
 import type { Opening } from '../domain/model'
+import { freeWallSpot } from '../domain/placement'
 import type { Action, EditorState } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
@@ -17,12 +18,13 @@ export function OpeningsForm({ state, dispatch }: OpeningsFormProps) {
   const walls = wallOptions(room)
   const add = (kind: Opening['kind']): void => {
     const id = crypto.randomUUID()
-    const base = { id, wall: walls[0]!.value, offset: 20 }
+    const width: Record<Opening['kind'], number> = { door: 80, window: 100, opening: 90, patio: 180 }
+    const base = { id, ...freeWallSpot(state.layout, width[kind], 'opening', null) }
     const opening: Record<Opening['kind'], Opening> = {
-      door: { ...base, kind: 'door', width: 80, height: 200, hinge: 'start', swing: 'in' },
-      window: { ...base, kind: 'window', width: 100, sill: 90, height: 120 },
-      opening: { ...base, kind: 'opening', width: 90, height: 200 },
-      patio: { ...base, kind: 'patio', width: 180, height: 210, opens: 'start' },
+      door: { ...base, kind: 'door', width: width.door, height: 200, hinge: 'start', swing: 'in' },
+      window: { ...base, kind: 'window', width: width.window, sill: 90, height: 120 },
+      opening: { ...base, kind: 'opening', width: width.opening, height: 200 },
+      patio: { ...base, kind: 'patio', width: width.patio, height: 210, opens: 'start' },
     }
     dispatch({ type: 'addOpening', opening: opening[kind] })
   }
