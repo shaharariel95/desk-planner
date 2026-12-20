@@ -62,6 +62,7 @@ export function initialEditorState(): EditorState {
     snap: { grid: 5, edges: true },
     person: defaultPerson(),
     power: defaultPower(),
+    compare: null,
   }
 }
 

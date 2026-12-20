@@ -16,6 +16,12 @@ import type {
 } from '../domain/model'
 import type { Units } from '../domain/units'
 
+export interface CompareState {
+  other: Layout
+  ghost: boolean
+  originalName: string
+}
+
 export interface EditorState {
   layout: Layout
   selectedId: string | null
@@ -23,6 +29,7 @@ export interface EditorState {
   snap: { grid: SnapOptions['grid']; edges: boolean }
   person: Person
   power: PowerSettings
+  compare: CompareState | null
 }
 
 export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair'>>
