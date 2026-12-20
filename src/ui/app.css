@@ -1,7 +1,51 @@
 .app {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   min-height: 100dvh;
+}
+
+.status-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1.5px solid var(--graphite);
+  background: var(--vellum-raised);
+}
+
+.share-dialog {
+  max-width: min(36rem, calc(100vw - 2rem));
+  border: 1.5px solid var(--graphite);
+  border-radius: 3px;
+  background: var(--vellum-raised);
+  color: var(--graphite);
+}
+
+.share-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.share-dialog input {
+  width: 100%;
+}
+
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 1.5px solid var(--graphite);
+  border-radius: 3px;
+  background: var(--graphite);
+  color: var(--vellum-raised);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.file-button:focus-within {
+  outline: 2px solid var(--graphite);
+  outline-offset: 2px;
 }
 
 .app-header {

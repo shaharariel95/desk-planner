@@ -6,7 +6,7 @@ const HASH_PREFIX = '#s='
 const TOKEN = /^[A-Za-z0-9_-]+$/
 
 async function pipe(bytes: Uint8Array<ArrayBuffer>, transform: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const stream = new Blob([bytes]).stream().pipeThrough(transform)
+  const stream = new Response(bytes).body!.pipeThrough(transform)
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }
 

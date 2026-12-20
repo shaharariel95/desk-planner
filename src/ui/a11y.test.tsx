@@ -142,6 +142,27 @@ describe('accessibility', () => {
     expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('opens the share dialog with a labelled link field and no axe violations', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Share this plan' })
+    const field = await within(dialog).findByDisplayValue(/#s=[A-Za-z0-9_-]+$/)
+    expect(field).toBe(within(dialog).getByLabelText('Link to this plan'))
+    expect(await violations(container)).toEqual([])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Copy link' }))
+    expect(await within(dialog).findByText('Select the link and copy it.')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows a notice in a live region and dismisses it', () => {
+    render(<App initialNotice="Your saved plan couldn't be read, so a blank room is shown." />)
+    const status = screen.getByRole('status')
+    expect(status.textContent).toContain("Your saved plan couldn't be read")
+    fireEvent.click(within(status).getByRole('button', { name: 'Dismiss' }))
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
   it('describes the plan drawing as text', () => {
     render(<App />)
     const plan = screen.getByRole('group', { name: /Plan view of the room, 300 by 300 cm/ })

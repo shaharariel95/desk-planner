@@ -1,11 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { runChecks } from './domain/checks/runChecks'
 import { describeLayout } from './domain/describe'
 import type { Wall } from './domain/model'
 import { resolveScene } from './domain/scene/resolveScene'
+import { toPersisted } from './domain/schema'
+import type { EditorState } from './state/actions'
+import { AUTOSAVE_MS, fileName, parseFile, STORAGE_FAILED_NOTICE, STORAGE_KEY, toEditorState } from './state/persistence'
 import { initialEditorState } from './state/reducer'
+import { encodeShare, shareHash } from './state/shareLink'
 import { useEditor } from './state/useEditor'
+import { download } from './ui/download'
 import { Panel } from './ui/Panel'
+import { ShareDialog } from './ui/ShareDialog'
+import { StatusMessage } from './ui/StatusMessage'
 import { TitleBlock } from './ui/TitleBlock'
 import { Toolbar } from './ui/Toolbar'
 import { panelId, tabId, type SheetView } from './ui/sheetView'
@@ -16,8 +23,61 @@ import { PlanView } from './views/plan/PlanView'
 import { ThreeTab } from './views/three/ThreeTab'
 import './ui/app.css'
 
-function App() {
-  const { state, dispatch, undo, redo, canUndo, canRedo } = useEditor(initialEditorState)
+interface AppProps {
+  initial?: EditorState
+  initialNotice?: string | null
+}
+
+function App({ initial, initialNotice = null }: AppProps) {
+  const { state, dispatch, undo, redo, canUndo, canRedo, load } = useEditor(() => initial ?? initialEditorState())
+  const [notice, setNotice] = useState<string | null>(initialNotice)
+  const [shareUrl, setShareUrl] = useState<string | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const storageFailed = useRef(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersisted(state)))
+      } catch {
+        if (!storageFailed.current) {
+          storageFailed.current = true
+          setNotice(STORAGE_FAILED_NOTICE)
+        }
+      }
+    }, AUTOSAVE_MS)
+    return () => clearTimeout(timer)
+  }, [state])
+
+  const share = (): void => {
+    setShareUrl(null)
+    setSharing(true)
+    encodeShare(toPersisted(state)).then(
+      (token) => {
+        const { origin, pathname, search } = window.location
+        setShareUrl(`${origin}${pathname}${search}${shareHash(token)}`)
+      },
+      () => {
+        setSharing(false)
+        setNotice("A share link can't be made in this browser, so save a file instead.")
+      },
+    )
+  }
+
+  const saveFile = (): void => {
+    const json = JSON.stringify(toPersisted(state), null, 2)
+    download(new Blob([json], { type: 'application/json' }), fileName(state.layout.name, 'json'))
+  }
+
+  const openFile = async (file: File): Promise<void> => {
+    const parsed = parseFile(await file.text())
+    if (parsed.ok) {
+      load(toEditorState(parsed.state))
+      setNotice(null)
+    } else {
+      setNotice("That file isn't a Desk Planner plan.")
+    }
+  }
   const scene = useMemo(() => resolveScene(state.layout, state.person), [state.layout, state.person])
   const checks = useMemo(() => runChecks(scene, state.power), [scene, state.power])
   const description = useMemo(() => describeLayout(scene, checks, state.units), [scene, checks, state.units])
@@ -30,8 +90,17 @@ function App() {
       <header className="app-header">
         <h1>Desk Planner</h1>
         <p>Drag furniture on the plan, or select it and use the arrow keys. Shift moves 10 cm, R rotates.</p>
-        <Toolbar canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
+        <Toolbar
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={undo}
+          onRedo={redo}
+          onShare={share}
+          onSaveFile={saveFile}
+          onOpenFile={(file) => void openFile(file)}
+        />
       </header>
+      <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
       <main className="workspace">
         <div className="sheet">
           <ViewTabs view={view} onChange={setView} />
@@ -54,6 +123,7 @@ function App() {
         </div>
         <Panel state={state} checks={checks} dispatch={dispatch} />
       </main>
+      {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
     </div>
   )
 }
