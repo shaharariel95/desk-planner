@@ -25,6 +25,13 @@
   font-size: var(--step--1);
 }
 
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 24rem;

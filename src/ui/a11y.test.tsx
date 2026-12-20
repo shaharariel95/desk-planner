@@ -127,6 +127,21 @@ describe('accessibility', () => {
     expect(within(checks).getAllByText(/^(Pass|Warning|Fail):$/).length).toBeGreaterThan(0)
   })
 
+  it('undoes an added plant with Ctrl+Z, and the toolbar has no axe violations', async () => {
+    const { container } = render(<App />)
+    const undo = screen.getByRole('button', { name: 'Undo' })
+    expect(undo.getAttribute('aria-keyshortcuts')).toBe('Control+Z Meta+Z')
+    expect((undo as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    const selected = screen.getByRole('region', { name: 'Selected: Plant' })
+    expect(await violations(container)).toEqual([])
+    fireEvent.keyDown(within(selected).getByLabelText('Name'), { key: 'z', ctrlKey: true })
+    expect(screen.queryByRole('region', { name: 'Selected: Plant' })).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    expect(screen.queryByRole('region', { name: 'Selected: Plant' })).toBeNull()
+    expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('describes the plan drawing as text', () => {
     render(<App />)
     const plan = screen.getByRole('group', { name: /Plan view of the room, 300 by 300 cm/ })
