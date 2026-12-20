@@ -180,6 +180,17 @@ describe('accessibility', () => {
     expect(screen.getAllByRole('button', { name: /Plant/ }).length).toBeGreaterThan(1)
   })
 
+  it('has no axe violations on any setup step', async () => {
+    const { container } = render(<App firstVisit />)
+    for (let step = 1; step <= 5; step += 1) {
+      expect(screen.getByText(`Step ${step} of 5`)).toBeTruthy()
+      expect(await violations(container)).toEqual([])
+      if (step < 5) {
+        fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+      }
+    }
+  })
+
   it('undoes opening a file', async () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Plant' }))

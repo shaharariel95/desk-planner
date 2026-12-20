@@ -12,6 +12,7 @@ export interface InitialLoad {
   state: EditorState
   notice: string | null
   holdAutosave: boolean
+  firstVisit: boolean
 }
 
 export function toEditorState(p: PersistedState): EditorState {
@@ -64,13 +65,13 @@ export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'g
     if (shared.ok) {
       const protect = saved.kind === 'ok'
       const notice = protect ? "This shared plan won't replace your saved plan until you change it." : null
-      return { state: toEditorState(shared.state), notice, holdAutosave: protect }
+      return { state: toEditorState(shared.state), notice, holdAutosave: protect, firstVisit: false }
     }
     linkProblem =
       shared.reason === 'newer-version' ? 'This link was made with a newer version of Desk Planner' : "This link couldn't be opened"
   }
   if (saved.kind === 'ok') {
-    return { state: saved.state, notice: linkProblem && `${linkProblem}, so your last saved plan is shown.`, holdAutosave: false }
+    return { state: saved.state, notice: linkProblem && `${linkProblem}, so your last saved plan is shown.`, holdAutosave: false, firstVisit: false }
   }
   let notice: string | null = null
   if (linkProblem) {
@@ -78,5 +79,5 @@ export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'g
   } else if (saved.kind === 'invalid') {
     notice = "Your saved plan couldn't be read, so a blank room is shown."
   }
-  return { state: initialEditorState(), notice, holdAutosave: false }
+  return { state: initialEditorState(), notice, holdAutosave: false, firstVisit: token === null && saved.kind === 'none' }
 }

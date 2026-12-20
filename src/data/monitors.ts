@@ -4,6 +4,7 @@ import data from './monitors.json'
 export type CatalogueMonitor = MonitorSpec & { id: string; brand: string; model: string; source: string; checked: string; note?: string }
 
 export const MONITORS = data as CatalogueMonitor[]
+export const MAX_MONITORS = 4
 
 /** A starting point for a custom entry: a common 24″ 1080p panel, with no stand figures (so the stand is flagged as assumed). */
 export const CUSTOM_MONITOR: MonitorSpec = {

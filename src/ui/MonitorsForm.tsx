@@ -1,12 +1,11 @@
 import { useId, useState } from 'react'
-import { CUSTOM_MONITOR, MONITORS, monitorById, resolveMonitorSpec, type CatalogueMonitor } from '../data/monitors'
+import { CUSTOM_MONITOR, MAX_MONITORS, MONITORS, monitorById, resolveMonitorSpec, type CatalogueMonitor } from '../data/monitors'
 import type { Monitor, MonitorSpec, Workstation } from '../domain/model'
 import type { Action, EditorState } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { NumberField } from './NumberField'
 import { SelectField } from './SelectField'
 
-const MAX_MONITORS = 4
 const CUSTOM = 'custom'
 const BRANDS = [...new Set(MONITORS.map((m) => m.brand))]
 
@@ -15,7 +14,7 @@ function specOf(c: CatalogueMonitor): MonitorSpec {
   return spec
 }
 
-function ModelSelect({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export function ModelSelect({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const id = useId()
   return (
     <div className="field">

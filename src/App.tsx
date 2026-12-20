@@ -12,7 +12,9 @@ import { encodeShare, shareHash } from './state/shareLink'
 import { useEditor } from './state/useEditor'
 import { download } from './ui/download'
 import { serializeSvg, svgToPng, viewBoxSize } from './ui/exportDrawing'
+import { planFromAnswers, type OnboardingAnswers } from './domain/presets/onboarding'
 import { presetById, type Preset } from './domain/presets/presets'
+import { Onboarding } from './ui/Onboarding'
 import { NewPlanDialog } from './ui/NewPlanDialog'
 import { Panel } from './ui/Panel'
 import { ShareDialog } from './ui/ShareDialog'
@@ -32,17 +34,29 @@ interface AppProps {
   initial?: EditorState
   initialNotice?: string | null
   holdAutosave?: boolean
+  firstVisit?: boolean
 }
 
-function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) {
+function App({ initial, initialNotice = null, holdAutosave = false, firstVisit = false }: AppProps) {
   const { state, dispatch, undo, redo, canUndo, canRedo } = useEditor(() => initial ?? initialEditorState())
   const [notice, setNotice] = useState<string | null>(initialNotice)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
   const [choosingPlan, setChoosingPlan] = useState(false)
+  const [onboarding, setOnboarding] = useState(firstVisit)
+  const appHeading = useRef<HTMLHeadingElement>(null)
+  const wasOnboarding = useRef(firstVisit)
+
+  useEffect(() => {
+    if (wasOnboarding.current && !onboarding) {
+      appHeading.current?.focus()
+    }
+    wasOnboarding.current = onboarding
+  }, [onboarding])
 
   const choosePreset = (id: Preset['id']): void => {
     setChoosingPlan(false)
+    setOnboarding(false)
     const layout = presetById(id).layout()
     if (id === 'small-office-after') {
       dispatch({ type: 'replacePlan', layout, compareWith: presetById('small-office-before').layout() })
@@ -50,10 +64,18 @@ function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) 
       dispatch({ type: 'replacePlan', layout })
     }
   }
+
+  const finishOnboarding = (answers: OnboardingAnswers): void => {
+    setOnboarding(false)
+    dispatch({ type: 'replacePlan', ...planFromAnswers(answers) })
+  }
   const storageFailed = useRef(false)
   const heldPlan = useRef(holdAutosave && initial ? JSON.stringify(toPersisted(initial)) : null)
 
   useEffect(() => {
+    if (onboarding) {
+      return
+    }
     const timer = setTimeout(() => {
       const json = JSON.stringify(toPersisted(state))
       if (json === heldPlan.current) {
@@ -70,7 +92,7 @@ function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) 
       }
     }, AUTOSAVE_MS)
     return () => clearTimeout(timer)
-  }, [state])
+  }, [state, onboarding])
 
   const share = (): void => {
     setShareUrl(null)
@@ -152,10 +174,27 @@ function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) 
     }
   }
 
+  if (onboarding) {
+    return (
+      <div className="app">
+        <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
+        <Onboarding
+          units={state.units}
+          onUnits={(units) => dispatch({ type: 'setUnits', units })}
+          onFinish={finishOnboarding}
+          onDemo={() => choosePreset('small-office-after')}
+          onSkip={() => setOnboarding(false)}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Desk Planner</h1>
+        <h1 ref={appHeading} tabIndex={-1}>
+          Desk Planner
+        </h1>
         <p>Drag furniture on the plan, or select it and use the arrow keys. Shift moves 10 cm, R rotates.</p>
         <Toolbar
           canUndo={canUndo}
@@ -195,7 +234,16 @@ function App({ initial, initialNotice = null, holdAutosave = false }: AppProps) 
         <Panel state={state} checks={checks} dispatch={dispatch} />
       </main>
       {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
-      {choosingPlan && <NewPlanDialog onClose={() => setChoosingPlan(false)} onChoose={choosePreset} onSetUp={() => setChoosingPlan(false)} />}
+      {choosingPlan && (
+        <NewPlanDialog
+          onClose={() => setChoosingPlan(false)}
+          onChoose={choosePreset}
+          onSetUp={() => {
+            setChoosingPlan(false)
+            setOnboarding(true)
+          }}
+        />
+      )}
       {printing && <PrintSheet scene={scene} checks={checks} units={state.units} layout={state.layout} />}
     </div>
   )

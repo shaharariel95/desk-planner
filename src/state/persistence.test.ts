@@ -76,6 +76,15 @@ describe('loading the first plan', () => {
     expect(result.state).toEqual(initialEditorState())
     expect(result.notice).toBeNull()
   })
+
+  it('calls it a first visit only when there is no link and nothing saved', async () => {
+    const link = shareHash(await encodeShare(linked))
+    expect((await loadInitial({ hash: '', storage: storageWith(null) })).firstVisit).toBe(true)
+    expect((await loadInitial({ hash: '', storage: storageWith(JSON.stringify(saved)) })).firstVisit).toBe(false)
+    expect((await loadInitial({ hash: link, storage: storageWith(null) })).firstVisit).toBe(false)
+    expect((await loadInitial({ hash: '#s=!!!', storage: storageWith(null) })).firstVisit).toBe(false)
+    expect((await loadInitial({ hash: '', storage: storageWith('{"not":"a plan"}') })).firstVisit).toBe(false)
+  })
 })
 
 describe('plan files', () => {
