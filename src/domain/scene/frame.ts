@@ -25,6 +25,11 @@ export function localPointToRoom(ws: SceneWorkstation, p: Vec2): Vec2 {
   return pointToRoom(p, localSize(ws), placementOf(ws))
 }
 
+/** A local box of a resolved workstation, turned into room coordinates. */
+export function workstationToRoomShape(ws: SceneWorkstation, box: Box2): Quad {
+  return localToRoomShape(box, localSize(ws), placementOf(ws))
+}
+
 /** The straight box around a local box of a resolved workstation, in room coordinates. */
 export function workstationToRoom(ws: SceneWorkstation, box: Box3): Box3 {
   return localToRoom(box, localSize(ws), placementOf(ws))

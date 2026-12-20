@@ -1,6 +1,6 @@
 import type { Rotation, Vec2 } from '../model'
 import { cosDeg, sinDeg } from './angle'
-import type { Box2 } from './box'
+import { pointSegmentDistance, type Box2 } from './box'
 
 /** A turned rectangle's corners: back-left, back-right, front-right, front-left (at 0° the front faces +y). */
 export type Quad = readonly [Vec2, Vec2, Vec2, Vec2]
@@ -124,6 +124,57 @@ export function quadOpeningOverlap(item: Quad, opening: Quad, along: Vec2): numb
     return null
   }
   return Math.max(run, reach)
+}
+
+function cross(o: Vec2, a: Vec2, b: Vec2): number {
+  return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+}
+
+export function pointInQuad(p: Vec2, q: Quad): boolean {
+  let positive = false
+  let negative = false
+  for (let i = 0; i < 4; i++) {
+    const s = cross(q[i]!, q[(i + 1) % 4]!, p)
+    positive = positive || s > 0
+    negative = negative || s < 0
+  }
+  return !(positive && negative)
+}
+
+export function pointQuadDistance(p: Vec2, q: Quad): number {
+  if (pointInQuad(p, q)) {
+    return 0
+  }
+  return Math.min(...quadEdges(q).map(([a, b]) => pointSegmentDistance(p, a, b)))
+}
+
+function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const d1 = cross(c, d, a)
+  const d2 = cross(c, d, b)
+  const d3 = cross(a, b, c)
+  const d4 = cross(a, b, d)
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+}
+
+export function segmentQuadDistance(a: Vec2, b: Vec2, q: Quad): number {
+  if (pointInQuad(a, q) || pointInQuad(b, q) || quadEdges(q).some(([c, d]) => segmentsCross(a, b, c, d))) {
+    return 0
+  }
+  return Math.min(pointQuadDistance(a, q), pointQuadDistance(b, q), ...q.map((c) => pointSegmentDistance(c, a, b)))
+}
+
+/** Moves every edge of a turned rectangle inward by `by` (outward when negative). */
+export function insetQuad(q: Quad, by: number): Quad {
+  const unit = (from: Vec2, to: Vec2): Vec2 => {
+    const len = Math.hypot(to.x - from.x, to.y - from.y)
+    return { x: (to.x - from.x) / len, y: (to.y - from.y) / len }
+  }
+  const moved = q.map((p, i) => {
+    const next = unit(p, q[(i + 1) % 4]!)
+    const prev = unit(p, q[(i + 3) % 4]!)
+    return { x: p.x + (next.x + prev.x) * by, y: p.y + (next.y + prev.y) * by }
+  })
+  return moved as unknown as Quad
 }
 
 export function quadEdges(q: Quad): [Vec2, Vec2][] {

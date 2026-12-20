@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { overlap2, segmentBoxDistance } from './box'
+import { overlap2 } from './box'
+import { quadOfBox, segmentQuadDistance } from './shape'
 
 describe('overlap2', () => {
   it('treats touching boxes as not overlapping', () => {
@@ -15,16 +16,16 @@ describe('overlap2', () => {
   })
 })
 
-describe('segmentBoxDistance', () => {
+describe('segmentQuadDistance on straight boxes', () => {
   it('measures the gap from an open door leaf to a desk', () => {
-    expect(segmentBoxDistance({ x: 0, y: 0 }, { x: 98, y: 0 }, { x: 119, y: 0, w: 155, d: 60 })).toBeCloseTo(21)
+    expect(segmentQuadDistance({ x: 0, y: 0 }, { x: 98, y: 0 }, quadOfBox({ x: 119, y: 0, w: 155, d: 60 }))).toBeCloseTo(21)
   })
 
   it('is 0 when the segment touches or crosses the box', () => {
-    expect(segmentBoxDistance({ x: 0, y: 5 }, { x: 100, y: 5 }, { x: 50, y: 0, w: 10, d: 10 })).toBe(0)
+    expect(segmentQuadDistance({ x: 0, y: 5 }, { x: 100, y: 5 }, quadOfBox({ x: 50, y: 0, w: 10, d: 10 }))).toBe(0)
   })
 
   it('measures diagonal gaps to a corner', () => {
-    expect(segmentBoxDistance({ x: 0, y: 0 }, { x: 0, y: 10 }, { x: 3, y: 14, w: 5, d: 5 })).toBeCloseTo(5)
+    expect(segmentQuadDistance({ x: 0, y: 0 }, { x: 0, y: 10 }, quadOfBox({ x: 3, y: 14, w: 5, d: 5 }))).toBeCloseTo(5)
   })
 })

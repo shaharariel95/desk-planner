@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  insetQuad,
+  pointInQuad,
+  pointQuadDistance,
+  segmentQuadDistance,
   quadBounds,
   quadCentre,
   quadOfBox,
@@ -85,6 +89,24 @@ describe('turned shapes', () => {
     expect(quadOpeningOverlap(diamond, strip, { x: 1, y: 0 })).toBeCloseTo(2, 9)
     expect(quadOpeningOverlap(quadOfBox({ x: 90, y: 0, w: 40, d: 20 }), strip, { x: 1, y: 0 })).toBe(30)
     expect(quadOpeningOverlap(quadOfBox({ x: 0, y: 0, w: 40, d: 20 }), strip, { x: 1, y: 0 })).toBeNull()
+  })
+
+  it('measures from a point to a turned shape', () => {
+    const square = turnedRect({ x: 100 - 20 * Math.SQRT2, y: 100 - 20 * Math.SQRT2, w: 40 * Math.SQRT2, d: 40 * Math.SQRT2 }, 40, 40, 45)
+    expect(pointQuadDistance({ x: 100, y: 100 }, square)).toBe(0)
+    expect(pointInQuad({ x: 100, y: 100 }, square)).toBe(true)
+    expect(pointQuadDistance({ x: 140, y: 100 }, square)).toBeCloseTo(40 - 20 * Math.SQRT2, 9)
+    expect(pointInQuad({ x: 100 + 20 * Math.SQRT2 - 1, y: 100 - 20 * Math.SQRT2 + 1 }, square)).toBe(false)
+    expect(segmentQuadDistance({ x: 0, y: 100 }, { x: 200, y: 100 }, square)).toBe(0)
+    expect(segmentQuadDistance({ x: 140, y: 0 }, { x: 140, y: 200 }, square)).toBeCloseTo(40 - 20 * Math.SQRT2, 9)
+  })
+
+  it('insets every edge of a turned shape', () => {
+    const q = turnedRect({ x: 0, y: 0, ...turnedBounds(100, 50, 30) }, 100, 50, 30)
+    const inner = insetQuad(q, 5)
+    expect(Math.hypot(inner[1].x - inner[0].x, inner[1].y - inner[0].y)).toBeCloseTo(90, 9)
+    expect(Math.hypot(inner[3].x - inner[0].x, inner[3].y - inner[0].y)).toBeCloseTo(40, 9)
+    expect(quadCentre(inner).x).toBeCloseTo(quadCentre(q).x, 9)
   })
 
   it('gives a straight box its four corners, back-left first', () => {
