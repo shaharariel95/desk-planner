@@ -1,5 +1,5 @@
-import { overlap2, type Box2, type Box3 } from '../geometry/box'
-import { quadOfBox, quadOpeningOverlap, quadOutsideAmount, quadOverlapDepth, type Quad } from '../geometry/shape'
+import { overlap2, type Box3 } from '../geometry/box'
+import { quadBounds, quadOpeningOverlap, quadOutsideAmount, quadOverlapDepth, type Quad } from '../geometry/shape'
 import type { Room, Vec2, Wall } from '../model'
 import type { Scene } from '../scene/types'
 import { wallFrame } from '../walls'
@@ -23,18 +23,10 @@ function zOverlap(a: Box3, b: Box3): boolean {
   return Math.min(a.z + a.h, b.z + b.h) > Math.max(a.z, b.z)
 }
 
-function spanFootprint(room: Room, wall: Wall, p: Vec2, q: Vec2): Box2 {
-  const { inward } = wallFrame(room, wall)
-  const xs = [p.x, q.x, p.x + inward.x, q.x + inward.x]
-  const ys = [p.y, q.y, p.y + inward.y, q.y + inward.y]
-  const x = Math.min(...xs)
-  const y = Math.min(...ys)
-  return { x, y, w: Math.max(...xs) - x, d: Math.max(...ys) - y }
-}
-
 function openingSolid(room: Room, wall: Wall, id: string, label: string, p: Vec2, q: Vec2, z: number, h: number): OpeningSolid {
-  const footprint = spanFootprint(room, wall, p, q)
-  return { id, source: id, label, box: { ...footprint, z, h }, shape: quadOfBox(footprint), along: wallFrame(room, wall).dir }
+  const { dir, inward } = wallFrame(room, wall)
+  const shape: Quad = [p, q, { x: q.x + inward.x, y: q.y + inward.y }, { x: p.x + inward.x, y: p.y + inward.y }]
+  return { id, source: id, label, box: { ...quadBounds(shape), z, h }, shape, along: dir }
 }
 
 function openingSolids(scene: Scene): OpeningSolid[] {

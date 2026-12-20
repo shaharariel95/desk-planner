@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Layout } from '../model'
+import type { Layout, Room } from '../model'
 import { resolveScene } from '../scene/resolveScene'
 import { collisionChecks } from './collisions'
 import { demoAfterWs, demoBefore, demoBeforeWs, testItem } from './testLayouts'
@@ -87,6 +87,34 @@ describe('collisions', () => {
     const l = { ...demoBefore(), items: [testItem({ id: 'box', x: 0, y: 200, w: 30, d: 30 })], openings: [{ kind: 'door' as const, id: 'd', wall: 'left' as const, offset: 50, width: 80, height: 200, hinge: 'start' as const, swing: 'out' as const }] }
     const r = run(l).find((c) => c.id === 'collision:box:d')
     expect(r?.status).toBe('fail')
+  })
+
+  it('measures a box against a radiator on an angled wall', () => {
+    const room: Room = {
+      corners: [
+        { id: 'k0', name: 'Wall 1', x: 0, y: 0 },
+        { id: 'k1', name: 'Wall 2', x: 400, y: 400 },
+        { id: 'k2', name: 'Wall 3', x: 0, y: 400 },
+      ],
+      height: 250,
+    }
+    const s = Math.SQRT1_2
+    const boxAt = (gap: number): Layout => {
+      const along = 40 + 40
+      const out = 10 + 20 + gap
+      const centre = { x: along * s - out * s, y: along * s + out * s }
+      const half = (120 * s) / 2
+      return {
+        ...demoBefore(),
+        room,
+        openings: [],
+        wallFeatures: [{ kind: 'radiator', id: 'rad', wall: 'k0', offset: 40, width: 80, height: 60, protrusion: 10, z: 10 }],
+        items: [testItem({ id: 'box', x: centre.x - half, y: centre.y - half, w: 80, d: 40, h: 50, rotation: 45 })],
+      }
+    }
+    const overlap = (l: Layout) => run(l).find((c) => c.id === 'collision:rad:box' || c.id === 'collision:box:rad')
+    expect(overlap(boxAt(0))).toBeUndefined()
+    expect(overlap(boxAt(-3))?.value).toBeCloseTo(3, 1)
   })
 
   it('fails when a wall item overlaps a window', () => {

@@ -299,7 +299,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             tabIndex={0}
             role="button"
             aria-pressed={selected}
-            aria-label={sizeLabel(b.label, shape, b.angle, box)}
+            aria-label={sizeLabel(b.label, shape, b.wall ? 0 : b.angle, box)}
             onFocus={() => dispatch({ type: 'select', id: b.sourceId })}
             onKeyDown={(e) => onItemKey(e, b)}
             onPointerDown={(e) => {
