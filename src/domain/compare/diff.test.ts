@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { demoAfter, demoAfterWs, demoBefore, demoBeforeWs, testItem } from '../checks/testLayouts'
 import { turnedBounds } from '../geometry/shape'
 import type { FurnitureItem } from '../model'
+import { removeCorner, splitWall } from '../roomEdit'
 import { rectRoom } from '../walls'
 import { describeChange, diffLayouts } from './diff'
 
@@ -48,6 +49,14 @@ describe('diffLayouts', () => {
     const changes = diffLayouts(before, { ...before, items: [turned] })
     expect(changes).toEqual([{ kind: 'moved', id: 'desk', label: 'Desk', dx: 0, dy: 0, from: 0, to: 32 }])
     expect(describeChange(changes[0]!, 'cm')).toBe('Turned Desk from 0° to 32°.')
+  })
+
+  it('reports walls added, removed and changed by name', () => {
+    const before = { ...demoBefore(), room: rectRoom(274, 300, 250) }
+    const split = splitWall(before, 'back', 'new')!
+    expect(diffLayouts(before, split).map((c) => describeChange(c, 'cm'))).toEqual(['Changed the back wall from 274 cm to 137 cm.', 'Added Wall 1.'])
+    const removed = removeCorner(split, 'right')!
+    expect(diffLayouts(split, removed).map((c) => describeChange(c, 'cm'))).toEqual(['Changed Wall 1 from 137 cm to 330 cm.', 'Removed the right wall.'])
   })
 
   it('reports a room resize and a changed door', () => {

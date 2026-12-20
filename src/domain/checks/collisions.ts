@@ -3,9 +3,9 @@ import { quadOutsideRoom } from '../geometry/polygon'
 import { quadBounds, quadOpeningOverlap, quadOverlapDepth, type Quad } from '../geometry/shape'
 import type { Room, Vec2, Wall } from '../model'
 import type { Scene } from '../scene/types'
-import { wallFrame } from '../walls'
+import { wallFrame, wallRefOf } from '../walls'
 import { leafEnd } from './doorSwing'
-import { doorLabel, round } from './labels'
+import { doorLabel, lowerFirst, openingLabel, round } from './labels'
 import type { CheckResult } from './types'
 
 interface Solid {
@@ -33,9 +33,9 @@ function openingSolid(room: Room, wall: Wall, id: string, label: string, p: Vec2
 function openingSolids(scene: Scene): OpeningSolid[] {
   const { room } = scene
   return [
-    ...scene.doors.map((d) => openingSolid(room, d.wall, d.id, `Doorway (${doorLabel(d.wall).toLowerCase()})`, d.hinge, leafEnd(d, 0), 0, d.height)),
-    ...scene.passages.map((p) => openingSolid(room, p.wall, p.id, `Opening on the ${p.wall} wall`, p.from, p.to, 0, p.height)),
-    ...scene.windows.map((w) => openingSolid(room, w.wall, w.id, `Window on the ${w.wall} wall`, w.from, w.to, w.sill, w.height)),
+    ...scene.doors.map((d) => openingSolid(room, d.wall, d.id, `Doorway (${lowerFirst(doorLabel(room, d.wall))})`, d.hinge, leafEnd(d, 0), 0, d.height)),
+    ...scene.passages.map((p) => openingSolid(room, p.wall, p.id, openingLabel(room, p.wall), p.from, p.to, 0, p.height)),
+    ...scene.windows.map((w) => openingSolid(room, w.wall, w.id, `Window on ${wallRefOf(room, w.wall)}`, w.from, w.to, w.sill, w.height)),
   ]
 }
 

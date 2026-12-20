@@ -24,7 +24,7 @@ import { TitleBlock } from './ui/TitleBlock'
 import { Toolbar } from './ui/Toolbar'
 import { panelId, tabId, type SheetView } from './ui/sheetView'
 import { ViewTabs } from './ui/ViewTabs'
-import { roomWalls, wallName } from './domain/walls'
+import { roomWalls, wallName, wallNoun } from './domain/walls'
 import { ElevationView } from './views/elevation/ElevationView'
 import { PlanView } from './views/plan/PlanView'
 import { PrintSheet } from './views/print/PrintSheet'
@@ -144,7 +144,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
   const [pickedWall, setWall] = useState<Wall>('back')
   const walls = roomWalls(state.layout.room)
   const wall = walls.some((w) => w.id === pickedWall) ? pickedWall : walls[0]!.id
-  const drawing = { plan: 'plan view', elevation: `${wallName(state.layout.room, wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
+  const drawing = { plan: 'plan view', elevation: `${wallNoun(wallName(state.layout.room, wall))} elevation`, '3d': '3D view' }[view]
   const drawingRef = useRef<HTMLDivElement>(null)
   const [printing, setPrinting] = useState(false)
 

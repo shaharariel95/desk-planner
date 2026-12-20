@@ -6,7 +6,7 @@ import { workstationToRoomShape } from '../scene/frame'
 import type { Scene, SceneBox } from '../scene/types'
 import { roomWalls, wallFrame } from '../walls'
 import { leafEnd, sweepSceneDoor } from './doorSwing'
-import { doorLabel, round } from './labels'
+import { doorLabel, lowerFirst, openingLabel, round } from './labels'
 import { ACCESS_OFFSET, BLOCKING_HEIGHT, GRID_CELL, WALKWAY_PASS, WALKWAY_WARN } from './thresholds'
 import { statusAtLeast, type CheckResult } from './types'
 
@@ -55,7 +55,7 @@ function doorEndpoints(scene: Scene): Endpoint<Vec2>[] {
     const { inward } = wallFrame(scene.room, o.wall)
     return {
       id: o.id,
-      label: isDoor ? doorLabel(o.wall) : `Opening on the ${o.wall} wall`,
+      label: isDoor ? doorLabel(scene.room, o.wall) : openingLabel(scene.room, o.wall),
       goal: { x: (a.x + b.x) / 2 + inward.x * ACCESS_OFFSET, y: (a.y + b.y) / 2 + inward.y * ACCESS_OFFSET },
       sourceId: o.id,
     }
@@ -128,7 +128,7 @@ export function walkwayChecks(scene: Scene): CheckResult[] {
         involves: [start.sourceId, target.sourceId],
       }
       if (!path) {
-        results.push({ ...base, status: 'fail', value: 0, message: `No path from the ${start.label.toLowerCase()} to the ${target.label.toLowerCase()}.` })
+        results.push({ ...base, status: 'fail', value: 0, message: `No path from the ${lowerFirst(start.label)} to the ${lowerFirst(target.label)}.` })
         continue
       }
       const width = round(path.width)
@@ -136,7 +136,7 @@ export function walkwayChecks(scene: Scene): CheckResult[] {
         ...base,
         status: statusAtLeast(width, WALKWAY_PASS, WALKWAY_WARN),
         value: width,
-        message: `Narrowest point from the ${start.label.toLowerCase()} to the ${target.label}: ${width} cm, at ${round(path.bottleneck.x)}, ${round(path.bottleneck.y)} cm.`,
+        message: `Narrowest point from the ${lowerFirst(start.label)} to the ${target.label}: ${width} cm, at ${round(path.bottleneck.x)}, ${round(path.bottleneck.y)} cm.`,
       })
     }
   })

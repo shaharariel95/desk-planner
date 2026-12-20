@@ -59,4 +59,18 @@ describe('PrintSheet', () => {
     expect(screen.getAllByRole('img', { name: / elevation, / })).toHaveLength(6)
     expect(screen.getByRole('img', { name: /^Wall 3 elevation, 150 cm by 250 cm/ })).toBeTruthy()
   })
+
+  it('gives an L its wall count, overall size and true floor area', () => {
+    renderSheet({ ...blankLayout(), room: lRoom(), openings: [] })
+    const block = screen.getAllByLabelText('Drawing details')[0]!
+    expect(block.textContent).toContain('6 walls, 300 cm × 300 cm overall')
+    expect(block.textContent).toContain('6.8 m²')
+  })
+
+  it('keeps a rectangle’s title block as it was', () => {
+    renderSheet()
+    const block = screen.getAllByLabelText('Drawing details')[0]!
+    expect(block.textContent).toContain('274 cm × 300 cm')
+    expect(block.textContent).toContain('8.2 m²')
+  })
 })

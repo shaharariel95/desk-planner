@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Layout, Room } from '../model'
 import { resolveScene } from '../scene/resolveScene'
 import { doorChecks } from './doorSwing'
-import { demoAfter, demoBefore, testItem } from './testLayouts'
+import { demoAfter, demoBefore, lRoom, testItem } from './testLayouts'
 
 function find(layout: Layout, prefix: string) {
   const r = doorChecks(resolveScene(layout)).find((c) => c.id.startsWith(prefix))
@@ -110,5 +110,18 @@ describe('door swing overlap', () => {
     const overlap = doorChecks(resolveScene(l)).find((c) => c.id.startsWith('door-overlap:'))
     expect(overlap?.status).toBe('warn')
     expect(overlap?.involves).toEqual(['a', 'b'])
+  })
+})
+
+describe('door wording on any outline', () => {
+  it('names a door by its wall, keeping "Wall 4" capitalised inside a sentence', () => {
+    const door = (id: string, wall: string, offset: number) =>
+      ({ kind: 'door', id, wall, offset, width: 80, height: 200, hinge: 'start', swing: 'in' }) as const
+    const l: Layout = { ...demoBefore(), room: lRoom(), items: [], openings: [door('a', 'c3', 10), door('b', 'c4', 10)] }
+    const checks = doorChecks(resolveScene(l))
+    expect(checks.map((c) => c.title)).toContain('Door on Wall 4: opening angle')
+    expect(checks.find((c) => c.id.startsWith('door-overlap:'))?.message).toBe(
+      'The door on Wall 4 and the door on the front wall swing through the same floor space, so they can hit each other.',
+    )
   })
 })

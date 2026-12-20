@@ -3,7 +3,7 @@ import { segmentQuadDistance, type Quad } from '../geometry/shape'
 import type { Vec2 } from '../model'
 import type { Scene, SceneDoor } from '../scene/types'
 import { roomWalls } from '../walls'
-import { doorLabel, round } from './labels'
+import { doorLabel, lowerFirst, round } from './labels'
 import { DOOR_ANGLE_PASS, DOOR_ANGLE_WARN, PASSAGE_PASS, PASSAGE_WARN } from './thresholds'
 import { statusAtLeast, type CheckResult } from './types'
 
@@ -47,7 +47,7 @@ export function sweepSceneDoor(scene: Scene, door: SceneDoor): DoorSweepResult {
 function swingResult(scene: Scene, door: SceneDoor, sweep: DoorSweepResult): CheckResult {
   const base = {
     id: `door-swing:${door.id}`,
-    title: `${doorLabel(door.wall)}: opening angle`,
+    title: `${doorLabel(scene.room, door.wall)}: opening angle`,
     unit: 'deg' as const,
     threshold: `pass at ${DOOR_ANGLE_PASS}°, warn from ${DOOR_ANGLE_WARN}°`,
   }
@@ -82,13 +82,13 @@ function swingResult(scene: Scene, door: SceneDoor, sweep: DoorSweepResult): Che
   return { ...base, status, value: angle, message: `Opens fully (90°)${tail}`, involves: [door.id] }
 }
 
-function passageResult(door: SceneDoor, sweep: DoorSweepResult): CheckResult {
+function passageResult(scene: Scene, door: SceneDoor, sweep: DoorSweepResult): CheckResult {
   const angle = door.swing === 'out' ? 90 : sweep.maxAngle
   const width = door.width * (1 - Math.cos((angle * Math.PI) / 180))
   const value = round(width, 1)
   return {
     id: `door-passage:${door.id}`,
-    title: `${doorLabel(door.wall)}: clear passage`,
+    title: `${doorLabel(scene.room, door.wall)}: clear passage`,
     status: statusAtLeast(value, PASSAGE_PASS, PASSAGE_WARN),
     value,
     unit: 'cm',
@@ -125,7 +125,7 @@ export function doorChecks(scene: Scene): CheckResult[] {
   const results: CheckResult[] = []
   for (const door of scene.doors) {
     const sweep = sweepSceneDoor(scene, door)
-    results.push(swingResult(scene, door, sweep), passageResult(door, sweep))
+    results.push(swingResult(scene, door, sweep), passageResult(scene, door, sweep))
   }
   const inward = scene.doors.filter((d) => d.swing === 'in')
   for (let i = 0; i < inward.length; i++) {
@@ -140,7 +140,7 @@ export function doorChecks(scene: Scene): CheckResult[] {
           value: null,
           unit: 'cm',
           threshold: 'door swings should not share floor space',
-          message: `The ${doorLabel(a.wall).toLowerCase()} and the ${doorLabel(b.wall).toLowerCase()} swing through the same floor space, so they can hit each other.`,
+          message: `The ${lowerFirst(doorLabel(scene.room, a.wall))} and the ${lowerFirst(doorLabel(scene.room, b.wall))} swing through the same floor space, so they can hit each other.`,
           involves: [a.id, b.id],
         })
       }

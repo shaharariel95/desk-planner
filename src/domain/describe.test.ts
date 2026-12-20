@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { runChecks } from './checks/runChecks'
-import { demoAfterWs, demoBefore, testItem } from './checks/testLayouts'
+import { demoAfterWs, demoBefore, lRoom, testItem } from './checks/testLayouts'
 import { describeElevation, describeLayout } from './describe'
 import { blankLayout } from './model'
 import { resolveScene } from './scene/resolveScene'
@@ -9,6 +9,36 @@ function lines(layout = demoBefore(), units: 'cm' | 'in' = 'cm') {
   const scene = resolveScene(layout)
   return describeLayout(scene, runChecks(scene), units)
 }
+
+describe('describeLayout on an L', () => {
+  const l = (patch = {}) => ({ ...blankLayout(), room: lRoom(), openings: [], ...patch })
+
+  it('gives the outline, then one line per wall', () => {
+    const text = lines(l())
+    expect(text[0]).toBe('Room: 6 walls, 300 × 300 cm overall, floor 6.8 m², ceiling 250 cm.')
+    expect(text.slice(1, 7)).toEqual([
+      'Back wall: 300 cm.',
+      'Right wall: 150 cm.',
+      'Wall 3: 150 cm.',
+      'Wall 4: 150 cm.',
+      'Front wall: 150 cm.',
+      'Left wall: 300 cm.',
+    ])
+  })
+
+  it('places an item by its two nearest walls', () => {
+    const box = testItem({ id: 'box', label: 'Box', x: 90, y: 180, w: 60, d: 100 })
+    expect(lines(l({ items: [box] }))).toContain('Box, 60 by 100 cm, against Wall 4, 20 cm from the front wall.')
+  })
+
+  it('names the wall a door or a wall item is on', () => {
+    const door = { id: 'd', kind: 'door' as const, wall: 'c3', offset: 20, width: 80, height: 200, hinge: 'start' as const, swing: 'in' as const }
+    const shelf = testItem({ id: 'shelf', label: 'Shelf', layer: 'wall', w: 60, d: 25, h: 30, wall: { wall: 'c2', offset: 40, z: 150 } })
+    const text = lines(l({ openings: [door], items: [shelf] }))
+    expect(text).toContain('Door on Wall 4, 80 cm wide, opening into the room.')
+    expect(text).toContain('Shelf on Wall 3, 60 cm wide, bottom edge at 150 cm.')
+  })
+})
 
 describe('describeLayout', () => {
   it('describes the room, doors and items in plain sentences', () => {

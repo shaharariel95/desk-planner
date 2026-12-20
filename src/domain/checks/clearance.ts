@@ -1,6 +1,6 @@
 import type { Vec2 } from '../model'
 import type { Scene, SceneBox } from '../scene/types'
-import { wallBearing } from '../walls'
+import { wallBearing, wallRefOf } from '../walls'
 import { aheadDistance, facingOf, facingShape, frontEdgeOf, wallDistance } from './ahead'
 import { round } from './labels'
 import { BLOCKING_HEIGHT, FRONT_CLEARANCE, RADIATOR_CLEARANCE, WINDOW_ZONE } from './thresholds'
@@ -98,7 +98,7 @@ function windowChecks(scene: Scene): CheckResult[] {
       value: round(b.box.z + b.box.h, 1),
       unit: 'cm' as const,
       threshold: `no taller than the ${round(w.sill)} cm sill within ${WINDOW_ZONE} cm`,
-      message: `${labelOf(scene, b)} is ${round(b.box.z + b.box.h)} cm tall, above the ${round(w.sill)} cm sill of the window on the ${w.wall} wall.`,
+      message: `${labelOf(scene, b)} is ${round(b.box.z + b.box.h)} cm tall, above the ${round(w.sill)} cm sill of the window on ${wallRefOf(scene.room, w.wall)}.`,
       involves: [b.sourceId],
     }))
   })
