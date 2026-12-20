@@ -1,10 +1,10 @@
 import type { Box3 } from '../geometry/box'
-import type { Vec2, Workstation } from '../model'
+import type { RightAngle, Vec2, Workstation } from '../model'
 import type { SceneWorkstation } from './types'
 
 function pointToRoom(p: Vec2, size: { w: number; d: number }, placement: Workstation['placement']): Vec2 {
   const { x, y, rotation } = placement
-  switch (rotation) {
+  switch (rotation as RightAngle) {
     case 0:
       return { x: x + p.x, y: y + p.y }
     case 90:

@@ -3,7 +3,7 @@ import { initialEditorState } from '../state/reducer'
 import type { EditorState } from '../state/actions'
 import { demoAfterWs, demoBeforeWs } from './checks/testLayouts'
 import type { Layout } from './model'
-import { MAX_ITEMS, MAX_LENGTH_CM, parsePersisted, SCHEMA_VERSION, toPersisted } from './schema'
+import { MAX_ITEMS, MAX_LENGTH_CM, migrations, parsePersisted, SCHEMA_VERSION, toPersisted } from './schema'
 
 function richAfter(): Layout {
   const after = demoAfterWs()
@@ -89,17 +89,36 @@ describe('persisted state', () => {
     expect(parsePersisted({ ...valid, version: SCHEMA_VERSION + 1 })).toEqual({ ok: false, reason: 'newer-version' })
   })
 
+  it('accepts any whole-degree angle and rejects others', () => {
+    const at = (rotation: number) => {
+      const layout = richAfter()
+      layout.items[1] = { ...layout.items[1]!, rotation }
+      return parsePersisted(JSON.parse(JSON.stringify(toPersisted(stateWith(layout)))))
+    }
+    expect(at(32).ok).toBe(true)
+    for (const bad of [32.5, 360, -1]) {
+      expect(at(bad)).toEqual({ ok: false, reason: 'invalid' })
+    }
+  })
+
+  it('opens a version-1 file unchanged apart from its version', () => {
+    const valid = toPersisted(stateWith(richAfter()))
+    expect(valid.layout.items.some((i) => i.rotation === 90)).toBe(true)
+    expect(parsePersisted({ ...valid, version: 1 })).toEqual({ ok: true, state: valid })
+  })
+
   it('runs migrations from older versions', () => {
     const valid = toPersisted(stateWith(richAfter()))
     const { units, ...rest } = valid
     const old = { ...rest, version: 0, unit: units }
-    const migrations = {
+    const chain = {
+      ...migrations,
       0: (o: unknown) => {
         const { unit, ...others } = o as { unit: string }
         return { ...others, units: unit, version: 1 }
       },
     }
     expect(parsePersisted(old)).toEqual({ ok: false, reason: 'invalid' })
-    expect(parsePersisted(old, migrations)).toEqual({ ok: true, state: valid })
+    expect(parsePersisted(old, chain)).toEqual({ ok: true, state: valid })
   })
 })

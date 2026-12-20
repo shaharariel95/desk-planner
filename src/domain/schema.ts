@@ -6,7 +6,7 @@ import type { Units } from './units'
 // Must run before any schema is built: zod probes `new Function` then, which the CSP (no unsafe-eval) reports.
 z.config({ jitless: true })
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 export const MAX_LENGTH_CM = 2000
 export const MAX_ITEMS = 300
 const MAX_WORKSTATIONS = 20
@@ -26,13 +26,15 @@ export type ParseResult = { ok: true; state: PersistedState } | { ok: false; rea
 
 export type Migrations = Record<number, (old: unknown) => unknown>
 
-export const migrations: Migrations = {}
+export const migrations: Migrations = {
+  1: (old) => ({ ...(old as object), version: 2 }),
+}
 
 const size = z.number().min(1).max(MAX_LENGTH_CM)
 const amount = z.number().min(0)
 const coord = z.number()
 const wall = z.enum(['back', 'right', 'front', 'left'])
-const rotation = z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)])
+const rotation = z.number().int().min(0).max(359)
 
 const opening = z.discriminatedUnion('kind', [
   z.object({

@@ -1,12 +1,12 @@
 import type { Box2 } from '../geometry/box'
-import type { Rotation } from '../model'
+import type { RightAngle, Rotation } from '../model'
 import type { Scene } from '../scene/types'
 
 const EPS = 1e-6
 
 /** The front edge (zero depth) of a box whose front faces +y at rotation 0, turning clockwise seen from above. */
 export function frontEdge(b: Box2, rotation: Rotation): Box2 {
-  switch (rotation) {
+  switch (rotation as RightAngle) {
     case 0:
       return { x: b.x, y: b.y + b.d, w: b.w, d: 0 }
     case 90:
@@ -33,11 +33,11 @@ export function aheadDistance(rotation: Rotation, front: Box2, b: Box2): number 
     90: front.x - (b.x + b.w),
     180: front.y - (b.y + b.d),
     270: b.x - front.x,
-  }[rotation]
+  }[rotation as RightAngle]
   return gap >= -EPS ? Math.max(0, gap) : null
 }
 
 /** Distance from a front edge to the wall it faces. */
 export function wallDistance(scene: Scene, rotation: Rotation, front: Box2): number {
-  return { 0: scene.room.depth - front.y, 90: front.x, 180: front.y, 270: scene.room.width - front.x }[rotation]
+  return { 0: scene.room.depth - front.y, 90: front.x, 180: front.y, 270: scene.room.width - front.x }[rotation as RightAngle]
 }
