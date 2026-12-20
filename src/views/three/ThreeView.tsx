@@ -44,7 +44,7 @@ function CameraRig({ pose }: { pose: CameraPose }) {
     c.target.set(...pose.target)
     c.update()
   }, [pose])
-  return <OrbitControls ref={controls} makeDefault enableDamping={false} />
+  return <OrbitControls ref={controls} makeDefault enableDamping={false} enableZoom={!pose.lookAround} enablePan={!pose.lookAround} />
 }
 
 function DoorLeaf({ door, target }: { door: SceneDoor; target: number }) {

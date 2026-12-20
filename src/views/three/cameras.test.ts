@@ -31,6 +31,17 @@ describe('cameraFor', () => {
     expect(back?.target[2] ?? 0).toBeGreaterThan(back?.position[2] ?? 0)
   })
 
+  it('turns the chair camera in place like a head, still facing the desk', () => {
+    const cam = cameraFor(withChair(0), 'chair')
+    const [px = 0, py = 0, pz = 0] = cam?.position ?? []
+    const [tx = 0, ty = 0, tz = 0] = cam?.target ?? []
+    expect(Math.hypot(tx - px, ty - py, tz - pz)).toBeLessThan(2 * M)
+    expect(tz).toBeLessThan(pz)
+    expect(ty).toBeLessThan(py)
+    expect(cam?.lookAround).toBe(true)
+    expect(cameraFor(withChair(0), 'isometric')?.lookAround).toBe(false)
+  })
+
   it('has no chair camera without a chair', () => {
     expect(cameraFor(resolveScene(blankLayout()), 'chair')).toBeNull()
   })
