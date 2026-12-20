@@ -175,7 +175,10 @@ button.icon:disabled:hover {
   border-color: #a9b3af;
   background: var(--vellum-raised);
   color: var(--graphite-soft);
-  opacity: 0.55;
+}
+
+button.icon:disabled svg {
+  opacity: 0.45;
 }
 
 button.icon svg {
