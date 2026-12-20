@@ -103,7 +103,7 @@ export function RotateKnob({ shape, angle, onTurn }: RotateKnobProps) {
   }
 
   return (
-    <g ref={group} className="rotate-knob" data-testid="rotate-knob" aria-hidden="true">
+    <g ref={group} className="rotate-knob" data-testid="rotate-knob" data-no-export="" aria-hidden="true">
       <polygon points={shape.map((p) => `${p.x},${p.y}`).join(' ')} className="knob-frame" style={{ strokeWidth: px(1) }} />
       <line x1={mid.x} y1={mid.y} x2={knob.x} y2={knob.y} className="knob-stem" style={{ strokeWidth: px(1) }} />
       <circle cx={knob.x} cy={knob.y} r={px(KNOB_PX)} className="knob-handle" style={{ strokeWidth: px(1.5) }} />
