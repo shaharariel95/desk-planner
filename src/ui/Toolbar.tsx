@@ -60,13 +60,13 @@ export function Toolbar({
   }, [onUndo, onRedo])
 
   const newPlan = (
-    <button type="button" onClick={onNewPlan}>
+    <button type="button" className="quiet outlined" onClick={onNewPlan}>
       New plan
     </button>
   )
   const rest = (
     <>
-      <button type="button" onClick={onSaveFile}>
+      <button type="button" className="quiet" onClick={onSaveFile}>
         Save file
       </button>
       <label className="file-button">
@@ -84,13 +84,13 @@ export function Toolbar({
           }}
         />
       </label>
-      <button type="button" onClick={() => onExport('svg')} disabled={!canExport} title={canExport ? undefined : NO_EXPORT}>
+      <button type="button" className="quiet" onClick={() => onExport('svg')} disabled={!canExport} title={canExport ? undefined : NO_EXPORT}>
         Export SVG
       </button>
-      <button type="button" onClick={() => onExport('png')} disabled={!canExport} title={canExport ? undefined : NO_EXPORT}>
+      <button type="button" className="quiet" onClick={() => onExport('png')} disabled={!canExport} title={canExport ? undefined : NO_EXPORT}>
         Export PNG
       </button>
-      <button type="button" onClick={onPrint}>
+      <button type="button" className="quiet" onClick={onPrint}>
         Print
       </button>
     </>
@@ -102,17 +102,28 @@ export function Toolbar({
 
   return (
     <div className="toolbar" role="group" aria-label="Plan actions">
-      <button type="button" onClick={onUndo} disabled={!canUndo} aria-keyshortcuts="Control+Z Meta+Z">
-        Undo
-      </button>
-      <button type="button" onClick={onRedo} disabled={!canRedo} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">
-        Redo
-      </button>
       {!compact && newPlan}
-      <button type="button" onClick={onShare}>
+      <span className="toolbar-spacer" />
+      <div className="tool-group history" role="group" aria-label="History">
+        <button type="button" className="icon" aria-label="Undo" title="Undo" onClick={onUndo} disabled={!canUndo} aria-keyshortcuts="Control+Z Meta+Z">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" />
+          </svg>
+        </button>
+        <button type="button" className="icon" aria-label="Redo" title="Redo" onClick={onRedo} disabled={!canRedo} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3" />
+          </svg>
+        </button>
+      </div>
+      {!compact && (
+        <div className="tool-group" role="group" aria-label="File">
+          {rest}
+        </div>
+      )}
+      <button type="button" className="primary" onClick={onShare}>
         Share
       </button>
-      {!compact && rest}
       {compact && (
         <>
           <button

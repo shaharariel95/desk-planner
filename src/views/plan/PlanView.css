@@ -111,6 +111,14 @@
   stroke-width: 1.8;
 }
 
+.plan .item.selected .item-body {
+  fill: var(--highlighter);
+}
+
+.plan .item-rug.selected .item-body {
+  fill-opacity: 0.5;
+}
+
 .plan .workstation {
   cursor: grab;
   outline: none;
@@ -165,6 +173,10 @@
 .plan .workstation:focus-visible .ws-desk-top {
   stroke: var(--focus);
   stroke-width: 1.8;
+}
+
+.plan .workstation.selected .ws-desk-top {
+  fill: var(--highlighter);
 }
 
 .plan .redline {

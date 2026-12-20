@@ -4,14 +4,18 @@
 @import '@fontsource/jetbrains-mono/700.css';
 
 :root {
-  --vellum: #e9edec;
+  --vellum: #e3e8e6;
   --vellum-raised: #f4f6f5;
+  --sheet: #fbfcfa;
+  --sheet-edge: #c9d1ce;
   --graphite: #2b3036;
   --graphite-soft: #5b636c;
   --non-photo-blue: #9cc9d9;
   --redline: #b3261e;
   --ochre: #8a5a00;
-  --focus: #1f5fa8;
+  --ink: #1f4e79;
+  --highlighter: #f4d35e;
+  --focus: var(--ink);
 
   --font-ui: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-figures: 'JetBrains Mono', ui-monospace, monospace;

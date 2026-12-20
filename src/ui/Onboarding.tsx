@@ -249,7 +249,9 @@ export function Onboarding({ units, onUnits, onFinish, onDemo, onSkip }: Onboard
           <button type="button" className="quiet" onClick={() => advance(withStep(true))}>
             Skip this step
           </button>
-          <button type="submit">{last ? 'Make my plan' : 'Next'}</button>
+          <button type="submit" className="primary">
+            {last ? 'Make my plan' : 'Next'}
+          </button>
         </div>
       </form>
     </main>
