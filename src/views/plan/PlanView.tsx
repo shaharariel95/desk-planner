@@ -1,11 +1,12 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useId, useRef, type KeyboardEvent } from 'react'
 import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult } from '../../domain/checks/types'
 import type { Box2 } from '../../domain/geometry/box'
+import { offsetPolygon, roomPolygon } from '../../domain/geometry/polygon'
 import { insetQuad, quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
-import type { Rotation, Vec2 } from '../../domain/model'
+import type { Rotation, Vec2, Wall } from '../../domain/model'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
-import { roomBounds } from '../../domain/walls'
+import { isRectangle, roomBounds, wallFrame } from '../../domain/walls'
 import type { Action, EditorState } from '../../state/actions'
 import { Dimension } from '../Dimension'
 import { PLAN_MARGIN } from '../margins'
@@ -96,6 +97,34 @@ function cloudPath(shape: Quad, pad = 5, bump = 9): string {
   return d
 }
 
+const GRID_STEP = 10
+
+/** Grid line positions strictly between `from` and `to`, on multiples of the grid step. */
+function gridSteps(from: number, to: number): number[] {
+  const steps: number[] = []
+  for (let v = Math.floor(from / GRID_STEP) * GRID_STEP + GRID_STEP; v < to; v += GRID_STEP) {
+    steps.push(v)
+  }
+  return steps
+}
+
+function pointsOf(ps: readonly Vec2[]): string {
+  return ps.map((p) => `${p.x},${p.y}`).join(' ')
+}
+
+function pathOf(ps: readonly Vec2[]): string {
+  return `M ${ps.map((p) => `${p.x} ${p.y}`).join(' L ')} Z`
+}
+
+/** A cut through the wall between two points on it, drawn in the wall's own frame (wall thickness above y = start.y). */
+function wallCut(scene: Scene, wall: Wall, a: Vec2, b: Vec2): { transform: string; x: number; y: number; width: number } {
+  const { start, dir } = wallFrame(scene.room, wall)
+  const along = (p: Vec2): number => (p.x - start.x) * dir.x + (p.y - start.y) * dir.y
+  const u0 = Math.min(along(a), along(b))
+  const degrees = Math.round(((Math.atan2(dir.y, dir.x) * 180) / Math.PI) * 1e6) / 1e6 + 0
+  return { transform: `rotate(${degrees} ${start.x} ${start.y})`, x: start.x + u0, y: start.y - WALL, width: Math.abs(along(b) - along(a)) }
+}
+
 function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
   const a = leafEnd(door, fromDeg)
   const b = leafEnd(door, toDeg)
@@ -106,7 +135,8 @@ function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
 
 export function PlanView({ scene, checks, state, dispatch, description, ghost, margin = PLAN_MARGIN, size }: PlanViewProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
-  const { w: roomW, d: roomD } = roomBounds(scene.room)
+  const clipId = `floor-clip-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const bounds = roomBounds(scene.room)
   const status = worstStatusById(checks)
   const isWorkstation = (id: string): boolean => scene.workstations.some((w) => w.id === id)
   const drag = useDrag(svgRef, scene.room, state.snap, (id, x, y) =>
@@ -168,10 +198,11 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
     }
   }
 
-  const gridLines: number[] = []
-  for (let v = 10; v < Math.max(roomW, roomD); v += 10) {
-    gridLines.push(v)
-  }
+  const floor = roomPolygon(scene.room)
+  const outer = offsetPolygon(floor, WALL)
+  const gridXs = gridSteps(bounds.x, bounds.x + bounds.w)
+  const gridYs = gridSteps(bounds.y, bounds.y + bounds.d)
+  const wallCount = scene.room.corners.length
   const ordered = scene.boxes
     .filter((b) => b.workstationId === undefined)
     .sort((a, b) => Number(b.role === 'rug') - Number(a.role === 'rug'))
@@ -181,7 +212,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
     <svg
       ref={svgRef}
       className="plan"
-      viewBox={`${-margin} ${-margin} ${roomW + margin * 2} ${roomD + margin * 2}`}
+      viewBox={`${bounds.x - margin} ${bounds.y - margin} ${bounds.w + margin * 2} ${bounds.d + margin * 2}`}
       style={size}
       role="group"
       aria-labelledby="plan-title"
@@ -192,7 +223,11 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         }
       }}
     >
-      <title id="plan-title">Plan view of the room, {roomW} by {roomD} cm</title>
+      <title id="plan-title">
+        {isRectangle(scene.room)
+          ? `Plan view of the room, ${bounds.w} by ${bounds.d} cm`
+          : `Plan view of the room, ${wallCount} walls, ${bounds.w} by ${bounds.d} cm overall`}
+      </title>
       <desc id="plan-desc">{ghost ? `${description} Ghost: the ${ghost.name} layout.` : description}</desc>
       <defs>
         <pattern id="wall-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -201,66 +236,45 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         <pattern id="rug-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
           <line x1="0" y1="0" x2="0" y2="6" className="rug-line" />
         </pattern>
+        <clipPath id={clipId}>
+          <polygon points={pointsOf(floor)} />
+        </clipPath>
       </defs>
 
-      <rect x={0} y={0} width={roomW} height={roomD} className="floor" />
-      <g className="grid" aria-hidden="true">
-        {gridLines.map((v) => (
-          <g key={v} className={v % 50 === 0 ? 'grid-major' : undefined}>
-            {v < roomW && <line x1={v} y1={0} x2={v} y2={roomD} />}
-            {v < roomD && <line x1={0} y1={v} x2={roomW} y2={v} />}
+      <polygon points={pointsOf(floor)} className="floor" />
+      <g className="grid" aria-hidden="true" clipPath={`url(#${clipId})`}>
+        {gridXs.map((v) => (
+          <g key={`x${v}`} className={v % 50 === 0 ? 'grid-major' : undefined}>
+            <line x1={v} y1={bounds.y} x2={v} y2={bounds.y + bounds.d} />
+          </g>
+        ))}
+        {gridYs.map((v) => (
+          <g key={`y${v}`} className={v % 50 === 0 ? 'grid-major' : undefined}>
+            <line x1={bounds.x} y1={v} x2={bounds.x + bounds.w} y2={v} />
           </g>
         ))}
       </g>
 
-      <path
-        className="wall"
-        fillRule="evenodd"
-        d={`M ${-WALL} ${-WALL} H ${roomW + WALL} V ${roomD + WALL} H ${-WALL} Z M 0 0 V ${roomD} H ${roomW} V 0 Z`}
-      />
+      <path className="wall" fillRule="evenodd" d={`${pathOf(outer)} ${pathOf(floor)}`} />
 
       {scene.windows.map((w) => {
-        const minX = Math.min(w.from.x, w.to.x)
-        const minY = Math.min(w.from.y, w.to.y)
-        const horizontal = w.from.y === w.to.y
-        const box = horizontal
-          ? { x: minX, y: minY === 0 ? -WALL : minY, w: Math.abs(w.to.x - w.from.x), h: WALL }
-          : { x: minX === 0 ? -WALL : minX, y: minY, w: WALL, h: Math.abs(w.to.y - w.from.y) }
+        const cut = wallCut(scene, w.wall, w.from, w.to)
         return (
-          <g key={w.id} className="window">
-            <rect x={box.x} y={box.y} width={box.w} height={box.h} className="opening-cut" />
-            {horizontal ? (
-              <>
-                <line x1={box.x} y1={box.y + 3.5} x2={box.x + box.w} y2={box.y + 3.5} />
-                <line x1={box.x} y1={box.y + 6.5} x2={box.x + box.w} y2={box.y + 6.5} />
-              </>
-            ) : (
-              <>
-                <line x1={box.x + 3.5} y1={box.y} x2={box.x + 3.5} y2={box.y + box.h} />
-                <line x1={box.x + 6.5} y1={box.y} x2={box.x + 6.5} y2={box.y + box.h} />
-              </>
-            )}
+          <g key={w.id} className="window" transform={cut.transform}>
+            <rect x={cut.x} y={cut.y} width={cut.width} height={WALL} className="opening-cut" />
+            <line x1={cut.x} y1={cut.y + 3.5} x2={cut.x + cut.width} y2={cut.y + 3.5} />
+            <line x1={cut.x} y1={cut.y + 6.5} x2={cut.x + cut.width} y2={cut.y + 6.5} />
           </g>
         )
       })}
 
-      {[...scene.doors.map((d) => ({ id: d.id, a: d.hinge, b: leafEnd(d, 0) })), ...scene.passages.map((p) => ({ id: p.id, a: p.from, b: p.to }))].map(
-        ({ id, a, b }) => {
-          const x = Math.min(a.x, b.x)
-          const y = Math.min(a.y, b.y)
-          const horizontal = a.y === b.y
-          return (
-            <rect
-              key={id}
-              className="opening-cut"
-              x={horizontal ? x : x === 0 ? -WALL : x}
-              y={horizontal ? (y === 0 ? -WALL : y) : y}
-              width={horizontal ? Math.abs(b.x - a.x) : WALL}
-              height={horizontal ? WALL : Math.abs(b.y - a.y)}
-            />
-          )
-        },
-      )}
+      {[
+        ...scene.doors.map((d) => ({ id: d.id, wall: d.wall, a: d.hinge, b: leafEnd(d, 0) })),
+        ...scene.passages.map((p) => ({ id: p.id, wall: p.wall, a: p.from, b: p.to })),
+      ].map(({ id, wall, a, b }) => {
+        const cut = wallCut(scene, wall, a, b)
+        return <rect key={id} className="opening-cut" transform={cut.transform} x={cut.x} y={cut.y} width={cut.width} height={WALL} />
+      })}
 
       {scene.doors.map((door) => {
         const sweep = sweepSceneDoor(scene, door)
@@ -278,7 +292,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
 
       {ghost && (
         <g className="ghost" aria-hidden="true">
-          <rect x={0} y={0} width={roomBounds(ghost.scene.room).w} height={roomBounds(ghost.scene.room).d} className="ghost-room" />
+          <polygon points={pointsOf(roomPolygon(ghost.scene.room))} className="ghost-room" />
           {ghost.scene.boxes.map((b) => (
             <rect key={b.id} {...bodyOf(b.shape, b.angle, b.box)} />
           ))}

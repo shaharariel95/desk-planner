@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { demoAfterWs, demoBeforeWs, testItem } from '../../domain/checks/testLayouts'
+import { demoAfterWs, demoBeforeWs, lRoom, testItem } from '../../domain/checks/testLayouts'
 import { quadCentre } from '../../domain/geometry/shape'
 import { blankLayout } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
@@ -245,6 +245,35 @@ describe('touch drags', () => {
     fireEvent.pointerMove(ws, { ...touch, clientX: 170, clientY: 70 })
     fireEvent.pointerUp(ws, { ...touch, clientX: 170, clientY: 70 })
     expect(moves()).toHaveLength(1)
+  })
+})
+
+describe('room outline', () => {
+  function renderL() {
+    const layout = {
+      ...blankLayout(),
+      room: lRoom(),
+      openings: [{ kind: 'window' as const, id: 'win', wall: 'c3', offset: 40, width: 60, sill: 90, height: 120 }],
+    }
+    const state = { ...initialEditorState(), layout }
+    return render(<PlanView scene={resolveScene(layout)} checks={[]} state={state} dispatch={() => {}} description="Room." />)
+  }
+
+  it('draws an L as a six-cornered floor with its walls around it', () => {
+    const { container } = renderL()
+    expect(container.querySelector('polygon.floor')?.getAttribute('points')?.trim().split(/\s+/)).toHaveLength(6)
+    expect(container.querySelector('title')?.textContent).toBe('Plan view of the room, 6 walls, 300 by 300 cm overall')
+  })
+
+  it('draws a window turned to its wall', () => {
+    const { container } = renderL()
+    expect(container.querySelector('g.window')?.getAttribute('transform')).toMatch(/rotate\(90 /)
+  })
+
+  it('keeps the rectangle title', () => {
+    const state = initialEditorState()
+    const { container } = render(<PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={() => {}} description="Room." />)
+    expect(container.querySelector('title')?.textContent).toBe('Plan view of the room, 300 by 300 cm')
   })
 })
 
