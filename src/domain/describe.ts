@@ -141,6 +141,9 @@ function describeOpening(o: ElevationOpening, units: Units): string {
   if (o.kind === 'window') {
     return `Window ${len(o.w)} wide, sill at ${len(o.z)}.`
   }
+  if (o.kind === 'patio') {
+    return `Patio door ${len(o.w)} wide.`
+  }
   return `Open doorway ${len(o.w)} wide.`
 }
 

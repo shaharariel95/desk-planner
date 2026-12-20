@@ -18,6 +18,8 @@ import { useDrag, type DragPreview } from './useDrag'
 import './PlanView.css'
 
 const WALL = 10
+/** How far each patio pane runs past the centre, behind the other. */
+const PANE_OVERLAP = 5
 
 interface PlanViewProps {
   scene: Scene
@@ -265,6 +267,22 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             <rect x={cut.x} y={cut.y} width={cut.width} height={WALL} className="opening-cut" />
             <line x1={cut.x} y1={cut.y + 3.5} x2={cut.x + cut.width} y2={cut.y + 3.5} />
             <line x1={cut.x} y1={cut.y + 6.5} x2={cut.x + cut.width} y2={cut.y + 6.5} />
+          </g>
+        )
+      })}
+
+      {scene.patios.map((p) => {
+        const cut = wallCut(scene, p.wall, p.from, p.to)
+        const clear = wallCut(scene, p.wall, p.clearFrom, p.clearTo)
+        const fixedX = clear.x === cut.x ? cut.x + clear.width : cut.x
+        const overlap = (x: number): [number, number] => (x === cut.x ? [x, x + cut.width / 2 + PANE_OVERLAP] : [x - PANE_OVERLAP, x + cut.width / 2])
+        const [s0, s1] = overlap(clear.x)
+        const [f0, f1] = overlap(fixedX)
+        return (
+          <g key={p.id} className="patio" transform={cut.transform}>
+            <rect x={cut.x} y={cut.y} width={cut.width} height={WALL} className="opening-cut" />
+            <line x1={f0} y1={cut.y + 3.5} x2={f1} y2={cut.y + 3.5} />
+            <line x1={s0} y1={cut.y + 6.5} x2={s1} y2={cut.y + 6.5} />
           </g>
         )
       })}

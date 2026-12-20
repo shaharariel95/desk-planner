@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runChecks } from '../../domain/checks/runChecks'
-import { demoAfterWs, lRoom, testItem } from '../../domain/checks/testLayouts'
+import { demoAfterWs, lRoom, patioRoom, testItem } from '../../domain/checks/testLayouts'
 import { blankLayout, type Layout, type Wall } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
 import { ElevationView } from './ElevationView'
@@ -19,6 +19,15 @@ describe('ElevationView', () => {
     renderWall({ ...blankLayout(), room: lRoom(), openings: [] }, 'c3')
     expect(screen.getAllByRole('radio')).toHaveLength(6)
     expect(screen.getByRole('img', { name: 'Wall 4 elevation, 150 cm by 250 cm' })).toBeTruthy()
+  })
+
+  it('draws a patio door as glazing with a mullion at its centre', () => {
+    const { container } = renderWall(patioRoom('start'), 'back')
+    const patio = container.querySelector('g.el-patio')
+    expect(patio?.querySelector('rect')?.getAttribute('width')).toBe('180')
+    const mullion = patio?.querySelector('line.el-mullion')
+    expect(mullion?.getAttribute('x1')).toBe('150')
+    expect(mullion?.getAttribute('x2')).toBe('150')
   })
 
   it('titles the drawing by wall and size', () => {

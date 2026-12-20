@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { demoAfterWs, demoBeforeWs, lRoom, testItem } from '../../domain/checks/testLayouts'
+import { demoAfterWs, demoBeforeWs, lRoom, patioRoom, testItem } from '../../domain/checks/testLayouts'
 import { quadCentre } from '../../domain/geometry/shape'
 import { useReducer } from 'react'
 import { blankLayout, type Layout } from '../../domain/model'
@@ -343,6 +343,16 @@ describe('room outline', () => {
     const { container } = renderL()
     expect(container.querySelector('polygon.floor')?.getAttribute('points')?.trim().split(/\s+/)).toHaveLength(6)
     expect(container.querySelector('title')?.textContent).toBe('Plan view of the room, 6 walls, 300 by 300 cm overall')
+  })
+
+  it('draws a patio door as a cut with two sliding panes', () => {
+    const layout = patioRoom('start')
+    const state = { ...initialEditorState(), layout }
+    const { container } = render(<PlanView scene={resolveScene(layout)} checks={[]} state={state} dispatch={() => {}} description="Room." />)
+    const patios = container.querySelectorAll('g.patio')
+    expect(patios).toHaveLength(1)
+    expect(patios[0]!.querySelectorAll('.opening-cut')).toHaveLength(1)
+    expect(patios[0]!.querySelectorAll('line')).toHaveLength(2)
   })
 
   it('draws a window turned to its wall', () => {

@@ -69,6 +69,15 @@
   stroke-width: 1.2;
 }
 
+.el-patio rect {
+  fill: var(--vellum-raised);
+}
+
+.el-mullion {
+  stroke: var(--graphite);
+  stroke-width: 1.2;
+}
+
 .el-face rect {
   fill: var(--vellum);
   stroke: var(--graphite);

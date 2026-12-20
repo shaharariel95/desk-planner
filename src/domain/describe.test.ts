@@ -101,4 +101,8 @@ describe('patio doors in the text', () => {
   it('gives the width and the clear opening', () => {
     expect(describeLayout(resolveScene(patioRoom('start')), [], 'cm')).toContain('Patio door on the back wall, 180 cm wide, opening 90 cm.')
   })
+
+  it('names it in the elevation text', () => {
+    expect(describeElevation(resolveScene(patioRoom('start')), 'back', 'cm')).toContain('Patio door 180 cm wide.')
+  })
 })

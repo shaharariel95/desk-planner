@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demoAfterWs, lRoom, testItem, testWorkstation } from './checks/testLayouts'
+import { demoAfterWs, lRoom, patioRoom, testItem, testWorkstation } from './checks/testLayouts'
 import { elevationOf, wallPanels, type ElevationRect } from './elevation'
 import { blankLayout, type Layout, type Wall } from './model'
 import { resolveScene } from './scene/resolveScene'
@@ -83,6 +83,11 @@ describe('elevationOf', () => {
     const scene = resolveScene(layout)
     expect(elevationOf(scene, 'left').faces.map((f) => f.sourceId)).toEqual(['socket'])
     expect(elevationOf(scene, 'back').faces).toEqual([])
+  })
+
+  it('shows a patio door from the floor on its wall', () => {
+    const e = elevationOf(resolveScene(patioRoom('start')), 'back')
+    expect(e.openings).toEqual([{ id: 'patio', kind: 'patio', hinge: null, u: 60, w: 180, z: 0, h: 210 }])
   })
 
   it('has no faces or openings in an empty room', () => {
