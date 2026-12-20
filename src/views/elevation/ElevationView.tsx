@@ -8,7 +8,7 @@ import { formatLength, type Units } from '../../domain/units'
 import { wallName } from '../../domain/walls'
 import { Dimension } from '../Dimension'
 import type { DimLine } from '../plan/dimensions'
-import { worstStatusById } from '../status'
+import { partStatus, worstStatusById } from '../status'
 import './ElevationView.css'
 
 const MARGIN = 34
@@ -88,8 +88,7 @@ export function ElevationView({ scene, checks, wall, onWall, units }: ElevationV
           </g>
         ))}
         {e.faces.map((f) => {
-          const ofWorkstation = workstationIds.has(f.sourceId)
-          const flagged = status.get(f.id) ?? (!ofWorkstation || f.role === 'desk-top' ? status.get(f.sourceId) : undefined)
+          const flagged = partStatus(status, workstationIds, f)
           return (
             <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`}>
               <rect x={f.u} y={svgY(f.z + f.h)} width={f.w} height={f.h} />
