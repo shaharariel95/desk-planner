@@ -22,6 +22,7 @@ interface DragStart {
 
 const DRAG_THRESHOLD_PX = 3
 export const LONG_PRESS_MS = 350
+const TOUCH_SLOP_PX = 10
 
 function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Vec2 {
   const matrix = svg.getScreenCTM()
@@ -55,11 +56,14 @@ export function useDrag(
     if (!s || !svg) {
       return null
     }
-    if (Math.hypot(e.clientX - s.client.x, e.clientY - s.client.y) >= DRAG_THRESHOLD_PX) {
-      if (!s.armed) {
+    const distance = Math.hypot(e.clientX - s.client.x, e.clientY - s.client.y)
+    if (!s.armed) {
+      if (distance > TOUCH_SLOP_PX) {
         cancel()
-        return null
       }
+      return null
+    }
+    if (distance >= DRAG_THRESHOLD_PX) {
       s.dragging = true
     }
     if (!s.dragging) {

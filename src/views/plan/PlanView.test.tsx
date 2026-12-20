@@ -110,6 +110,17 @@ describe('touch drags', () => {
     fireEvent.pointerUp(ws, { ...touch, clientX: 170, clientY: 70 })
     expect(moves()).toHaveLength(1)
   })
+
+  it('keeps a long press going through small finger drift', () => {
+    vi.useFakeTimers()
+    const { ws, moves } = renderWs()
+    fireEvent.pointerDown(ws, { ...touch, clientX: 200, clientY: 40 })
+    fireEvent.pointerMove(ws, { ...touch, clientX: 206, clientY: 44 })
+    vi.advanceTimersByTime(LONG_PRESS_MS)
+    fireEvent.pointerMove(ws, { ...touch, clientX: 170, clientY: 70 })
+    fireEvent.pointerUp(ws, { ...touch, clientX: 170, clientY: 70 })
+    expect(moves()).toHaveLength(1)
+  })
 })
 
 describe('ghost layout', () => {
