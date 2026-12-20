@@ -40,7 +40,7 @@
 - Test: `src/App.test.tsx`
 
 **Interfaces:**
-- Produces: CSS custom properties `--sheet`, `--ink`, `--highlighter` used by Tasks 2–5; class `.paper` wrapping the drawing and the title block; class `.hint` for the moved help line.
+- Produces: CSS custom properties `--sheet`, `--ink`, `--highlighter` used by Tasks 2–5; class `.paper` wrapping the drawing and the title block; class `.sheet-hint` for the moved help line.
 
 - [ ] **Step 1: Write the failing test** in `src/App.test.tsx`, a new `describe('drawing sheet')`:
 
@@ -56,7 +56,7 @@ it('puts the drawing and its title block on one sheet, with the hint below it', 
 ```
 
 - [ ] **Step 2: Run it** — `npx vitest run src/App.test.tsx -t "one sheet"`. Expected: FAIL (`paper` is null).
-- [ ] **Step 3: Markup.** In `App.tsx`, wrap the `sheet-drawing` div and the `TitleBlock` in `<div className="paper">`; the title block becomes the paper's last child, full width. Move "Layout as text" `<details>` out of the paper, after it. Move the hint `<p>` from the header to just after the paper, with `className="hint"`. Remove `.sheet-footer` if it is left empty (and its CSS).
+- [ ] **Step 3: Markup.** In `App.tsx`, wrap the `sheet-drawing` div and the `TitleBlock` in `<div className="paper">`; the title block becomes the paper's last child, full width. Move "Layout as text" `<details>` out of the paper, after it. Move the hint `<p>` from the header to just after the paper, with `className="sheet-hint"`. Remove `.sheet-footer` if it is left empty (and its CSS).
 - [ ] **Step 4: Tokens and CSS.** Set the tokens above in `index.css` (keep `--vellum-raised` for form fields; body background `--vellum`). `.paper`: `--sheet` background, 1px `#C9D1CE` border, one shadow `0 14px 30px -18px rgb(43 48 54 / 0.45)`. Title block: one row of five cells along the paper's bottom edge, 1.5px graphite top rule, wraps to two rows under 767px. Tabs: text tabs on the table, active tab `--ink` with a 3px underline. Header bottom rule 1px `#C9D1CE`. Dialogs and `.status-message` on `--sheet`. Height of `.sheet-drawing` keeps the plan fitting the viewport at 1280×800 with the title block visible.
 - [ ] **Step 5: Run it** — same command. Expected: PASS. Then `npm test`, typecheck, lint. Expected: all green.
 - [ ] **Step 6: Browser check** at 1280×800 and 360×800 (dev server): plan, elevations and 3D tabs each sit on the paper with the title block visible; no overflow.
