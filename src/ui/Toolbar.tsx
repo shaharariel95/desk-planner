@@ -8,13 +8,17 @@ interface ToolbarProps {
   onShare: () => void
   onSaveFile: () => void
   onOpenFile: (file: File) => void
+  canExport: boolean
+  onExport: (format: 'svg' | 'png') => void
 }
+
+const NO_EXPORT = 'Export is available for the plan and wall elevations.'
 
 function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement
 }
 
-export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onShare, onSaveFile, onOpenFile }: ToolbarProps) {
+export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onShare, onSaveFile, onOpenFile, canExport, onExport }: ToolbarProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || isTextField(e.target)) {
@@ -62,6 +66,12 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onShare, onSaveFile,
           }}
         />
       </label>
+      <button type="button" onClick={() => onExport('svg')} disabled={!canExport} title={canExport ? undefined : NO_EXPORT}>
+        Export SVG
+      </button>
+      <button type="button" onClick={() => onExport('png')} disabled={!canExport} title={canExport ? undefined : NO_EXPORT}>
+        Export PNG
+      </button>
     </div>
   )
 }

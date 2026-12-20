@@ -10,6 +10,7 @@ import { initialEditorState } from './state/reducer'
 import { encodeShare, shareHash } from './state/shareLink'
 import { useEditor } from './state/useEditor'
 import { download } from './ui/download'
+import { serializeSvg, svgToPng, viewBoxSize } from './ui/exportDrawing'
 import { Panel } from './ui/Panel'
 import { ShareDialog } from './ui/ShareDialog'
 import { StatusMessage } from './ui/StatusMessage'
@@ -91,6 +92,25 @@ function App({ initial, initialNotice = null }: AppProps) {
   const [view, setView] = useState<SheetView>('plan')
   const [wall, setWall] = useState<Wall>('back')
   const drawing = { plan: 'plan view', elevation: `${wallName(wall).toLowerCase()} elevation`, '3d': '3D view' }[view]
+  const drawingRef = useRef<HTMLDivElement>(null)
+
+  const exportDrawing = async (format: 'svg' | 'png'): Promise<void> => {
+    const svg = drawingRef.current?.querySelector('svg')
+    if (!svg) {
+      return
+    }
+    const text = serializeSvg(svg)
+    const name = fileName(`${state.layout.name} ${view === 'plan' ? 'plan' : wallName(wall)}`, format)
+    if (format === 'svg') {
+      download(new Blob([text], { type: 'image/svg+xml' }), name)
+      return
+    }
+    try {
+      download(await svgToPng(text, svg.clientWidth || viewBoxSize(svg).width), name)
+    } catch {
+      setNotice("The PNG couldn't be made in this browser, so export an SVG instead.")
+    }
+  }
 
   return (
     <div className="app">
@@ -105,13 +125,15 @@ function App({ initial, initialNotice = null }: AppProps) {
           onShare={share}
           onSaveFile={saveFile}
           onOpenFile={(file) => void openFile(file)}
+          canExport={view !== '3d'}
+          onExport={(format) => void exportDrawing(format)}
         />
       </header>
       <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
       <main className="workspace">
         <div className="sheet">
           <ViewTabs view={view} onChange={setView} />
-          <div className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
+          <div ref={drawingRef} className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
             {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} ghost={ghost} />}
             {view === 'elevation' && <ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />}
             {view === '3d' && <ThreeTab scene={scene} checks={checks} units={state.units} description={description.join(' ')} />}
