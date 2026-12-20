@@ -66,6 +66,13 @@ describe('first visit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(screen.getByText('Blank room, plan view')).toBeTruthy()
   })
+
+  it('moves focus to the page heading after a preset is chosen', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'New plan' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Bedroom office/ }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Desk Planner' }))
+  })
 })
 
 describe('autosave', () => {

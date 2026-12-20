@@ -58,8 +58,11 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
   }, [onboarding])
 
   const choosePreset = (id: Preset['id']): void => {
-    setChoosingPlan(false)
-    setOnboarding(false)
+    flushSync(() => {
+      setChoosingPlan(false)
+      setOnboarding(false)
+    })
+    appHeading.current?.focus()
     const layout = presetById(id).layout()
     if (id === 'small-office-after') {
       dispatch({ type: 'replacePlan', layout, compareWith: presetById('small-office-before').layout() })
