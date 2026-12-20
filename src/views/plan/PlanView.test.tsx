@@ -78,6 +78,69 @@ describe('turned items in the plan', () => {
   })
 })
 
+describe('rotate knob', () => {
+  function renderKnob(selectedId: string) {
+    const actions: Action[] = []
+    const base = demoAfterWs()
+    const layout = { ...base, items: [...base.items, testItem({ id: 'desk', label: 'Desk', x: 60, y: 150, w: 120, d: 60 })] }
+    const state = { ...initialEditorState(), layout, selectedId }
+    const { container } = render(
+      <PlanView scene={resolveScene(layout)} checks={[]} state={state} dispatch={(a) => actions.push(a)} description="Plan" />,
+    )
+    return { actions, knob: container.querySelector('[data-testid="rotate-knob"]') }
+  }
+
+  function dragKnob(knob: Element, to: { x: number; y: number }): void {
+    const hit = knob.querySelector('.knob-hit')!
+    const x = Number(hit.getAttribute('cx'))
+    const y = Number(hit.getAttribute('cy'))
+    fireEvent.pointerDown(hit, { button: 0, pointerId: 1, clientX: x, clientY: y })
+    fireEvent.pointerMove(hit, { pointerId: 1, clientX: to.x, clientY: to.y })
+  }
+
+  it('shows the knob only on a selected floor item', () => {
+    const { knob } = renderKnob('desk')
+    expect(knob?.getAttribute('aria-hidden')).toBe('true')
+    expect(knob?.querySelectorAll('[tabindex]')).toHaveLength(0)
+    cleanup()
+    expect(renderKnob('shelf').knob).toBeNull()
+    cleanup()
+    expect(renderKnob('ws').knob).not.toBeNull()
+  })
+
+  it('puts the knob above the back edge, square to it', () => {
+    const hit = renderKnob('desk').knob!.querySelector('.knob-hit')!
+    expect(Number(hit.getAttribute('cx'))).toBeCloseTo(120, 9)
+    expect(Number(hit.getAttribute('cy'))).toBeCloseTo(150 - 24, 9)
+    expect(Number(hit.getAttribute('r'))).toBeGreaterThanOrEqual(12)
+  })
+
+  it('turns the item when the knob is dragged, without moving it', () => {
+    const { actions, knob } = renderKnob('desk')
+    dragKnob(knob!, { x: 220, y: 180 })
+    fireEvent.pointerUp(knob!.querySelector('.knob-hit')!, { pointerId: 1 })
+    const turns = actions.filter((a) => a.type === 'turnItem')
+    expect(turns).toEqual([{ type: 'turnItem', id: 'desk', rotation: 90, gesture: expect.any(String) }])
+    expect(actions.some((a) => a.type === 'moveItem' || a.type === 'select')).toBe(false)
+  })
+
+  it('turns a workstation with its own action', () => {
+    const { actions, knob } = renderKnob('ws')
+    dragKnob(knob!, { x: 1000, y: 40 })
+    expect(actions.filter((a) => a.type === 'turnWorkstation')).toHaveLength(1)
+  })
+
+  it('puts the start angle back when Escape is pressed mid-drag', () => {
+    const { actions, knob } = renderKnob('desk')
+    dragKnob(knob!, { x: 220, y: 180 })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    const turns = actions.filter((a) => a.type === 'turnItem')
+    expect(turns.map((a) => (a.type === 'turnItem' ? a.rotation : null))).toEqual([90, 0])
+    expect(new Set(turns.map((a) => (a.type === 'turnItem' ? a.gesture : null))).size).toBe(1)
+    expect(actions.some((a) => a.type === 'select')).toBe(false)
+  })
+})
+
 describe('workstation in the plan', () => {
   function renderWs() {
     const actions: Action[] = []

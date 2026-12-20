@@ -24,7 +24,7 @@ const DRAG_THRESHOLD_PX = 3
 export const LONG_PRESS_MS = 350
 const TOUCH_SLOP_PX = 10
 
-function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Vec2 {
+export function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Vec2 {
   const matrix = svg.getScreenCTM()
   if (!matrix) {
     return { x: clientX, y: clientY }

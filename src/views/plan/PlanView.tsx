@@ -3,14 +3,15 @@ import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult } from '../../domain/checks/types'
 import type { Box2 } from '../../domain/geometry/box'
 import { insetQuad, quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
-import type { Vec2 } from '../../domain/model'
+import type { Rotation, Vec2 } from '../../domain/model'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
 import type { Action, EditorState } from '../../state/actions'
 import { Dimension } from '../Dimension'
 import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
 import { dimensionLines } from './dimensions'
-import { useDrag } from './useDrag'
+import { RotateKnob } from './RotateKnob'
+import { useDrag, type DragPreview } from './useDrag'
 import './PlanView.css'
 
 const WALL = 10
@@ -52,6 +53,29 @@ function sizeLabel(label: string, shape: Quad, angle: number, at: Vec2): string 
   const { w, d } = quadSize(shape)
   const turned = angle === 0 ? '' : `, turned ${angle}°`
   return `${label}, ${Math.round(w)} by ${Math.round(d)} cm${turned}, at ${Math.round(at.x)}, ${Math.round(at.y)}`
+}
+
+interface KnobTarget {
+  shape: Quad
+  angle: Rotation
+  onTurn: (rotation: Rotation, gesture: string) => void
+}
+
+/** The selected floor item or workstation, where it is being dragged to if it is. */
+function knobTarget(scene: Scene, id: string | null, preview: DragPreview | null, dispatch: (action: Action) => void): KnobTarget | null {
+  const follow = (shape: Quad, box: Box2): Quad =>
+    preview && preview.id === id ? shifted(shape, preview.x - box.x, preview.y - box.y) : shape
+  const ws = scene.workstations.find((w) => w.id === id)
+  if (ws) {
+    const onTurn = (rotation: Rotation, gesture: string): void => dispatch({ type: 'turnWorkstation', id: ws.id, rotation, gesture })
+    return { shape: follow(ws.shape, ws.footprint), angle: ws.rotation, onTurn }
+  }
+  const b = scene.boxes.find((x) => x.sourceId === id && x.workstationId === undefined)
+  if (!b || b.role === 'wall-item' || b.role === 'wall-feature') {
+    return null
+  }
+  const onTurn = (rotation: Rotation, gesture: string): void => dispatch({ type: 'turnItem', id: b.sourceId, rotation, gesture })
+  return { shape: follow(b.shape, b.box), angle: b.angle, onTurn }
 }
 
 function cloudPath(shape: Quad, pad = 5, bump = 9): string {
@@ -150,6 +174,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
   const ordered = scene.boxes
     .filter((b) => b.workstationId === undefined)
     .sort((a, b) => Number(b.role === 'rug') - Number(a.role === 'rug'))
+  const knob = knobTarget(scene, state.selectedId, drag.preview, dispatch)
 
   return (
     <svg
@@ -357,6 +382,8 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       {dimensionLines(scene, state.selectedId).map((l, i) => (
         <Dimension key={i} line={l} units={state.units} />
       ))}
+
+      {knob && <RotateKnob {...knob} />}
     </svg>
   )
 }

@@ -31,6 +31,13 @@ describe('accessibility', () => {
     expect(await violations(container)).toEqual([])
   })
 
+  it('keeps axe clean with the knob showing', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Double bed' }))
+    expect(container.querySelector('[data-testid="rotate-knob"]')).not.toBeNull()
+    expect(await violations(container)).toEqual([])
+  })
+
   it('adds, edits and removes a wall feature with no axe violations', async () => {
     const { container } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Add wall feature' }))
