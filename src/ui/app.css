@@ -135,7 +135,8 @@
 
 .toolbar button.quiet:hover,
 .toolbar .file-button:hover {
-  background: var(--vellum-raised);
+  border-color: var(--sheet-edge);
+  background: var(--sheet);
 }
 
 .toolbar button.quiet:disabled,
@@ -146,7 +147,8 @@
   opacity: 0.55;
 }
 
-.toolbar button.outlined {
+.toolbar button.outlined,
+.toolbar button.outlined:hover {
   border-color: var(--graphite);
 }
 
