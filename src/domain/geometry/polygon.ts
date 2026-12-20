@@ -99,19 +99,20 @@ export function quadOutsideRoom(q: Quad, room: Room): number {
   return out <= EPS ? 0 : out
 }
 
-/** Distance along `dir` (a unit vector) from `p` to the nearest wall ahead, or Infinity. */
+/** Distance along `dir` (a unit vector) from `p` to the nearest wall it walks into from inside, or Infinity. */
 export function rayToWalls(room: Room, p: Vec2, dir: Vec2): number {
   let best = Infinity
   for (const [a, b] of edges(roomPolygon(room))) {
     const e = { x: b.x - a.x, y: b.y - a.y }
     const denom = dir.x * e.y - dir.y * e.x
-    if (Math.abs(denom) <= EPS) {
+    const towardWall = dir.y * e.x - dir.x * e.y < 0
+    if (Math.abs(denom) <= EPS || !towardWall) {
       continue
     }
     const t = ((a.x - p.x) * e.y - (a.y - p.y) * e.x) / denom
     const u = ((a.x - p.x) * dir.y - (a.y - p.y) * dir.x) / denom
-    if (t > EPS && u >= -EPS && u <= 1 + EPS) {
-      best = Math.min(best, t)
+    if (t >= -EPS && u >= -EPS && u <= 1 + EPS) {
+      best = Math.min(best, Math.max(0, t))
     }
   }
   return best

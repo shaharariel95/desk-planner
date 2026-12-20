@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Layout, Room } from '../model'
 import { resolveScene } from '../scene/resolveScene'
 import { collisionChecks } from './collisions'
-import { demoAfterWs, demoBefore, demoBeforeWs, testItem } from './testLayouts'
+import { demoAfterWs, demoBefore, demoBeforeWs, lRoom, testItem } from './testLayouts'
 
 function run(layout: Layout) {
   return collisionChecks(resolveScene(layout))
@@ -87,6 +87,18 @@ describe('collisions', () => {
     const l = { ...demoBefore(), items: [testItem({ id: 'box', x: 0, y: 200, w: 30, d: 30 })], openings: [{ kind: 'door' as const, id: 'd', wall: 'left' as const, offset: 50, width: 80, height: 200, hinge: 'start' as const, swing: 'out' as const }] }
     const r = run(l).find((c) => c.id === 'collision:box:d')
     expect(r?.status).toBe('fail')
+  })
+
+  it('reports the inside corner of an L poking into an item', () => {
+    const diamond = testItem({ id: 'd', x: 145 - 55, y: 90, w: 110 / Math.SQRT2, d: 110 / Math.SQRT2, rotation: 45 })
+    const out = run({ ...demoBefore(), room: lRoom(), openings: [], items: [diamond] }).find((c) => c.id === 'outside:d')
+    expect(out?.value).toBeCloseTo(31.8, 1)
+  })
+
+  it('passes an item flush with both walls of an inside corner', () => {
+    const tucked = testItem({ id: 't', x: 100, y: 100, w: 50, d: 50 })
+    const results = run({ ...demoBefore(), room: lRoom(), openings: [], items: [tucked] })
+    expect(results.map((r) => r.id)).toEqual(['collisions'])
   })
 
   it('measures a box against a radiator on an angled wall', () => {

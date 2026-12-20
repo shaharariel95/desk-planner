@@ -4,6 +4,7 @@ import type { Rotation } from '../model'
 import type { Scene } from '../scene/types'
 import { rectRoom } from '../walls'
 import { aheadDistance, facingOf, frontEdgeOf, wallDistance } from './ahead'
+import { lRoom } from './testLayouts'
 
 const room = { room: rectRoom(300, 300, 250) } as Scene
 
@@ -36,6 +37,12 @@ describe('ahead of a front edge', () => {
     const b = turnedBounds(40, 20, 45)
     const obstacle = turnedRect({ x: centre.x - b.w / 2, y: centre.y - b.d / 2, ...b }, 40, 20, 45)
     expect(aheadDistance(frontEdgeOf(w), facing, obstacle)).toBeCloseTo(30, 9)
+  })
+
+  it('measures to the inner wall of an L, not to its bounds', () => {
+    const w = turnedRect({ x: 20, y: 170, ...turnedBounds(100, 60, 270) }, 100, 60, 270)
+    const l = { room: lRoom() } as Scene
+    expect(wallDistance(l, frontEdgeOf(w), facingOf(270))).toBeCloseTo(70, 9)
   })
 
   it('ignores items beside or behind a turned front', () => {

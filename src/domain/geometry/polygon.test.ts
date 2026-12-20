@@ -98,6 +98,8 @@ describe('polygon geometry', () => {
   it('casts a ray to the nearest wall', () => {
     expect(rayToWalls(lRoom(), { x: 100, y: 200 }, { x: 1, y: 0 })).toBe(50)
     expect(rayToWalls(lRoom(), { x: 100, y: 100 }, { x: 1, y: 0 })).toBe(200)
+    expect(rayToWalls(lRoom(), { x: 150, y: 200 }, { x: 1, y: 0 })).toBe(0)
+    expect(rayToWalls(lRoom(), { x: 0, y: 100 }, { x: 1, y: 0 })).toBe(300)
   })
 
   it('grows a polygon outward with mitred corners', () => {

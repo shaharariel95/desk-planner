@@ -1,5 +1,6 @@
 import { overlap2, type Box3 } from '../geometry/box'
-import { quadBounds, quadOpeningOverlap, quadOutsideAmount, quadOverlapDepth, type Quad } from '../geometry/shape'
+import { quadOutsideRoom } from '../geometry/polygon'
+import { quadBounds, quadOpeningOverlap, quadOverlapDepth, type Quad } from '../geometry/shape'
 import type { Room, Vec2, Wall } from '../model'
 import type { Scene } from '../scene/types'
 import { wallFrame } from '../walls'
@@ -82,7 +83,7 @@ export function collisionChecks(scene: Scene): CheckResult[] {
 
   const worstOutside = new Map<string, { label: string; out: number }>()
   for (const b of scene.boxes) {
-    const out = quadOutsideAmount(b.shape, scene.room)
+    const out = quadOutsideRoom(b.shape, scene.room)
     const prev = worstOutside.get(b.sourceId)
     if (out > 0 && (!prev || out > prev.out)) {
       const ws = scene.workstations.find((w) => w.id === b.workstationId)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demoAfterWs, testItem, testWorkstation } from './checks/testLayouts'
+import { demoAfterWs, lRoom, testItem, testWorkstation } from './checks/testLayouts'
 import { elevationOf, wallPanels, type ElevationRect } from './elevation'
 import { blankLayout, type Layout, type Wall } from './model'
 import { resolveScene } from './scene/resolveScene'
@@ -15,6 +15,21 @@ function sortRects(rects: ElevationRect[]): ElevationRect[] {
 }
 
 describe('elevationOf', () => {
+  it('shows only what stands in front of the inner wall of an L', () => {
+    const layout = emptyRoom({
+      room: lRoom(),
+      items: [
+        testItem({ id: 'front', x: 100, y: 200, w: 40, d: 40 }),
+        testItem({ id: 'past-end', x: 100, y: 20, w: 40, d: 40 }),
+        testItem({ id: 'behind', x: 160, y: 20, w: 40, d: 40 }),
+      ],
+    })
+    const e = elevationOf(resolveScene(layout), 'c3')
+    expect(e.length).toBe(150)
+    expect(e.faces.map((f) => f.sourceId)).toEqual(['front'])
+    expect(e.faces[0]).toMatchObject({ distance: 10, front: 50, u: 50, w: 40 })
+  })
+
   it("describes the demo after's back wall", () => {
     const e = elevationOf(resolveScene(demoAfterWs()), 'back')
     expect(e).toMatchObject({ wall: 'back', length: 274, height: 250 })

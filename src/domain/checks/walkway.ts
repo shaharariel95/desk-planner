@@ -1,9 +1,10 @@
 import { buildClearance, widestPath } from '../geometry/grid'
-import { quadCentre, quadOutsideAmount, type Quad } from '../geometry/shape'
+import { quadOutsideRoom } from '../geometry/polygon'
+import { quadCentre, type Quad } from '../geometry/shape'
 import type { Vec2, Wall } from '../model'
 import { workstationToRoomShape } from '../scene/frame'
 import type { Scene, SceneBox } from '../scene/types'
-import { wallFrame, wallLength } from '../walls'
+import { roomWalls, wallFrame } from '../walls'
 import { leafEnd, sweepSceneDoor } from './doorSwing'
 import { doorLabel, round } from './labels'
 import { ACCESS_OFFSET, BLOCKING_HEIGHT, GRID_CELL, WALKWAY_PASS, WALKWAY_WARN } from './thresholds'
@@ -16,8 +17,6 @@ interface Endpoint<G extends Vec2 | Quad = Vec2 | Quad> {
   sourceId: string
 }
 
-const WALLS: Wall[] = ['back', 'right', 'front', 'left']
-
 function along(scene: Scene, wall: Wall, p: Vec2): number {
   const { start, dir } = wallFrame(scene.room, wall)
   return (p.x - start.x) * dir.x + (p.y - start.y) * dir.y
@@ -26,8 +25,7 @@ function along(scene: Scene, wall: Wall, p: Vec2): number {
 /** Wall segments with the doorways and open passages cut out. */
 function wallSegments(scene: Scene): [Vec2, Vec2][] {
   const segments: [Vec2, Vec2][] = []
-  for (const wall of WALLS) {
-    const { start, dir } = wallFrame(scene.room, wall)
+  for (const { id: wall, start, dir, length } of roomWalls(scene.room)) {
     const gaps = [
       ...scene.doors.filter((d) => d.wall === wall).map((d) => [along(scene, wall, d.hinge), along(scene, wall, leafEnd(d, 0))]),
       ...scene.passages.filter((p) => p.wall === wall).map((p) => [along(scene, wall, p.from), along(scene, wall, p.to)]),
@@ -42,7 +40,6 @@ function wallSegments(scene: Scene): [Vec2, Vec2][] {
       }
       cursor = Math.max(cursor, g1)
     }
-    const length = wallLength(scene.room, wall)
     if (cursor < length) {
       segments.push([at(cursor), at(length)])
     }
@@ -88,7 +85,7 @@ function bedEndpoints(scene: Scene): Endpoint[] {
         .map(([p, q]) => stripOutside(p, q, centre, ACCESS_OFFSET))
         .sort((s, t) => quadCentre(s).y - quadCentre(t).y || quadCentre(s).x - quadCentre(t).x)
       return strips
-        .filter((s) => quadOutsideAmount(s, scene.room) === 0)
+        .filter((s) => quadOutsideRoom(s, scene.room) === 0)
         .map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: b.label, goal, sourceId: b.sourceId }))
     })
 }
@@ -100,7 +97,7 @@ function chairEndpoints(scene: Scene): Endpoint[] {
       return []
     }
     const goal = workstationToRoomShape(ws, { x: ws.chair.x, y: ws.chair.y + ws.chair.d, w: ws.chair.w, d: ACCESS_OFFSET })
-    return quadOutsideAmount(goal, scene.room) === 0 ? [{ id: `${ws.id}#chair`, label: `Chair at ${ws.label}`, goal, sourceId: ws.id }] : []
+    return quadOutsideRoom(goal, scene.room) === 0 ? [{ id: `${ws.id}#chair`, label: `Chair at ${ws.label}`, goal, sourceId: ws.id }] : []
   })
 }
 

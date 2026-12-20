@@ -1,9 +1,12 @@
 import type { Room, Vec2 } from '../model'
 import { pointBoxDistance, pointSegmentDistance } from './box'
 import { roomBounds } from '../walls'
+import { pointInPolygon, roomPolygon } from './polygon'
 import { pointInQuad, pointQuadDistance, quadBounds, type Quad } from './shape'
 
 export interface ClearanceGrid {
+  /** The corner of the room's bounds where cell 0 starts. */
+  origin: Vec2
   cols: number
   rows: number
   cell: number
@@ -29,9 +32,13 @@ export function buildClearance(room: Room, obstacles: Obstacles, cell: number): 
   const rows = Math.max(1, Math.ceil(bounds.d / cell))
   const clearance = new Float32Array(cols * rows)
   const shapes = obstacles.shapes.map((s) => ({ s, bounds: quadBounds(s), straight: isStraight(s) }))
+  const floor = roomPolygon(room)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const p = { x: (c + 0.5) * cell, y: (r + 0.5) * cell }
+      const p = { x: bounds.x + (c + 0.5) * cell, y: bounds.y + (r + 0.5) * cell }
+      if (!pointInPolygon(p, floor)) {
+        continue
+      }
       let best = Infinity
       for (const { s, bounds, straight } of shapes) {
         // The straight box is never farther than the shape it holds, so it can rule a shape out.
@@ -46,12 +53,12 @@ export function buildClearance(room: Room, obstacles: Obstacles, cell: number): 
       clearance[r * cols + c] = best === Infinity ? Math.max(bounds.w, bounds.d) : best
     }
   }
-  return { cols, rows, cell, clearance }
+  return { origin: { x: bounds.x, y: bounds.y }, cols, rows, cell, clearance }
 }
 
 function cellIndex(grid: ClearanceGrid, p: Vec2): number | null {
-  const c = Math.floor(p.x / grid.cell)
-  const r = Math.floor(p.y / grid.cell)
+  const c = Math.floor((p.x - grid.origin.x) / grid.cell)
+  const r = Math.floor((p.y - grid.origin.y) / grid.cell)
   if (c < 0 || r < 0 || c >= grid.cols || r >= grid.rows) {
     return null
   }
@@ -114,17 +121,21 @@ class MaxHeap {
 }
 
 function cellCentre(grid: ClearanceGrid, idx: number): Vec2 {
-  return { x: ((idx % grid.cols) + 0.5) * grid.cell, y: (Math.floor(idx / grid.cols) + 0.5) * grid.cell }
+  return {
+    x: grid.origin.x + ((idx % grid.cols) + 0.5) * grid.cell,
+    y: grid.origin.y + (Math.floor(idx / grid.cols) + 0.5) * grid.cell,
+  }
 }
 
 /** 1 for each cell whose centre lies in the region. */
 function regionCells(grid: ClearanceGrid, region: Quad): Uint8Array {
   const cells = new Uint8Array(grid.cols * grid.rows)
   const b = quadBounds(region)
-  const c0 = Math.max(0, Math.floor(b.x / grid.cell))
-  const c1 = Math.min(grid.cols - 1, Math.floor((b.x + b.w) / grid.cell))
-  const r0 = Math.max(0, Math.floor(b.y / grid.cell))
-  const r1 = Math.min(grid.rows - 1, Math.floor((b.y + b.d) / grid.cell))
+  const { x: ox, y: oy } = grid.origin
+  const c0 = Math.max(0, Math.floor((b.x - ox) / grid.cell))
+  const c1 = Math.min(grid.cols - 1, Math.floor((b.x + b.w - ox) / grid.cell))
+  const r0 = Math.max(0, Math.floor((b.y - oy) / grid.cell))
+  const r1 = Math.min(grid.rows - 1, Math.floor((b.y + b.d - oy) / grid.cell))
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
       const idx = r * grid.cols + c

@@ -2,6 +2,7 @@ import { sweepDoor, type DoorSweepResult } from '../geometry/doorSweep'
 import { segmentQuadDistance, type Quad } from '../geometry/shape'
 import type { Vec2 } from '../model'
 import type { Scene, SceneDoor } from '../scene/types'
+import { roomWalls } from '../walls'
 import { doorLabel, round } from './labels'
 import { DOOR_ANGLE_PASS, DOOR_ANGLE_WARN, PASSAGE_PASS, PASSAGE_WARN } from './thresholds'
 import { statusAtLeast, type CheckResult } from './types'
@@ -28,11 +29,19 @@ function obstaclesFor(scene: Scene, door: SceneDoor): Obstacle[] {
     .map((b) => ({ id: b.sourceId, label: b.label, shape: b.shape }))
 }
 
+const WALL_PREFIX = 'wall:'
+
+function wallsFor(scene: Scene, door: SceneDoor): { id: string; label: string; a: Vec2; b: Vec2 }[] {
+  return roomWalls(scene.room)
+    .filter((w) => w.id !== door.wall)
+    .map((w) => ({ id: `${WALL_PREFIX}${w.id}`, label: w.name, a: w.start, b: w.end }))
+}
+
 export function sweepSceneDoor(scene: Scene, door: SceneDoor): DoorSweepResult {
   if (door.swing === 'out') {
     return { maxAngle: 90, blockerId: null, contact: null }
   }
-  return sweepDoor({ ...door, length: door.width, obstacles: obstaclesFor(scene, door) })
+  return sweepDoor({ ...door, length: door.width, obstacles: obstaclesFor(scene, door), walls: wallsFor(scene, door) })
 }
 
 function swingResult(scene: Scene, door: SceneDoor, sweep: DoorSweepResult): CheckResult {
@@ -49,7 +58,8 @@ function swingResult(scene: Scene, door: SceneDoor, sweep: DoorSweepResult): Che
   const status = statusAtLeast(angle, DOOR_ANGLE_PASS, DOOR_ANGLE_WARN)
   const obstacles = obstaclesFor(scene, door)
   if (sweep.blockerId !== null && sweep.contact) {
-    const blocker = obstacles.find((o) => o.id === sweep.blockerId)
+    const byWall = sweep.blockerId.startsWith(WALL_PREFIX)
+    const blocker = [...obstacles, ...wallsFor(scene, door)].find((o) => o.id === sweep.blockerId)
     const fromWall =
       (sweep.contact.x - door.hinge.x) * door.closedDir.x + (sweep.contact.y - door.hinge.y) * door.closedDir.y
     return {
@@ -57,7 +67,7 @@ function swingResult(scene: Scene, door: SceneDoor, sweep: DoorSweepResult): Che
       status,
       value: angle,
       message: `Opens to ${angle}° of 90°. ${blocker?.label ?? 'An item'} stops it ${round(fromWall)} cm out from the wall it opens toward.`,
-      involves: [door.id, sweep.blockerId],
+      involves: byWall ? [door.id] : [door.id, sweep.blockerId],
     }
   }
   const openEnd = leafEnd(door, 90)

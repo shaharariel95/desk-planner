@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { lRoom } from '../checks/testLayouts'
 import { rectRoom } from '../walls'
 import { buildClearance, widestPath } from './grid'
 import { quadOfBox, turnedBounds, turnedRect } from './shape'
@@ -31,6 +32,17 @@ describe('clearance grid', () => {
   it('returns null when the goal cannot be reached', () => {
     const g = buildClearance(room, { shapes: [quadOfBox({ x: 0, y: 40, w: 100, d: 20 })], segments: [] }, 5)
     expect(widestPath(g, { x: 50, y: 10 }, { x: 50, y: 90 })).toBeNull()
+  })
+
+  it('starts at the room corner nearest the origin and blocks cells off the floor', () => {
+    const shifted = rectRoom(150, 100, 250)
+    shifted.corners = shifted.corners.map((c) => ({ ...c, x: c.x - 50 }))
+    const g = buildClearance(shifted, { shapes: [], segments: [] }, 10)
+    expect(g.origin).toEqual({ x: -50, y: 0 })
+    expect(g.cols).toBe(15)
+    const l = buildClearance(lRoom(), { shapes: [], segments: [] }, 10)
+    expect(l.clearance[20 * l.cols + 20]).toBe(0)
+    expect(l.clearance[5 * l.cols + 5]).toBeGreaterThan(0)
   })
 
   it('blocks walkway cells under a 30° desk but not the corners of its straight box', () => {

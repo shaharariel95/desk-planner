@@ -1,10 +1,12 @@
-import type { Box3 } from './geometry/box'
+import type { Quad } from './geometry/shape'
 import type { Vec2, Wall } from './model'
 import type { Scene, SceneRole } from './scene/types'
 import { wallFrame, wallLength, type WallFrame } from './walls'
 
 /** How far from a wall an item can stand and still show in that wall's elevation (spec §14, "~60 cm"). */
 export const ELEVATION_DEPTH = 60
+
+const EPS = 1e-6
 
 /** `u` runs left to right as seen from inside the room, `z` up. */
 export interface ElevationRect {
@@ -49,15 +51,17 @@ function span(frame: WallFrame, a: Vec2, b: Vec2): { u: number; w: number } {
   return { u: Math.min(ua, ub), w: Math.abs(ub - ua) }
 }
 
-function depthFromWall(frame: WallFrame, b: Box3): { distance: number; front: number } {
-  const corners = [
-    { x: b.x, y: b.y },
-    { x: b.x + b.w, y: b.y },
-    { x: b.x + b.w, y: b.y + b.d },
-    { x: b.x, y: b.y + b.d },
-  ]
-  const depths = corners.map((p) => (p.x - frame.start.x) * frame.inward.x + (p.y - frame.start.y) * frame.inward.y + 0)
-  return { distance: Math.min(...depths), front: Math.max(...depths) }
+/** The shape seen from the wall: its depth range and its span along the wall, clipped to [0, length]. */
+function faceOn(frame: WallFrame, length: number, shape: Quad): { distance: number; front: number; u: number; w: number } | null {
+  const depths = shape.map((p) => (p.x - frame.start.x) * frame.inward.x + (p.y - frame.start.y) * frame.inward.y + 0)
+  const us = shape.map((p) => along(frame, p))
+  const u0 = Math.max(0, Math.min(...us))
+  const u1 = Math.min(length, Math.max(...us))
+  const front = Math.max(...depths)
+  if (u1 - u0 <= EPS || front <= EPS) {
+    return null
+  }
+  return { distance: Math.min(...depths), front, u: u0 + 0, w: u1 - u0 }
 }
 
 function openingsOn(scene: Scene, wall: Wall, frame: WallFrame): ElevationOpening[] {
@@ -78,30 +82,20 @@ function openingsOn(scene: Scene, wall: Wall, frame: WallFrame): ElevationOpenin
 
 export function elevationOf(scene: Scene, wall: Wall): Elevation {
   const frame = wallFrame(scene.room, wall)
+  const length = wallLength(scene.room, wall)
   const faces: ElevationFace[] = []
   for (const b of scene.boxes) {
     if (b.role === 'rug' || (b.role === 'wall-feature' && b.feature?.wall !== wall)) {
       continue
     }
-    const { distance, front } = depthFromWall(frame, b.box)
-    if (distance > ELEVATION_DEPTH) {
+    const face = faceOn(frame, length, b.shape)
+    if (!face || face.distance > ELEVATION_DEPTH) {
       continue
     }
-    const { x, y, w, d } = b.box
-    faces.push({
-      id: b.id,
-      sourceId: b.sourceId,
-      role: b.role,
-      label: b.label,
-      ...span(frame, { x, y }, { x: x + w, y: y + d }),
-      z: b.box.z,
-      h: b.box.h,
-      distance,
-      front,
-    })
+    faces.push({ id: b.id, sourceId: b.sourceId, role: b.role, label: b.label, ...face, z: b.box.z, h: b.box.h })
   }
   faces.sort((a, b) => a.front - b.front)
-  return { wall, length: wallLength(scene.room, wall), height: scene.room.height, openings: openingsOn(scene, wall, frame), faces }
+  return { wall, length, height: scene.room.height, openings: openingsOn(scene, wall, frame), faces }
 }
 
 export function wallPanels(e: Pick<Elevation, 'length' | 'height' | 'openings'>): ElevationRect[] {

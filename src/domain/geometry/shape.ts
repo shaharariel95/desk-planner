@@ -1,5 +1,4 @@
-import type { Room, Rotation, Vec2 } from '../model'
-import { roomBounds } from '../walls'
+import type { Rotation, Vec2 } from '../model'
 import { cosDeg, sinDeg } from './angle'
 import { pointSegmentDistance, type Box2 } from './box'
 
@@ -76,12 +75,6 @@ export function quadOverlapDepth(a: Quad, b: Quad): number | null {
     }
   }
   return depth
-}
-
-export function quadOutsideAmount(q: Quad, room: Room): number {
-  const { x, y, w, d } = roomBounds(room)
-  const out = Math.max(...q.map((p) => Math.max(x - p.x, y - p.y, p.x - x - w, p.y - y - d)), 0)
-  return out <= EPS ? 0 : out
 }
 
 /** Keeps the part of a convex polygon where (p − on) · normal ≥ 0 (Sutherland–Hodgman, one edge). */
