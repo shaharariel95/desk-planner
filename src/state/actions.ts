@@ -67,6 +67,8 @@ export type Action =
   | { type: 'removeCorner'; id: string }
   | { type: 'slideMount'; id: string; offset: number; gesture?: string }
   | { type: 'moveWall'; wall: Wall; through: Vec2; gesture?: string }
+  /** Puts back the plan from before a live drag; only the history acts on it. */
+  | { type: 'cancelGesture'; gesture: string }
   | { type: 'setEditingRoom'; on: boolean }
   | { type: 'addOpening'; opening: Opening }
   | { type: 'updateOpening'; id: string; patch: OpeningPatch }

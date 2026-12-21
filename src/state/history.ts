@@ -71,6 +71,13 @@ function restore(snapshot: EditorState, current: EditorState): EditorState {
 }
 
 function applyEdit(h: History, action: Action, at: number): History {
+  if (action.type === 'cancelGesture') {
+    const before = h.past.at(-1)
+    if (!before || !h.lastKey?.endsWith(`:${action.gesture}`)) {
+      return h
+    }
+    return { past: h.past.slice(0, -1), present: restore(before, h.present), future: [], lastKey: null, lastAt: at }
+  }
   const next = reducer(h.present, action)
   if (next === h.present || JSON.stringify(next) === JSON.stringify(h.present)) {
     return h

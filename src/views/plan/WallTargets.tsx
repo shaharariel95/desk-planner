@@ -26,7 +26,7 @@ export function WallTargets({ scene, state, dispatch, thickness }: WallTargetsPr
       const by = Math.round(delta.x * s.inward.x + delta.y * s.inward.y)
       dispatch({ type: 'moveWall', wall: s.wall, through: { x: s.start.x + s.inward.x * by, y: s.start.y + s.inward.y * by }, gesture })
     },
-    onCancel: (s, gesture) => dispatch({ type: 'moveWall', wall: s.wall, through: s.start, gesture }),
+    onCancel: (_s, gesture) => dispatch({ type: 'cancelGesture', gesture }),
   })
   return (
     <g className={`wall-targets${state.editingRoom ? ' movable' : ''}`}>

@@ -193,6 +193,22 @@ describe('history', () => {
     expect(h.present.layout.room.corners[0]?.y).toBe(25)
   })
 
+  it('puts a cancelled wall drag back exactly, with no undo step, in a room with a slanted wall', () => {
+    const square = demoBefore()
+    const slanted = { ...square, room: { ...square.room, corners: square.room.corners.map((c) => (c.id === 'left' ? { ...c, x: -100 } : c)) } }
+    let h = initialHistory({ ...initialEditorState(), layout: slanted })
+    h = edit(h, { type: 'moveWall', wall: 'back', through: { x: 0, y: 20 }, gesture: 'g' })
+    h = edit(h, { type: 'moveWall', wall: 'back', through: { x: 0, y: 37 }, gesture: 'g' })
+    h = edit(h, { type: 'cancelGesture', gesture: 'g' })
+    expect(h.past).toHaveLength(0)
+    expect(h.present.layout).toEqual(slanted)
+  })
+
+  it('ignores a cancel for a gesture that recorded nothing', () => {
+    const moved = edit(start(), { type: 'moveItem', id: 'desk', x: 100, y: 50 })
+    expect(edit(moved, { type: 'cancelGesture', gesture: 'g' })).toBe(moved)
+  })
+
   it('caps the history at 100 steps', () => {
     let h = start()
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) {

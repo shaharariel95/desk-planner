@@ -158,7 +158,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
   const slide = useGestureDrag<{ id: string; offset: number; dir: Vec2 }>({
     onMove: (s, delta, gesture) =>
       dispatch({ type: 'slideMount', id: s.id, offset: Math.round(s.offset + delta.x * s.dir.x + delta.y * s.dir.y), gesture }),
-    onCancel: (s, gesture) => dispatch({ type: 'slideMount', id: s.id, offset: s.offset, gesture }),
+    onCancel: (_s, gesture) => dispatch({ type: 'cancelGesture', gesture }),
   })
   const beginSlide = (e: PointerEvent<Element>, id: string): void => {
     const m = mountOf(state.layout, id)

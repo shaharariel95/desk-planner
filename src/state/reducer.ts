@@ -160,6 +160,8 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return withLayout(state, slideMount(layout, action.id, action.offset))
     case 'moveWall':
       return withLayout(state, moveWall(layout, action.wall, action.through))
+    case 'cancelGesture':
+      return state
     case 'addOpening':
       return { ...state, layout: fitOpenings({ ...layout, openings: [...layout.openings, action.opening] }) }
     case 'updateOpening': {
