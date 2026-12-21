@@ -148,6 +148,34 @@ describe('history', () => {
     expect(h.past).toHaveLength(3)
   })
 
+  it('drops the undo step of a corner drag that Escape put back', () => {
+    const h0 = start()
+    const right = h0.present.layout.room.corners.find((c) => c.id === 'right')!
+    let h = edit(h0, { type: 'moveCorner', id: 'right', to: { x: right.x + 26, y: 10 }, gesture: 'g' })
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: right.x, y: right.y }, gesture: 'g' }, 5000)
+    expect(h.past).toHaveLength(0)
+    expect(h.present.layout).toEqual(h0.present.layout)
+  })
+
+  it('drops the undo step of a knob turn put back to its start', () => {
+    let h = start()
+    for (const rotation of [15, 30, 0]) {
+      h = edit(h, { type: 'turnItem', id: 'desk', rotation, gesture: 'k' })
+    }
+    expect(h.past).toHaveLength(0)
+  })
+
+  it('keeps the earlier undo step when a gesture returns to its start', () => {
+    const h0 = start()
+    const right = h0.present.layout.room.corners.find((c) => c.id === 'right')!
+    let h = edit(h0, { type: 'updateRoom', patch: { height: 260 } })
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: right.x + 26, y: 10 }, gesture: 'g' }, 5000)
+    h = edit(h, { type: 'moveCorner', id: 'right', to: { x: right.x, y: right.y }, gesture: 'g' }, 6000)
+    expect(h.past).toHaveLength(1)
+    expect(h.past[0]!.layout).toEqual(h0.present.layout)
+    expect(h.present.layout.room.height).toBe(260)
+  })
+
   it('caps the history at 100 steps', () => {
     let h = start()
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) {

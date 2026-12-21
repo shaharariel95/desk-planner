@@ -19,6 +19,9 @@ export type HistoryAction =
 
 const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost', 'setEditingRoom'])
 
+/** Merge keys of live drags: edits of one drag merge however long it pauses. */
+const GESTURE_PREFIXES = ['turn:', 'corner:', 'slide:', 'wall:']
+
 export function initialHistory(state: EditorState): History {
   return { past: [], present: state, future: [], lastKey: null, lastAt: 0 }
 }
@@ -68,8 +71,12 @@ function applyEdit(h: History, action: Action, at: number): History {
     return { ...h, present: next }
   }
   const key = mergeKey(action)
-  const sameGesture = key !== null && (key.startsWith('turn:') || key.startsWith('corner:'))
-  if (key !== null && key === h.lastKey && (sameGesture || at - h.lastAt <= MERGE_WINDOW_MS)) {
+  const gesture = key !== null && GESTURE_PREFIXES.some((p) => key.startsWith(p))
+  if (key !== null && key === h.lastKey && (gesture || at - h.lastAt <= MERGE_WINDOW_MS)) {
+    const before = h.past.at(-1)
+    if (gesture && before && JSON.stringify(next.layout) === JSON.stringify(before.layout)) {
+      return { past: h.past.slice(0, -1), present: next, future: [], lastKey: null, lastAt: at }
+    }
     return { ...h, present: next, future: [], lastAt: at }
   }
   return {
