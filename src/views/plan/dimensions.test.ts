@@ -19,6 +19,18 @@ describe('dimensionLines', () => {
     expect(dimensionLines(scene, null, { wall: 'left' })).toHaveLength(2)
   })
 
+  it('draws the gaps either side of a selected mount', () => {
+    const scene = resolveScene(demoBefore())
+    const lines = dimensionLines(scene, 'w', { mount: { wall: 'back', offset: 87, width: 100 } })
+    expect(lines.slice(2).map((l) => [l.label, l.offset])).toEqual([
+      [87, -9],
+      [87, -9],
+    ])
+    expect(lines[2]).toMatchObject({ from: { x: 0, y: 0 }, to: { x: 87, y: 0 } })
+    const atStart = dimensionLines(scene, 'w', { mount: { wall: 'back', offset: 0, width: 100 } })
+    expect(atStart.slice(2).map((l) => l.label)).toEqual([174])
+  })
+
   it('adds size and wall distances for the selected item, skipping zero gaps', () => {
     const lines = dimensionLines(resolveScene(demoBefore()), 'drawer')
     expect(lines.map((l) => l.label).sort((a, b) => a - b)).toEqual([38, 40, 97, 137, 262, 274, 300])

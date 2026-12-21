@@ -352,6 +352,68 @@ describe('selecting a wall', () => {
   })
 })
 
+describe('sliding things along their wall', () => {
+  const picture = testItem({ id: 'pic', kind: 'picture', label: 'Picture', layer: 'wall', w: 60, d: 3, h: 40, wall: { wall: 'front', offset: 100, z: 120 } })
+  const mounted = (): Layout => ({
+    ...blankLayout(),
+    room: rectRoom(274, 300, 250),
+    openings: [{ kind: 'window', id: 'w', wall: 'back', offset: 87, width: 100, sill: 90, height: 120 }],
+    items: [picture],
+  })
+
+  function Harness() {
+    const [h, send] = useReducer(historyReducer, initialHistory({ ...initialEditorState(), layout: mounted() }))
+    return (
+      <>
+        <PlanView scene={resolveScene(h.present.layout)} checks={[]} state={h.present} dispatch={(action) => send({ type: 'edit', action, at: Date.now() })} description="Room." />
+        <output data-testid="offsets">{JSON.stringify([h.present.layout.openings[0]?.offset, h.present.layout.items[0]?.wall?.offset, h.past.length])}</output>
+        <button type="button" onClick={() => send({ type: 'undo' })}>
+          Undo
+        </button>
+      </>
+    )
+  }
+
+  const offsets = (): [number, number, number] => JSON.parse(screen.getByTestId('offsets').textContent ?? '[]')
+  const windowTarget = () => screen.getByRole('button', { name: /^Window on the back wall, 100 cm wide, / })
+
+  it('drags a window along its wall as one undo step, and Escape puts it back', () => {
+    render(<Harness />)
+    expect(windowTarget().getAttribute('aria-label')).toBe('Window on the back wall, 100 cm wide, 87 cm from the corner with the left wall')
+    fireEvent.pointerDown(windowTarget(), { button: 0, pointerId: 1, clientX: 150, clientY: -5 })
+    fireEvent.pointerMove(windowTarget(), { pointerId: 1, clientX: 165, clientY: -4 })
+    fireEvent.pointerMove(windowTarget(), { pointerId: 1, clientX: 180, clientY: 2 })
+    fireEvent.pointerUp(windowTarget(), { pointerId: 1, clientX: 180, clientY: 2 })
+    expect(offsets()).toEqual([117, 100, 1])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(offsets()).toEqual([87, 100, 0])
+    fireEvent.pointerDown(windowTarget(), { button: 0, pointerId: 2, clientX: 150, clientY: -5 })
+    fireEvent.pointerMove(windowTarget(), { pointerId: 2, clientX: 170, clientY: -5 })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(offsets()).toEqual([87, 100, 0])
+  })
+
+  it('slides a wall item along its wall with the arrow keys', () => {
+    render(<Harness />)
+    const pic = screen.getByRole('button', { name: /^Picture,/ })
+    fireEvent.keyDown(pic, { key: 'ArrowRight' })
+    expect(offsets()[1]).toBe(99)
+    fireEvent.keyDown(pic, { key: 'ArrowLeft', shiftKey: true })
+    expect(offsets()[1]).toBe(109)
+    fireEvent.keyDown(pic, { key: 'ArrowUp' })
+    expect(offsets()[1]).toBe(109)
+  })
+
+  it('a click on a mount selects it without moving it', () => {
+    render(<Harness />)
+    fireEvent.pointerDown(windowTarget(), { button: 0, pointerId: 1, clientX: 150, clientY: -5 })
+    fireEvent.pointerMove(windowTarget(), { pointerId: 1, clientX: 151, clientY: -5 })
+    fireEvent.pointerUp(windowTarget(), { pointerId: 1, clientX: 151, clientY: -5 })
+    expect(windowTarget().getAttribute('aria-pressed')).toBe('true')
+    expect(offsets()).toEqual([87, 100, 0])
+  })
+})
+
 describe('room outline', () => {
   function renderL() {
     const layout = {

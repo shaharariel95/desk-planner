@@ -13,7 +13,7 @@ import {
   type WallFeature,
   type Workstation,
 } from '../domain/model'
-import { fitOpenings, moveCorner, removeCorner, setCornerAngle, setWallLength, splitWall } from '../domain/roomEdit'
+import { fitOpenings, moveCorner, removeCorner, setCornerAngle, setWallLength, slideMount, splitWall } from '../domain/roomEdit'
 import { workstationSize } from '../domain/workstation'
 import type { Action, EditorState } from './actions'
 
@@ -156,6 +156,8 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return withLayout(state, splitWall(layout, action.wall, crypto.randomUUID()))
     case 'removeCorner':
       return withLayout(state, removeCorner(layout, action.id))
+    case 'slideMount':
+      return withLayout(state, slideMount(layout, action.id, action.offset))
     case 'addOpening':
       return { ...state, layout: fitOpenings({ ...layout, openings: [...layout.openings, action.opening] }) }
     case 'updateOpening': {

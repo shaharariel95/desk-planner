@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { testItem } from './checks/testLayouts'
 import { blankLayout, type Layout, type Opening } from './model'
-import { moveCorner, removeCorner, setCornerAngle, setWallLength, splitWall } from './roomEdit'
+import { mountOf, moveCorner, removeCorner, setCornerAngle, setWallLength, slideMount, splitWall } from './roomEdit'
 import { rectRoom, roomBounds, wallBearing, wallInfo, wallName, pointOnWall } from './walls'
 
 function rect(patch: Partial<Layout> = {}): Layout {
@@ -76,5 +76,35 @@ describe('room edits', () => {
     const door: Opening = { kind: 'door', id: 'd', wall: 'right', offset: 250, width: 40, height: 200, hinge: 'start', swing: 'in' }
     const l = setWallLength(rect({ openings: [door] }), 'right', 200)
     expect(l?.openings[0]).toMatchObject({ offset: 160, width: 40 })
+  })
+})
+
+describe('sliding things along their wall', () => {
+  const socket = { kind: 'socket' as const, id: 's', wall: 'right', offset: 50, width: 8, z: 30, height: 8, protrusion: 1 }
+  const picture = testItem({ id: 'pic', kind: 'picture', layer: 'wall', w: 60, d: 3, h: 40, wall: { wall: 'front', offset: 100, z: 120 } })
+  const slidable = () => rect({ openings: [window('w', 40)], wallFeatures: [socket], items: [picture, testItem({ id: 'bed' })] })
+
+  it('slides an opening, a wall feature and a wall item along their wall', () => {
+    expect(slideMount(slidable(), 'w', 90)?.openings[0]?.offset).toBe(90)
+    expect(slideMount(slidable(), 's', 120)?.wallFeatures[0]?.offset).toBe(120)
+    expect(slideMount(slidable(), 'pic', 30)?.items[0]?.wall?.offset).toBe(30)
+    expect(mountOf(slidable(), 'pic')).toEqual({ wall: 'front', offset: 100, width: 60 })
+    expect(mountOf(slidable(), 'w')).toEqual({ wall: 'back', offset: 40, width: 60 })
+  })
+
+  it('stops a slid mount at either end of its wall', () => {
+    expect(slideMount(slidable(), 'w', -50)?.openings[0]?.offset).toBe(0)
+    expect(slideMount(slidable(), 'w', 9999)?.openings[0]?.offset).toBe(274 - 60)
+  })
+
+  it('keeps a wall item wider than its wall at offset 0', () => {
+    const wide = rect({ items: [testItem({ id: 'tv', kind: 'tv', layer: 'wall', w: 400, d: 5, h: 60, wall: { wall: 'back', offset: 0, z: 100 } })] })
+    expect(slideMount(wide, 'tv', 40)?.items[0]?.wall?.offset).toBe(0)
+  })
+
+  it('refuses to slide something that does not hang on a wall', () => {
+    expect(slideMount(slidable(), 'bed', 40)).toBeNull()
+    expect(mountOf(slidable(), 'bed')).toBeNull()
+    expect(slideMount(slidable(), 'nothing', 40)).toBeNull()
   })
 })

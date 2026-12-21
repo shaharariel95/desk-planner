@@ -68,6 +68,7 @@ function outlineGaps(room: Room, shape: Quad): [Vec2, Vec2][] {
 /** What else is picked on the plan besides `selectedId`. */
 export interface DimFocus {
   wall?: Wall | null
+  mount?: { wall: Wall; offset: number; width: number } | null
 }
 
 const samePoint = (a: Vec2, b: Vec2): boolean => a.x === b.x && a.y === b.y
@@ -85,6 +86,13 @@ export function dimensionLines(scene: Scene, selectedId: string | null, focus: D
   const picked = roomWalls(room).find((w) => w.id === focus.wall)
   if (picked && !lines.some((l) => samePoint(l.from, picked.start) && samePoint(l.to, picked.end))) {
     lines.push(line(picked.start, picked.end, ROOM_OFFSET))
+  }
+  const mount = focus.mount
+  const on = roomWalls(room).find((w) => w.id === mount?.wall)
+  if (mount && on) {
+    const at = (offset: number): Vec2 => ({ x: on.start.x + on.dir.x * offset, y: on.start.y + on.dir.y * offset })
+    const gaps = [line(on.start, at(mount.offset), -ITEM_OFFSET), line(at(mount.offset + mount.width), on.end, -ITEM_OFFSET)]
+    lines.push(...gaps.filter((g) => g.label >= 1))
   }
   const ws = scene.workstations.find((s) => s.id === selectedId)
   const shape = ws ? ws.shape : scene.boxes.find((b) => b.sourceId === selectedId)?.shape

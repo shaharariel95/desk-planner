@@ -3,9 +3,8 @@ import { freeWallSpot } from '../domain/placement'
 import type { Action, EditorState } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
+import { KIND_LABEL } from './openingKinds'
 import { neighbourRef, wallOptions } from './wallOptions'
-
-const KIND_LABEL: Record<Opening['kind'], string> = { door: 'Door', window: 'Window', opening: 'Open doorway', patio: 'Patio door' }
 
 interface OpeningsFormProps {
   state: EditorState

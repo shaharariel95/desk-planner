@@ -43,6 +43,29 @@ function remount(layout: Layout, move: (m: Mount) => Mount): Layout {
   }
 }
 
+/** Where an opening, wall feature or wall item hangs, and how wide it is; null for anything else. */
+export function mountOf(layout: Layout, id: string): (Mount & { width: number }) | null {
+  const hung = [...layout.openings, ...layout.wallFeatures].find((m) => m.id === id)
+  if (hung) {
+    return { wall: hung.wall, offset: hung.offset, width: hung.width }
+  }
+  const item = layout.items.find((i) => i.id === id)
+  return item?.wall ? { wall: item.wall.wall, offset: item.wall.offset, width: item.w } : null
+}
+
+/** Moves a mount along its wall to `offset`, kept within the wall. */
+export function slideMount(layout: Layout, id: string, offset: number): Layout | null {
+  if (!mountOf(layout, id)) {
+    return null
+  }
+  return fitOpenings({
+    ...layout,
+    openings: layout.openings.map((o) => (o.id === id ? { ...o, offset } : o)),
+    wallFeatures: layout.wallFeatures.map((f) => (f.id === id ? { ...f, offset } : f)),
+    items: layout.items.map((i) => (i.id === id && i.wall ? { ...i, wall: { ...i.wall, offset } } : i)),
+  })
+}
+
 function withCorners(layout: Layout, corners: Corner[]): Layout | null {
   const room = { ...layout.room, corners }
   return isValidRoom(room) ? fitOpenings({ ...layout, room }) : null

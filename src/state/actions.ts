@@ -65,6 +65,7 @@ export type Action =
   | { type: 'setCornerAngle'; wall: Wall; angle: number }
   | { type: 'splitWall'; wall: Wall }
   | { type: 'removeCorner'; id: string }
+  | { type: 'slideMount'; id: string; offset: number; gesture?: string }
   | { type: 'setEditingRoom'; on: boolean }
   | { type: 'addOpening'; opening: Opening }
   | { type: 'updateOpening'; id: string; patch: OpeningPatch }
