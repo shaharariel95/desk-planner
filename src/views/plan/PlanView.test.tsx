@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { defaultWorkstation } from '../../data/workstation'
 import { demoAfterWs, demoBeforeWs, lRoom, patioRoom, testItem } from '../../domain/checks/testLayouts'
 import { quadCentre } from '../../domain/geometry/shape'
 import { useReducer } from 'react'
@@ -43,6 +44,16 @@ describe('turned items in the plan', () => {
     render(<PlanView scene={scene} checks={[]} state={state} dispatch={() => {}} description="" />)
     return { scene, item: screen.getByRole('button', { name: /^Desk,/ }) }
   }
+
+  it('draws the cable run from the nearest socket to the desk, hidden from screen readers', () => {
+    const socket = { id: 's', kind: 'socket' as const, wall: 'back', offset: 50, width: 8, z: 30, height: 8, protrusion: 1 }
+    const layout = { ...blankLayout(), openings: [], wallFeatures: [socket], workstations: [defaultWorkstation('ws', { x: 100, y: 0 })] }
+    const scene = resolveScene(layout)
+    const { container } = render(<PlanView scene={scene} checks={[]} state={{ ...initialEditorState(), layout }} dispatch={() => {}} description="" />)
+    const cable = container.querySelector('line.cable')!
+    expect([cable.getAttribute('x1'), cable.getAttribute('y1'), cable.getAttribute('x2')]).toEqual(['54', '0.5', String(scene.workstations[0]!.footprint.x)])
+    expect(cable.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
 
   it('draws a turned item as its turned outline', () => {
     const { scene, item } = renderTurned(30)

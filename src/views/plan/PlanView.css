@@ -73,6 +73,13 @@
   stroke-width: 1.5;
 }
 
+.plan .cable {
+  stroke: var(--graphite);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 2;
+  pointer-events: none;
+}
+
 .plan .hatch-line {
   stroke: var(--graphite);
   stroke-width: 0.7;

@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { cableRuns } from '../../domain/checks/cable'
 import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult } from '../../domain/checks/types'
 import type { Box2 } from '../../domain/geometry/box'
@@ -495,6 +496,12 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
           </g>
         )
       })}
+
+      <g className="cables" aria-hidden="true">
+        {cableRuns(scene).map((run) => (
+          <line key={run.workstationId} className="cable" x1={run.from.x} y1={run.from.y} x2={run.to.x} y2={run.to.y} />
+        ))}
+      </g>
 
       {dimensionLines(scene, state.selectedId, {
         wall: state.selectedWall,
