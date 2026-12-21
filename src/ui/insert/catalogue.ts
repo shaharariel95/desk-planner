@@ -1,4 +1,4 @@
-import { FURNITURE_LIBRARY, type FurnitureTemplate } from '../../data/furniture'
+import { DEFAULT_WALL_ITEM_Z, FURNITURE_LIBRARY, type FurnitureTemplate } from '../../data/furniture'
 import { MAX_MONITORS, MONITORS } from '../../data/monitors'
 import { defaultWorkstation } from '../../data/workstation'
 import { interiorPoint } from '../../domain/geometry/polygon'
@@ -61,7 +61,7 @@ function furniture(t: FurnitureTemplate): InsertEntry {
       if (t.layer !== 'wall') {
         return { ok: true, action: { type: 'addItem', kind: t.kind, at }, announce: `Added ${t.label}. ${SELECTED}` }
       }
-      const mount = freeWallSpot(layout, t.w, 'wall-item', ctx.preferWall)
+      const mount = freeWallSpot(layout, t.w, 'wall-item', ctx.preferWall, { z: DEFAULT_WALL_ITEM_Z, h: t.h, depth: t.d })
       return { ok: true, action: { type: 'addItem', kind: t.kind, at, mount }, announce: `Added ${t.label}. ${SELECTED}` }
     },
   }
@@ -98,8 +98,10 @@ function feature(label: string, shape: FeatureShape): InsertEntry {
     size: (room) => ({ w: shape.width, h: shape.height(room) }),
     build: (ctx) => {
       const { layout } = ctx.state
-      const { wall, offset } = freeWallSpot(layout, shape.width, 'feature', ctx.preferWall)
-      const made: WallFeature = { ...shape, id: crypto.randomUUID(), wall, offset, height: shape.height(layout.room) }
+      const height = shape.height(layout.room)
+      const band = { z: shape.z, h: height, depth: shape.protrusion }
+      const { wall, offset } = freeWallSpot(layout, shape.width, 'feature', ctx.preferWall, band)
+      const made: WallFeature = { ...shape, id: crypto.randomUUID(), wall, offset, height }
       return { ok: true, action: { type: 'addWallFeature', feature: made }, announce: placedOn(ctx, label, wall, offset) }
     },
   }

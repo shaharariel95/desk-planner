@@ -85,6 +85,13 @@ describe('inserting', () => {
     expect(r.action).toMatchObject({ type: 'addItem', kind: 'picture', mount: { wall: 'c0', offset: 20 } })
   })
 
+  it('puts a socket and a picture beside a tall bookshelf at the wall, not behind it', () => {
+    const shelf = { kind: 'bookshelf' as const, id: 'b', label: 'Bookshelf', layer: 'floor' as const, x: 20, y: 0, rotation: 0 as const, w: 80, d: 30, h: 180 }
+    const state = stateOf({ items: [shelf] })
+    expect(built('Socket', state).action).toMatchObject({ feature: { wall: 'back', offset: 100 } })
+    expect(built('Picture', state).action).toMatchObject({ mount: { wall: 'back', offset: 100 } })
+  })
+
   it('goes on the wall the elevation shows', () => {
     expect(built('Socket', stateOf(), 'right').action).toMatchObject({ feature: { wall: 'right' } })
   })

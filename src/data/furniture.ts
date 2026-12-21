@@ -9,7 +9,7 @@ export interface FurnitureTemplate {
   h: number
 }
 
-const DEFAULT_WALL_ITEM_Z = 150
+export const DEFAULT_WALL_ITEM_Z = 150
 
 export const FURNITURE_LIBRARY: readonly FurnitureTemplate[] = [
   { kind: 'bed-single', label: 'Single bed', layer: 'floor', w: 90, d: 200, h: 50 },

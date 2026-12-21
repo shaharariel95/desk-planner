@@ -25,7 +25,7 @@ export function WallFeaturesForm({ state, dispatch }: WallFeaturesFormProps) {
   const { room } = state.layout
   const walls = wallOptions(room)
   const add = (): void => {
-    const spot = freeWallSpot(state.layout, 8, 'feature', null)
+    const spot = freeWallSpot(state.layout, 8, 'feature', null, { z: 30, h: 8, depth: 1 })
     const feature: WallFeature = { id: crypto.randomUUID(), kind: 'socket', ...spot, width: 8, z: 30, height: 8, protrusion: 1 }
     dispatch({ type: 'addWallFeature', feature })
   }
