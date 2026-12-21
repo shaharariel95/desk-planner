@@ -31,12 +31,13 @@ export function AngleInput({ label, valueDeg, onChange, error = null }: AngleInp
           min={0}
           max={359}
           step={1}
-          value={error ? typed : valueDeg}
+          value={error || invalid ? typed : valueDeg}
           aria-invalid={hint ? true : undefined}
           aria-describedby={hint ? hintId : undefined}
           onFocus={() => {
             session.current = `angle-${++sessions}`
           }}
+          onBlur={() => setInvalid(false)}
           onChange={(e) => {
             setTyped(e.currentTarget.value)
             const v = e.currentTarget.valueAsNumber
