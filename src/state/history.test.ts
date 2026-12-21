@@ -209,6 +209,25 @@ describe('history', () => {
     expect(edit(moved, { type: 'cancelGesture', gesture: 'g' })).toBe(moved)
   })
 
+  it('merges arrow-key slides of one mount within a second, like nudges', () => {
+    const h0 = start()
+    const id = h0.present.layout.openings[0]!.id
+    const at = h0.present.layout.openings[0]!.offset
+    let h = edit(h0, { type: 'slideMount', id, offset: at - 1 }, 0)
+    h = edit(h, { type: 'slideMount', id, offset: at - 2 }, 500)
+    expect(h.past).toHaveLength(1)
+    h = edit(h, { type: 'slideMount', id, offset: at - 3 }, 500 + MERGE_WINDOW_MS + 1)
+    expect(h.past).toHaveLength(2)
+  })
+
+  it('merges arrow-key moves of one wall within a second', () => {
+    let h = edit(start(), { type: 'moveWall', wall: 'back', through: { x: 0, y: 1 } }, 0)
+    h = edit(h, { type: 'moveWall', wall: 'back', through: { x: 0, y: 2 } }, 500)
+    expect(h.past).toHaveLength(1)
+    h = edit(h, { type: 'moveWall', wall: 'right', through: { x: 273, y: 0 } }, 600)
+    expect(h.past).toHaveLength(2)
+  })
+
   it('caps the history at 100 steps', () => {
     let h = start()
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) {
