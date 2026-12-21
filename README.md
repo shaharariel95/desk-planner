@@ -40,6 +40,7 @@ Every check shows pass, warning or fail with the measured number and the limit i
 - Viewing distance and screen height for each monitor, from the sitter's height.
 - Desk top load against the span of the desk top.
 - Power draw against the circuit.
+- Cable to a socket: whether a standard 1.5 m lead reaches from the nearest socket to each desk.
 
 Every limit lives in `src/domain/checks/thresholds.ts` with its reason. Limits that are rules of thumb rather than standards say so on screen. Monitor sizes come from a catalogue in `src/data/monitors.json`, where each model lists the manufacturer page it was taken from and the date it was checked.
 
@@ -50,6 +51,7 @@ There is no backend and no analytics. Your plan is saved in your browser's local
 ## Accessibility
 
 - Everything works from the keyboard: furniture moves with the arrow keys, R turns it to the next right angle and Shift+R to the next 15°, and the panel's Angle field takes any whole degree. Focus is always visible.
+- Walls, doors and windows on the plan take focus too. Arrow keys slide a door or window along its wall, and with "Edit room shape" on they move a wall. Enter selects, and Escape clears the selection or cancels a drag.
 - With a mouse or touch, drag the round handle above a selected item to turn it to any angle: it snaps every 15°, and holding Shift turns it 1° at a time.
 - Each check is written out as text for screen readers, never shown by colour alone, and changes are announced.
 - The plan has a text description of the whole layout.
