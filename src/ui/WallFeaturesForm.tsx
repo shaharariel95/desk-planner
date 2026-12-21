@@ -1,17 +1,9 @@
-import type { WallFeature } from '../domain/model'
+import { WALL_FEATURE_LABEL as KIND_LABEL, type WallFeature } from '../domain/model'
 import { freeWallSpot } from '../domain/placement'
 import type { Action, EditorState, WallFeaturePatch } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
 import { neighbourRef, wallOptions } from './wallOptions'
-
-const KIND_LABEL: Record<WallFeature['kind'], string> = {
-  socket: 'Socket',
-  radiator: 'Radiator',
-  switch: 'Switch',
-  pipe: 'Pipe',
-  other: 'Wall feature',
-}
 
 const KIND_OPTIONS = (Object.keys(KIND_LABEL) as WallFeature['kind'][]).map((value) => ({ value, label: KIND_LABEL[value] }))
 

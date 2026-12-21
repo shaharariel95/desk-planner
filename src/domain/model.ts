@@ -57,6 +57,14 @@ export interface WallFeature {
   label?: string
 }
 
+export const WALL_FEATURE_LABEL: Record<WallFeature['kind'], string> = {
+  socket: 'Socket',
+  radiator: 'Radiator',
+  switch: 'Switch',
+  pipe: 'Pipe',
+  other: 'Wall feature',
+}
+
 export type FurnitureKind =
   | 'bed-single'
   | 'bed-double'
