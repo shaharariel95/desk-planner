@@ -62,4 +62,24 @@ describe('InsertRail', () => {
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'addOpening' }))
     expect(document.querySelector('.insert-rail [aria-live="polite"]')?.textContent).toBe('Added Door on the back wall, 20 cm from the corner with the left wall.')
   })
+
+  it('announces a second identical insert again', () => {
+    const { buttons } = setup()
+    const live = document.querySelector('.insert-rail [aria-live="polite"]')!
+    const insertDoor = () => {
+      fireEvent.click(buttons[1]!)
+      fireEvent.click(screen.getByRole('menuitem', { name: /^Door/ }))
+    }
+    insertDoor()
+    const first = live.firstChild
+    const changes: MutationRecord[] = []
+    const observer = new MutationObserver((records) => changes.push(...records))
+    observer.observe(live, { childList: true, subtree: true, characterData: true })
+    insertDoor()
+    observer.takeRecords().forEach((r) => changes.push(r))
+    observer.disconnect()
+    expect(changes.length).toBeGreaterThan(0)
+    expect(live.firstChild).not.toBe(first)
+    expect(live.textContent).toBe('Added Door on the back wall, 20 cm from the corner with the left wall.')
+  })
 })

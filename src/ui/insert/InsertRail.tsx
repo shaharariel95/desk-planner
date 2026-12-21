@@ -16,7 +16,7 @@ interface InsertRailProps {
 export function InsertRail({ state, dispatch, preferWall, orientation }: InsertRailProps) {
   const [openId, setOpenId] = useState<InsertGroup['id'] | null>(null)
   const [focusAt, setFocusAt] = useState(0)
-  const [announce, setAnnounce] = useState('')
+  const [announce, setAnnounce] = useState({ text: '', count: 0 })
   const refs = useMemo(() => INSERT_GROUPS.map(() => createRef<HTMLButtonElement>()), [])
   const last = INSERT_GROUPS.length - 1
   const [back, next] = orientation === 'vertical' ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight']
@@ -49,7 +49,7 @@ export function InsertRail({ state, dispatch, preferWall, orientation }: InsertR
           }}
           onInsert={(result) => {
             dispatch(result.action)
-            setAnnounce(result.announce)
+            setAnnounce((a) => ({ text: result.announce, count: a.count + 1 }))
           }}
           tabIndex={focusAt === index ? 0 : -1}
           buttonRef={refs[index]!}
@@ -58,7 +58,7 @@ export function InsertRail({ state, dispatch, preferWall, orientation }: InsertR
         />
       ))}
       <p className="visually-hidden" aria-live="polite">
-        {announce}
+        <span key={announce.count}>{announce.text}</span>
       </p>
     </div>
   )
