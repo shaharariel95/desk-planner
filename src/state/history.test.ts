@@ -176,6 +176,16 @@ describe('history', () => {
     expect(h.present.layout.room.height).toBe(260)
   })
 
+  it('undo keeps the selected wall only if the restored room has it', () => {
+    let h = edit(start(), { type: 'splitWall', wall: 'back' })
+    const added = h.present.layout.room.corners[1]!.id
+    h = edit(h, { type: 'selectWall', wall: added })
+    expect(h.past).toHaveLength(1)
+    expect(historyReducer(h, { type: 'undo' }).present.selectedWall).toBeNull()
+    h = edit(h, { type: 'selectWall', wall: 'back' })
+    expect(historyReducer(h, { type: 'undo' }).present.selectedWall).toBe('back')
+  })
+
   it('caps the history at 100 steps', () => {
     let h = start()
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) {

@@ -328,6 +328,30 @@ describe('corner handles', () => {
   })
 })
 
+describe('selecting a wall', () => {
+  const backWall = () => screen.getByRole('button', { name: 'Back wall, 300 cm, from 0, 0 to 300, 0' })
+
+  it('selects a wall by clicking its band, shows its data, and Escape clears it', () => {
+    render(<App />)
+    expect(backWall().getAttribute('aria-pressed')).toBe('false')
+    fireEvent.pointerDown(backWall(), { button: 0, pointerId: 1, clientX: 100, clientY: -5 })
+    expect(backWall().getAttribute('aria-pressed')).toBe('true')
+    const panel = screen.getByRole('heading', { name: 'Selected: Back wall' }).closest('section')!
+    expect(panel.textContent).toContain('Starts at x 0 cm, y 0 cm and ends at x 300 cm, y 0 cm.')
+    fireEvent.keyDown(backWall(), { key: 'Escape' })
+    expect(backWall().getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('heading', { name: 'Selected: Back wall' })).toBeNull()
+  })
+
+  it('focusing a wall band selects it, and selecting an item clears it', () => {
+    render(<App />)
+    fireEvent.focus(backWall())
+    expect(backWall().getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Drawer unit' }))
+    expect(backWall().getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
 describe('room outline', () => {
   function renderL() {
     const layout = {

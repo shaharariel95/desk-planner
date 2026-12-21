@@ -17,7 +17,7 @@ export type HistoryAction =
   | { type: 'undo' }
   | { type: 'redo' }
 
-const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'setSnap', 'setUnits', 'setGhost', 'setEditingRoom'])
+const VIEW_ACTIONS: ReadonlySet<Action['type']> = new Set(['select', 'selectWall', 'setSnap', 'setUnits', 'setGhost', 'setEditingRoom'])
 
 /** Merge keys of live drags: edits of one drag merge however long it pauses. */
 const GESTURE_PREFIXES = ['turn:', 'corner:', 'slide:', 'wall:']
@@ -51,6 +51,7 @@ function mergeKey(action: Action): string | null {
 
 function restore(snapshot: EditorState, current: EditorState): EditorState {
   const keep = current.selectedId !== null && layoutHas(snapshot.layout, current.selectedId)
+  const keepWall = snapshot.layout.room.corners.some((c) => c.id === current.selectedWall)
   const compare = snapshot.compare && current.compare ? { ...snapshot.compare, ghost: current.compare.ghost } : snapshot.compare
   return {
     ...snapshot,
@@ -59,6 +60,7 @@ function restore(snapshot: EditorState, current: EditorState): EditorState {
     editingRoom: current.editingRoom,
     compare,
     selectedId: keep ? current.selectedId : null,
+    selectedWall: keepWall ? current.selectedWall : null,
   }
 }
 

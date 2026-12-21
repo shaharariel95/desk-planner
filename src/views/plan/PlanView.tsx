@@ -15,6 +15,7 @@ import { dimensionLines } from './dimensions'
 import { CornerHandles } from './CornerHandles'
 import { RotateKnob } from './RotateKnob'
 import { useDrag, type DragPreview } from './useDrag'
+import { WallTargets } from './WallTargets'
 import './PlanView.css'
 
 const WALL = 10
@@ -259,6 +260,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       </g>
 
       <path className="wall" fillRule="evenodd" d={`${pathOf(outer)} ${pathOf(floor)}`} />
+      <WallTargets scene={scene} state={state} dispatch={dispatch} thickness={WALL} />
 
       {scene.windows.map((w) => {
         const cut = wallCut(scene, w.wall, w.from, w.to)
@@ -413,7 +415,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         )
       })}
 
-      {dimensionLines(scene, state.selectedId).map((l, i) => (
+      {dimensionLines(scene, state.selectedId, { wall: state.selectedWall }).map((l, i) => (
         <Dimension key={i} line={l} units={state.units} />
       ))}
 

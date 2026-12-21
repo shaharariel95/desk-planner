@@ -25,7 +25,7 @@ interface WallFieldsProps {
   dispatch: (action: Action) => void
 }
 
-function WallFields({ layout, wall, prev, canRemove, units, dispatch }: WallFieldsProps) {
+export function WallFields({ layout, wall, prev, canRemove, units, dispatch }: WallFieldsProps) {
   const [lengthError, setLengthError] = useState<string | null>(null)
   const [angleError, setAngleError] = useState<string | null>(null)
   const ref = wallRef(wall.name)

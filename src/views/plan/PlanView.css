@@ -27,6 +27,25 @@
   stroke-width: 0.8;
 }
 
+.plan .wall-target {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.plan .wall-target.selected {
+  fill: var(--highlighter);
+  fill-opacity: 0.6;
+}
+
+.plan .wall-target:focus {
+  outline: none;
+}
+
+.plan .wall-target:focus-visible {
+  stroke: var(--focus);
+  stroke-width: 1.5;
+}
+
 .plan .hatch-line {
   stroke: var(--graphite);
   stroke-width: 0.7;

@@ -10,6 +10,15 @@ describe('dimensionLines', () => {
     expect(lines.map((l) => l.label)).toEqual([274, 300])
   })
 
+  it('draws the selected wall of a rectangle when the room dimensions do not', () => {
+    const scene = resolveScene(demoBefore())
+    const front = dimensionLines(scene, null, { wall: 'front' })
+    expect(front).toHaveLength(3)
+    expect(front[2]).toMatchObject({ from: { x: 274, y: 300 }, to: { x: 0, y: 300 }, label: 274 })
+    expect(dimensionLines(scene, null, { wall: 'back' })).toHaveLength(2)
+    expect(dimensionLines(scene, null, { wall: 'left' })).toHaveLength(2)
+  })
+
   it('adds size and wall distances for the selected item, skipping zero gaps', () => {
     const lines = dimensionLines(resolveScene(demoBefore()), 'drawer')
     expect(lines.map((l) => l.label).sort((a, b) => a - b)).toEqual([38, 40, 97, 137, 262, 274, 300])
