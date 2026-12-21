@@ -36,6 +36,9 @@ function mergeKey(action: Action): string | null {
   if (action.type === 'slideMount') {
     return action.gesture === undefined ? null : `slide:${action.id}:${action.gesture}`
   }
+  if (action.type === 'moveWall') {
+    return action.gesture === undefined ? null : `wall:${action.wall}:${action.gesture}`
+  }
   if (action.type === 'setWallLength' || action.type === 'setCornerAngle') {
     return `${action.type}|${action.wall}`
   }

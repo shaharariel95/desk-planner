@@ -1,6 +1,6 @@
 import { isValidRoom } from './geometry/polygon'
 import type { Corner, FurnitureItem, Layout, Room, Vec2, Wall } from './model'
-import { pointOnWall, wallFrame, wallInfo, wallLength } from './walls'
+import { pointOnWall, roomWalls, wallFrame, wallInfo, wallLength } from './walls'
 
 /** Something that hangs on a wall: an opening, a wall feature, or the mount of a wall item. */
 interface Mount {
@@ -94,6 +94,49 @@ function moveWallEnd(layout: Layout, wall: Wall, end: Vec2): Layout | null {
   return withCorners(
     layout,
     corners.map((c, j) => (moved.has(j) ? { ...c, x: c.x + delta.x, y: c.y + delta.y } : c)),
+  )
+}
+
+const PARALLEL = 1e-9
+
+/** Where the line through `p` along `dir` meets the line through `q` along `along`; null when they are parallel. */
+function meet(p: Vec2, dir: Vec2, q: Vec2, along: Vec2): Vec2 | null {
+  const denom = dir.x * along.y - dir.y * along.x
+  if (Math.abs(denom) < PARALLEL) {
+    return null
+  }
+  const t = ((q.x - p.x) * along.y - (q.y - p.y) * along.x) / denom
+  return { x: p.x + dir.x * t, y: p.y + dir.y * t }
+}
+
+/** Puts the wall on the line through `through`, in its own direction; its end corners slide along the walls either side. */
+export function moveWall(layout: Layout, wall: Wall, through: Vec2): Layout | null {
+  const walls = roomWalls(layout.room)
+  const i = walls.findIndex((w) => w.id === wall)
+  const w = walls[i]
+  if (!w || !Number.isFinite(through.x) || !Number.isFinite(through.y)) {
+    return null
+  }
+  const n = walls.length
+  const prev = walls[(i - 1 + n) % n]!
+  const next = walls[(i + 1) % n]!
+  const shift = (through.x - w.start.x) * w.inward.x + (through.y - w.start.y) * w.inward.y
+  const square = (p: Vec2): Vec2 => ({ x: p.x + w.inward.x * shift, y: p.y + w.inward.y * shift })
+  const start = meet(through, w.dir, prev.start, prev.dir) ?? square(w.start)
+  const end = meet(through, w.dir, next.start, next.dir) ?? square(w.end)
+  const slid = (end.x - w.end.x) * next.dir.x + (end.y - w.end.y) * next.dir.y
+  const kept = remount(layout, (m) => (m.wall === next.id ? { ...m, offset: m.offset - slid } : m))
+  return withCorners(
+    kept,
+    layout.room.corners.map((c, j) => {
+      if (j === i) {
+        return { ...c, x: start.x, y: start.y }
+      }
+      if (j === (i + 1) % n) {
+        return { ...c, x: end.x, y: end.y }
+      }
+      return c
+    }),
   )
 }
 

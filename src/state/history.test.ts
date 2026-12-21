@@ -186,6 +186,13 @@ describe('history', () => {
     expect(historyReducer(h, { type: 'undo' }).present.selectedWall).toBe('back')
   })
 
+  it('merges one wall drag into one undo step, however long it pauses', () => {
+    let h = edit(start(), { type: 'moveWall', wall: 'back', through: { x: 0, y: 10 }, gesture: 'w' })
+    h = edit(h, { type: 'moveWall', wall: 'back', through: { x: 0, y: 25 }, gesture: 'w' }, 5000)
+    expect(h.past).toHaveLength(1)
+    expect(h.present.layout.room.corners[0]?.y).toBe(25)
+  })
+
   it('caps the history at 100 steps', () => {
     let h = start()
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) {

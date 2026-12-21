@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { testItem } from './checks/testLayouts'
+import { lRoom, testItem } from './checks/testLayouts'
 import { blankLayout, type Layout, type Opening } from './model'
-import { mountOf, moveCorner, removeCorner, setCornerAngle, setWallLength, slideMount, splitWall } from './roomEdit'
+import { mountOf, moveCorner, moveWall, removeCorner, setCornerAngle, setWallLength, slideMount, splitWall } from './roomEdit'
 import { rectRoom, roomBounds, wallBearing, wallInfo, wallName, pointOnWall } from './walls'
 
 function rect(patch: Partial<Layout> = {}): Layout {
@@ -106,5 +106,51 @@ describe('sliding things along their wall', () => {
     expect(slideMount(slidable(), 'bed', 40)).toBeNull()
     expect(mountOf(slidable(), 'bed')).toBeNull()
     expect(slideMount(slidable(), 'nothing', 40)).toBeNull()
+  })
+})
+
+describe('moving a wall', () => {
+  const points = (l: Layout | null) => l?.room.corners.map((c) => [c.id, Math.round(c.x * 1e6) / 1e6, Math.round(c.y * 1e6) / 1e6])
+
+  it('moves the back wall of a rectangle and the side walls change length', () => {
+    expect(points(moveWall(rect(), 'back', { x: 0, y: 20 }))).toEqual([
+      ['back', 0, 20],
+      ['right', 274, 20],
+      ['front', 274, 300],
+      ['left', 0, 300],
+    ])
+  })
+
+  it("keeps the neighbours' directions when they are slanted", () => {
+    const slanted = rect({ room: { ...rectRoom(300, 300, 250), corners: rectRoom(300, 300, 250).corners.map((c) => (c.id === 'left' ? { ...c, x: -100 } : c)) } })
+    const before = wallInfo(slanted.room, 'left')
+    const moved = moveWall(slanted, 'back', { x: 0, y: 20 })!
+    const after = wallInfo(moved.room, 'left')
+    expect(after.dir.x).toBeCloseTo(before.dir.x, 9)
+    expect(after.dir.y).toBeCloseTo(before.dir.y, 9)
+    expect(after.length).toBeLessThan(before.length)
+    expect(corner(moved, 'back')?.y).toBeCloseTo(20, 9)
+  })
+
+  it('refuses a move that would cross the opposite wall or leave a neighbour under 20 cm', () => {
+    expect(moveWall(rect(), 'back', { x: 0, y: 290 })).toBeNull()
+    expect(moveWall(rect(), 'back', { x: 0, y: 300 })).toBeNull()
+    expect(moveWall(rect(), 'back', { x: 0, y: 400 })).toBeNull()
+  })
+
+  it('keeps things on the next wall where they were, and moves things on the moved wall with it', () => {
+    const onRight: Opening = { kind: 'window', id: 'w', wall: 'right', offset: 100, width: 60, sill: 90, height: 120 }
+    const onBack: Opening = { kind: 'door', id: 'd', wall: 'back', offset: 20, width: 80, height: 200, hinge: 'start', swing: 'in' }
+    const moved = moveWall(rect({ openings: [onRight, onBack] }), 'back', { x: 0, y: 20 })!
+    expect(moved.openings[0]?.offset).toBe(80)
+    expect(pointOnWall(moved.room, 'right', 80)).toEqual({ x: 274, y: 100 })
+    expect(moved.openings[1]?.offset).toBe(20)
+    expect(pointOnWall(moved.room, 'back', 20)).toEqual({ x: 20, y: 20 })
+  })
+
+  it('moves a wall of an L room', () => {
+    const moved = moveWall(rect({ room: lRoom() }), 'c3', { x: 170, y: 150 })
+    expect(corner(moved, 'c3')).toMatchObject({ x: 170, y: 150 })
+    expect(corner(moved, 'c4')).toMatchObject({ x: 170, y: 300 })
   })
 })

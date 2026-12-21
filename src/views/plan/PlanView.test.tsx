@@ -326,6 +326,50 @@ describe('corner handles', () => {
     expect(corners()[1]).toEqual(['right', 274, 0])
     expect(container.querySelector('[data-testid="rotate-knob"]')).toBeNull()
   })
+
+  const band = (name: RegExp) => screen.getByRole('button', { name })
+
+  it('drags a wall as one undo step, and Escape puts it back', () => {
+    render(<Harness layout={rect()} />)
+    const back = () => band(/^Back wall, /)
+    fireEvent.pointerDown(back(), { button: 0, pointerId: 1, clientX: 100, clientY: -5 })
+    fireEvent.pointerMove(back(), { pointerId: 1, clientX: 101, clientY: 5 })
+    fireEvent.pointerMove(back(), { pointerId: 1, clientX: 102, clientY: 15 })
+    fireEvent.pointerUp(back(), { pointerId: 1 })
+    expect(corners().slice(0, 2)).toEqual([
+      ['back', 0, 20],
+      ['right', 274, 20],
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(corners()[0]).toEqual(['back', 0, 0])
+    fireEvent.pointerDown(back(), { button: 0, pointerId: 2, clientX: 100, clientY: -5 })
+    fireEvent.pointerMove(back(), { pointerId: 2, clientX: 100, clientY: 25 })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(corners()[0]).toEqual(['back', 0, 0])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(corners()[0]).toEqual(['back', 0, 0])
+  })
+
+  it('moves a wall with the arrow keys while editing the room', () => {
+    render(<Harness layout={rect()} />)
+    const right = () => band(/^Right wall, /)
+    fireEvent.keyDown(right(), { key: 'ArrowLeft' })
+    expect(corners()[1]).toEqual(['right', 273, 0])
+    fireEvent.keyDown(right(), { key: 'ArrowRight', shiftKey: true })
+    expect(corners()[1]).toEqual(['right', 283, 0])
+    fireEvent.keyDown(right(), { key: 'ArrowUp' })
+    expect(corners()[1]).toEqual(['right', 283, 0])
+  })
+
+  it('does not move a wall when room editing is off', () => {
+    render(<App />)
+    const back = () => band(/^Back wall, /)
+    fireEvent.pointerDown(back(), { button: 0, pointerId: 1, clientX: 100, clientY: -5 })
+    fireEvent.pointerMove(back(), { pointerId: 1, clientX: 100, clientY: 25 })
+    fireEvent.pointerUp(back(), { pointerId: 1 })
+    fireEvent.keyDown(back(), { key: 'ArrowDown' })
+    expect(back().getAttribute('aria-label')).toBe('Back wall, 300 cm, from 0, 0 to 300, 0')
+  })
 })
 
 describe('selecting a wall', () => {

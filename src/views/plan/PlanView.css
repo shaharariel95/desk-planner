@@ -32,6 +32,11 @@
   cursor: pointer;
 }
 
+.plan .wall-targets.movable .wall-target {
+  cursor: move;
+  touch-action: none;
+}
+
 .plan .wall-target.selected {
   fill: var(--highlighter);
   fill-opacity: 0.6;
