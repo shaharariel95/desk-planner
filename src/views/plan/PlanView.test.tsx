@@ -387,6 +387,19 @@ describe('selecting a wall', () => {
     expect(screen.queryByRole('heading', { name: 'Selected: Back wall' })).toBeNull()
   })
 
+  it("does not carry one wall's typed length or error over to the next selected wall", () => {
+    render(<App />)
+    fireEvent.focus(backWall())
+    const section = () => screen.getByRole('heading', { name: /^Selected: / }).closest('section')!
+    const length = () => section().querySelector('input')!
+    fireEvent.change(length(), { target: { value: '5' } })
+    fireEvent.blur(length())
+    expect(section().textContent).toContain('at least 20 cm')
+    fireEvent.focus(screen.getByRole('button', { name: /^Right wall, / }))
+    expect(section().textContent).not.toContain('at least 20 cm')
+    expect(length().value).toBe('300')
+  })
+
   it('focusing a wall band selects it, and selecting an item clears it', () => {
     render(<App />)
     fireEvent.focus(backWall())

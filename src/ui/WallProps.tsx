@@ -23,6 +23,7 @@ export function WallProps({ state, dispatch }: WallPropsProps) {
         Starts at x {len(wall.start.x)}, y {len(wall.start.y)} and ends at x {len(wall.end.x)}, y {len(wall.end.y)}.
       </p>
       <WallFields
+        key={wall.id}
         layout={state.layout}
         wall={wall}
         prev={walls[(i - 1 + walls.length) % walls.length]!}
