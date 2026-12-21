@@ -1,6 +1,6 @@
 import { quadBounds, turnedBounds, turnedRect, type Quad } from '../geometry/shape'
 import { defaultPerson } from '../../data/workstation'
-import type { Door, FurnitureItem, Layout, Person, Room, Vec2, Wall } from '../model'
+import { WALL_FEATURE_LABEL, type Door, type FurnitureItem, type Layout, type Person, type Room, type Vec2, type Wall } from '../model'
 import { pointOnWall, wallBearing, wallFrame } from '../walls'
 import { workstationSize } from '../workstation'
 import { localToRoomShape } from './frame'
@@ -93,7 +93,7 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
       id: feature.id,
       sourceId: feature.id,
       role: 'wall-feature',
-      label: feature.label ?? feature.kind,
+      label: feature.label ?? WALL_FEATURE_LABEL[feature.kind],
       kind: null,
       box: { ...quadBounds(shape), z: feature.z, h: feature.height },
       shape,

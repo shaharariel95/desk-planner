@@ -137,6 +137,19 @@ describe('resolveScene', () => {
     expect(boxOf(scene, 'rad').box).toMatchObject({ x: 100, y: 0, w: 100, d: 10, z: 15, h: 60 })
     expect(boxOf(scene, 'rad').role).toBe('wall-feature')
   })
+
+  it('names an unlabelled wall feature by its kind, capitalised, and keeps a label it has', () => {
+    const scene = resolveScene(
+      layout({
+        wallFeatures: [
+          { id: 's', kind: 'socket', wall: 'back', offset: 20, width: 8, z: 30, height: 8, protrusion: 1 },
+          { id: 'x', kind: 'other', wall: 'back', offset: 60, width: 8, z: 30, height: 8, protrusion: 1 },
+          { id: 'l', kind: 'socket', wall: 'back', offset: 100, width: 8, z: 30, height: 8, protrusion: 1, label: 'USB socket' },
+        ],
+      }),
+    )
+    expect(['s', 'x', 'l'].map((id) => boxOf(scene, id).label)).toEqual(['Socket', 'Wall feature', 'USB socket'])
+  })
 })
 
 describe('patio doors', () => {

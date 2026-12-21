@@ -1,17 +1,9 @@
-import type { WallFeature } from '../domain/model'
+import { WALL_FEATURE_LABEL as KIND_LABEL, type WallFeature } from '../domain/model'
 import { freeWallSpot } from '../domain/placement'
 import type { Action, EditorState, WallFeaturePatch } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
 import { neighbourRef, wallOptions } from './wallOptions'
-
-const KIND_LABEL: Record<WallFeature['kind'], string> = {
-  socket: 'Socket',
-  radiator: 'Radiator',
-  switch: 'Switch',
-  pipe: 'Pipe',
-  other: 'Wall feature',
-}
 
 const KIND_OPTIONS = (Object.keys(KIND_LABEL) as WallFeature['kind'][]).map((value) => ({ value, label: KIND_LABEL[value] }))
 
@@ -25,7 +17,7 @@ export function WallFeaturesForm({ state, dispatch }: WallFeaturesFormProps) {
   const { room } = state.layout
   const walls = wallOptions(room)
   const add = (): void => {
-    const spot = freeWallSpot(state.layout, 8, 'feature', null)
+    const spot = freeWallSpot(state.layout, 8, 'feature', null, { z: 30, h: 8, depth: 1 })
     const feature: WallFeature = { id: crypto.randomUUID(), kind: 'socket', ...spot, width: 8, z: 30, height: 8, protrusion: 1 }
     dispatch({ type: 'addWallFeature', feature })
   }
