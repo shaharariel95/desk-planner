@@ -3,7 +3,7 @@ import { blankLayout, type FurnitureItem, type Layout, type Opening, type Workst
 import { rectRoom } from '../walls'
 
 export interface Preset {
-  id: 'small-office-before' | 'small-office-after' | 'bedroom-office' | 'blank'
+  id: 'small-office-before' | 'small-office-after' | 'bedroom-office' | 'l-shaped-study' | 'blank'
   title: string
   description: string
   layout: () => Layout
@@ -150,6 +150,49 @@ function bedroomOffice(): Layout {
   }
 }
 
+function lShapedStudy(): Layout {
+  const ws: Workstation = {
+    ...defaultWorkstation('ws', { x: 290, y: 0 }),
+    label: 'Desk',
+    desk: {
+      shape: 'rect',
+      width: 120,
+      depth: 70,
+      thickness: 2.5,
+      height: 74,
+      material: 'plywood',
+      legs: { type: 'frame', width: 5, depth: 65, insetFromEnds: 3, offsetFromBack: 2.5 },
+    },
+    monitors: [{ id: 'm', catalogueId: 'dell-u2724d', mount: 'stand', orientation: 'landscape' }],
+    computers: [{ id: 'pc', kind: 'tower', label: 'Tower', w: 20, d: 45, h: 45, place: 'under-right' }],
+  }
+  return {
+    id: 'l-shaped-study',
+    name: 'L-shaped study',
+    room: {
+      corners: [
+        { id: 'back', name: 'Back wall', x: 0, y: 0 },
+        { id: 'right', name: 'Right wall', x: 420, y: 0 },
+        { id: 'c2', name: 'Wall 3', x: 420, y: 200 },
+        { id: 'c3', name: 'Wall 4', x: 250, y: 200 },
+        { id: 'front', name: 'Front wall', x: 250, y: 360 },
+        { id: 'left', name: 'Left wall', x: 0, y: 360 },
+      ],
+      height: 250,
+    },
+    openings: [
+      { kind: 'door', id: 'door', wall: 'front', offset: 30, width: 80, height: 200, hinge: 'start', swing: 'in' },
+      { kind: 'window', id: 'window', wall: 'right', offset: 40, width: 120, sill: 90, height: 120 },
+    ],
+    wallFeatures: [],
+    items: [
+      item({ id: 'books', kind: 'bookshelf', label: 'Bookshelf', layer: 'floor', x: 20, y: 0, w: 80, d: 30, h: 180 }),
+      item({ id: 'chair', kind: 'armchair', label: 'Armchair', layer: 'floor', x: 30, y: 240, w: 80, d: 85, h: 90 }),
+    ],
+    workstations: [ws],
+  }
+}
+
 export const PRESETS: readonly Preset[] = [
   { id: 'blank', title: 'Blank room', description: 'An empty room with one door, to draw your own from scratch.', layout: blankLayout },
   {
@@ -169,6 +212,12 @@ export const PRESETS: readonly Preset[] = [
     title: 'Bedroom office',
     description: 'A bedroom with a double bed, a wardrobe and a compact desk beside the bed.',
     layout: bedroomOffice,
+  },
+  {
+    id: 'l-shaped-study',
+    title: 'L-shaped study',
+    description: 'A study with walls in an L: a desk along the long back wall and a reading corner in the short arm by the door.',
+    layout: lShapedStudy,
   },
 ]
 

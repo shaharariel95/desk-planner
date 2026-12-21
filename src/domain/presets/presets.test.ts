@@ -23,8 +23,16 @@ const after = () => presetById('small-office-after').layout()
 const bedroom = () => presetById('bedroom-office').layout()
 
 describe('presets', () => {
-  it('lists the blank room first, then the two small-office demos and the bedroom office', () => {
-    expect(PRESETS.map((p) => p.id)).toEqual(['blank', 'small-office-before', 'small-office-after', 'bedroom-office'])
+  it('lists the blank room first, then the two small-office demos, the bedroom office and the L-shaped study', () => {
+    expect(PRESETS.map((p) => p.id)).toEqual(['blank', 'small-office-before', 'small-office-after', 'bedroom-office', 'l-shaped-study'])
+  })
+
+  it('draws the L-shaped study as a six-wall room with no failing check, and its door opens fully', () => {
+    const layout = presetById('l-shaped-study').layout()
+    expect(layout.room.corners).toHaveLength(6)
+    expect(layout.workstations).toHaveLength(1)
+    expect(checks(layout).filter((c) => c.status === 'fail')).toEqual([])
+    expect(check(layout, 'door-swing:').value).toBe(90)
   })
 
   it('stops the door at 82° on the drawer unit in the small office before', () => {
