@@ -57,6 +57,23 @@ describe('inserting', () => {
     expect(built('Patio door', stateOf()).action).toMatchObject({ opening: { kind: 'patio', width: 180, height: 210, opens: 'start' } })
   })
 
+  it('refuses a patio door when no wall has room for it, and says what to do', () => {
+    const small = stateOf({ room: rectRoom(200, 200, 250) })
+    expect(entry('Patio door').build({ state: small, preferWall: null })).toEqual({
+      ok: false,
+      reason: 'No wall has a free 180 cm for a patio door, 20 cm clear of the corners and of anything else on it. Move something on a wall, or lengthen one.',
+    })
+    expect(built('Door', small).action).toMatchObject({ opening: { kind: 'door', wall: 'back', offset: 20 } })
+  })
+
+  it('refuses a window rather than overlap the only free wall’s opening', () => {
+    const full = stateOf({
+      room: rectRoom(140, 140, 250),
+      openings: (['back', 'right', 'front', 'left'] as const).map((wall) => ({ kind: 'window' as const, id: wall, wall, offset: 20, width: 100, sill: 90, height: 120 })),
+    })
+    expect(entry('Window').build({ state: full, preferWall: null }).ok).toBe(false)
+  })
+
   it('gives the services their sizes', () => {
     expect(built('Light switch', stateOf()).action).toMatchObject({ feature: { kind: 'switch', width: 8, height: 8, z: 105 } })
     expect(built('Radiator', stateOf()).action).toMatchObject({ feature: { kind: 'radiator', width: 100, z: 15, height: 60, protrusion: 10 } })
