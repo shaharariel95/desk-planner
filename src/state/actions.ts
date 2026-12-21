@@ -36,6 +36,8 @@ export interface EditorState {
   compare: CompareState | null
   /** The plan shows corner handles; a view setting, never saved. */
   editingRoom: boolean
+  /** The wall picked on the plan, never set together with `selectedId`; never saved. */
+  selectedWall: Wall | null
 }
 
 export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair'>>
@@ -63,6 +65,10 @@ export type Action =
   | { type: 'setCornerAngle'; wall: Wall; angle: number }
   | { type: 'splitWall'; wall: Wall }
   | { type: 'removeCorner'; id: string }
+  | { type: 'slideMount'; id: string; offset: number; gesture?: string }
+  | { type: 'moveWall'; wall: Wall; through: Vec2; gesture?: string }
+  /** Puts back the plan from before a live drag; only the history acts on it. */
+  | { type: 'cancelGesture'; gesture: string }
   | { type: 'setEditingRoom'; on: boolean }
   | { type: 'addOpening'; opening: Opening }
   | { type: 'updateOpening'; id: string; patch: OpeningPatch }
@@ -71,6 +77,7 @@ export type Action =
   | { type: 'updateWallFeature'; id: string; patch: WallFeaturePatch }
   | { type: 'removeWallFeature'; id: string }
   | { type: 'select'; id: string | null }
+  | { type: 'selectWall'; wall: Wall | null }
   | { type: 'setUnits'; units: Units }
   | { type: 'setSnap'; patch: Partial<EditorState['snap']> }
   | { type: 'addWorkstation'; at: Vec2 }

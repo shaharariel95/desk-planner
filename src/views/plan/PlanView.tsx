@@ -1,13 +1,18 @@
-import { useId, useRef, type KeyboardEvent } from 'react'
+import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult } from '../../domain/checks/types'
 import type { Box2 } from '../../domain/geometry/box'
 import { offsetPolygon, roomPolygon } from '../../domain/geometry/polygon'
 import { insetQuad, quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
 import type { Rotation, Vec2, Wall } from '../../domain/model'
+import { mountOf } from '../../domain/roomEdit'
 import type { Scene, SceneBox, SceneDoor } from '../../domain/scene/types'
-import { isRectangle, roomBounds, wallFrame } from '../../domain/walls'
+import { formatLength } from '../../domain/units'
+import { isRectangle, roomBounds, wallFrame, wallRefOf } from '../../domain/walls'
 import type { Action, EditorState } from '../../state/actions'
+import { KIND_LABEL } from '../../ui/openingKinds'
+import { neighbourRef } from '../../ui/wallOptions'
+import { arrowAlong } from './arrows'
 import { Dimension } from '../Dimension'
 import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
@@ -15,6 +20,8 @@ import { dimensionLines } from './dimensions'
 import { CornerHandles } from './CornerHandles'
 import { RotateKnob } from './RotateKnob'
 import { useDrag, type DragPreview } from './useDrag'
+import { useGestureDrag } from './useGestureDrag'
+import { WallTargets } from './WallTargets'
 import './PlanView.css'
 
 const WALL = 10
@@ -148,6 +155,31 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
   const othersThan = (id: string): Box2[] =>
     scene.boxes.filter((o) => o.sourceId !== id && o.role !== 'wall-item' && o.role !== 'chair').map((o) => o.box)
 
+  const slide = useGestureDrag<{ id: string; offset: number; dir: Vec2 }>({
+    onMove: (s, delta, gesture) =>
+      dispatch({ type: 'slideMount', id: s.id, offset: Math.round(s.offset + delta.x * s.dir.x + delta.y * s.dir.y), gesture }),
+    onCancel: (_s, gesture) => dispatch({ type: 'cancelGesture', gesture }),
+  })
+  const beginSlide = (e: PointerEvent<Element>, id: string): void => {
+    const m = mountOf(state.layout, id)
+    dispatch({ type: 'select', id })
+    if (m) {
+      slide.begin(e, { id, offset: m.offset, dir: wallFrame(state.layout.room, m.wall).dir })
+    }
+  }
+  /** Arrow keys slide a mount along its wall; true when the key was used. */
+  const slideKey = (e: KeyboardEvent, id: string): boolean => {
+    const m = mountOf(state.layout, id)
+    const sign = m ? arrowAlong(e.key, wallFrame(state.layout.room, m.wall).dir) : 0
+    if (!m || sign === 0) {
+      return false
+    }
+    e.preventDefault()
+    dispatch({ type: 'slideMount', id, offset: m.offset + sign * (e.shiftKey ? 10 : 1) })
+    return true
+  }
+  const isMounted = (b: SceneBox): boolean => b.role === 'wall-item' || b.role === 'wall-feature'
+
   const onWorkstationKey = (e: KeyboardEvent, id: string): void => {
     const step = e.shiftKey ? 10 : 1
     const moves: Record<string, [number, number]> = {
@@ -179,6 +211,9 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
   }
 
   const onItemKey = (e: KeyboardEvent, b: SceneBox): void => {
+    if (isMounted(b) && slideKey(e, b.sourceId)) {
+      return
+    }
     const step = e.shiftKey ? 10 : 1
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -187,10 +222,10 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       ArrowDown: [0, step],
     }
     const move = moves[e.key]
-    if (move && b.role !== 'wall-item') {
+    if (move && !isMounted(b)) {
       e.preventDefault()
       dispatch({ type: 'nudgeItem', id: b.sourceId, dx: move[0], dy: move[1] })
-    } else if ((e.key === 'r' || e.key === 'R') && b.role !== 'wall-item') {
+    } else if ((e.key === 'r' || e.key === 'R') && !isMounted(b)) {
       e.preventDefault()
       dispatch({ type: 'rotateItem', id: b.sourceId, step: e.shiftKey ? 15 : 90 })
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -259,6 +294,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       </g>
 
       <path className="wall" fillRule="evenodd" d={`${pathOf(outer)} ${pathOf(floor)}`} />
+      <WallTargets scene={scene} state={state} dispatch={dispatch} thickness={WALL} />
 
       {scene.windows.map((w) => {
         const cut = wallCut(scene, w.wall, w.from, w.to)
@@ -309,6 +345,45 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         )
       })}
 
+      {[
+        ...scene.doors.map((d) => ({ id: d.id, wall: d.wall, a: d.hinge, b: leafEnd(d, 0) })),
+        ...[...scene.windows, ...scene.passages, ...scene.patios].map((s) => ({ id: s.id, wall: s.wall, a: s.from, b: s.to })),
+      ].map((s) => {
+        const o = state.layout.openings.find((x) => x.id === s.id)
+        if (!o) {
+          return null
+        }
+        const cut = wallCut(scene, s.wall, s.a, s.b)
+        const selected = state.selectedId === o.id
+        const room = state.layout.room
+        const where = `${formatLength(o.offset, state.units)} from the corner with ${neighbourRef(room, o.wall, 'start')}`
+        return (
+          <rect
+            key={`target-${o.id}`}
+            className={`mount-target${selected ? ' selected' : ''}`}
+            transform={cut.transform}
+            x={cut.x}
+            y={cut.y}
+            width={cut.width}
+            height={WALL}
+            tabIndex={0}
+            role="button"
+            aria-pressed={selected}
+            aria-label={`${KIND_LABEL[o.kind]} on ${wallRefOf(room, o.wall)}, ${formatLength(o.width, state.units)} wide, ${where}`}
+            onFocus={() => dispatch({ type: 'select', id: o.id })}
+            onKeyDown={(e) => {
+              if (!slideKey(e, o.id) && e.key === 'Escape') {
+                dispatch({ type: 'select', id: null })
+              }
+            }}
+            onPointerDown={(e) => beginSlide(e, o.id)}
+            onPointerMove={slide.move}
+            onPointerUp={slide.end}
+            onPointerCancel={slide.end}
+          />
+        )
+      })}
+
       {ghost && (
         <g className="ghost" aria-hidden="true">
           <polygon points={pointsOf(roomPolygon(ghost.scene.room))} className="ghost-room" />
@@ -336,14 +411,16 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             onFocus={() => dispatch({ type: 'select', id: b.sourceId })}
             onKeyDown={(e) => onItemKey(e, b)}
             onPointerDown={(e) => {
-              dispatch({ type: 'select', id: b.sourceId })
-              if (b.role !== 'wall-item') {
-                drag.begin(e, b.sourceId, box, others)
+              if (isMounted(b)) {
+                beginSlide(e, b.sourceId)
+                return
               }
+              dispatch({ type: 'select', id: b.sourceId })
+              drag.begin(e, b.sourceId, box, others)
             }}
-            onPointerMove={drag.move}
-            onPointerUp={drag.end}
-            onPointerCancel={drag.end}
+            onPointerMove={isMounted(b) ? slide.move : drag.move}
+            onPointerUp={isMounted(b) ? slide.end : drag.end}
+            onPointerCancel={isMounted(b) ? slide.end : drag.end}
           >
             <rect {...bodyOf(shape, b.angle, box)} className="item-body" />
             {b.role !== 'wall-item' && (
@@ -413,7 +490,10 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         )
       })}
 
-      {dimensionLines(scene, state.selectedId).map((l, i) => (
+      {dimensionLines(scene, state.selectedId, {
+        wall: state.selectedWall,
+        mount: state.selectedId ? mountOf(state.layout, state.selectedId) : null,
+      }).map((l, i) => (
         <Dimension key={i} line={l} units={state.units} />
       ))}
 

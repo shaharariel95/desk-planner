@@ -4,7 +4,7 @@ A free web app for planning a room around a multi-computer desk setup. You enter
 
 Try it at [desk.shaharariel.dev](https://desk.shaharariel.dev).
 
-Rooms don't have to be rectangles. Turn on "Edit room shape" to drag corners on the plan or add new ones. You can also set each wall's length and corner angle in the Room panel. Every check, elevation and the 3D view follow the outline you draw.
+Rooms don't have to be rectangles. Turn on "Edit room shape" to drag corners on the plan or add new ones. You can also set each wall's length and corner angle in the Room panel. Every check, elevation and the 3D view follow the outline you draw. Click a wall to see its length and where it starts and ends. Drag doors, windows and anything on a wall to slide them along it, or move them with the arrow keys. While "Edit room shape" is on, you can drag a whole wall, and the walls either side stretch or shrink to meet it.
 
 The Insert rail beside the drawing adds furniture, doors and windows (patio doors too), sockets and other wall fittings, wall-mounted things, and desk gear. Each new item goes on the first stretch of wall with room for it, or on the wall whose elevation you're looking at.
 

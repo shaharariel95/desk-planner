@@ -290,6 +290,35 @@ describe('compare', () => {
   })
 })
 
+describe('selecting a wall', () => {
+  it('selecting a wall clears the item selection and selecting an item clears the wall', () => {
+    const bed = withBed()
+    const wall = reducer(bed, { type: 'selectWall', wall: 'back' })
+    expect(wall.selectedWall).toBe('back')
+    expect(wall.selectedId).toBeNull()
+    const item = reducer(wall, { type: 'select', id: onlyItem(bed).id })
+    expect(item.selectedWall).toBeNull()
+    expect(item.selectedId).toBe(onlyItem(bed).id)
+  })
+
+  it('a removed or split-away selected wall is no longer selected', () => {
+    const s = reducer(initialEditorState(), { type: 'selectWall', wall: 'front' })
+    expect(reducer(s, { type: 'removeCorner', id: 'front' }).selectedWall).toBeNull()
+    expect(reducer(s, { type: 'splitWall', wall: 'front' }).selectedWall).toBe('front')
+    expect(reducer(s, { type: 'updateRoom', patch: { height: 260 } }).selectedWall).toBe('front')
+  })
+
+  it('clears the selected wall for a new plan, and keeps it across a layout switch only if the room has it', () => {
+    const s = reducer(initialEditorState(), { type: 'selectWall', wall: 'back' })
+    expect(reducer(s, { type: 'replacePlan', layout: presetById('blank').layout() }).selectedWall).toBeNull()
+    const comparing = reducer(s, { type: 'startCompare' })
+    const lRoomLayout = { ...comparing.layout, room: { ...comparing.layout.room, corners: comparing.layout.room.corners.map((c, i) => ({ ...c, id: `k${i}` })) } }
+    const changed = { ...comparing, layout: lRoomLayout, selectedWall: 'k0' }
+    expect(reducer(changed, { type: 'switchLayout' }).selectedWall).toBeNull()
+    expect(reducer({ ...comparing, selectedWall: 'back' }, { type: 'switchLayout' }).selectedWall).toBe('back')
+  })
+})
+
 describe('replacePlan', () => {
   const office = () => presetById('small-office-after').layout()
 

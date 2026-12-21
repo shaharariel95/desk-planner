@@ -9,10 +9,11 @@ import {
   type Layout,
   type Opening,
   type Rotation,
+  type Wall,
   type WallFeature,
   type Workstation,
 } from '../domain/model'
-import { fitOpenings, moveCorner, removeCorner, setCornerAngle, setWallLength, splitWall } from '../domain/roomEdit'
+import { fitOpenings, moveCorner, moveWall, removeCorner, setCornerAngle, setWallLength, slideMount, splitWall } from '../domain/roomEdit'
 import { workstationSize } from '../domain/workstation'
 import type { Action, EditorState } from './actions'
 
@@ -35,9 +36,16 @@ function clampSizes<T extends object>(patch: T, keys: (keyof T & string)[]): T {
   return out as T
 }
 
-/** A refused room edit leaves the state as it was. */
+function roomHas(layout: Layout, wall: Wall | null): boolean {
+  return wall !== null && layout.room.corners.some((c) => c.id === wall)
+}
+
+/** A refused room edit leaves the state as it was; a selected wall the new room lacks is dropped. */
 function withLayout(state: EditorState, layout: Layout | null): EditorState {
-  return layout ? { ...state, layout } : state
+  if (!layout) {
+    return state
+  }
+  return { ...state, layout, selectedWall: roomHas(layout, state.selectedWall) ? state.selectedWall : null }
 }
 
 function clampFeature(f: WallFeature): WallFeature {
@@ -54,6 +62,7 @@ export function initialEditorState(): EditorState {
     power: defaultPower(),
     compare: null,
     editingRoom: false,
+    selectedWall: null,
   }
 }
 
@@ -115,7 +124,7 @@ export function reducer(state: EditorState, action: Action): EditorState {
     case 'addItem': {
       const mount = action.mount ?? { wall: layout.room.corners[0]!.id, offset: action.at.x }
       const item = createItem(action.kind, action.at, crypto.randomUUID(), mount)
-      return { ...state, layout: fitOpenings({ ...layout, items: [...layout.items, item] }), selectedId: item.id }
+      return { ...state, layout: fitOpenings({ ...layout, items: [...layout.items, item] }), selectedId: item.id, selectedWall: null }
     }
     case 'moveItem':
       return { ...state, layout: mapItem(layout, action.id, (i) => ({ ...i, x: action.x, y: action.y })) }
@@ -147,6 +156,12 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return withLayout(state, splitWall(layout, action.wall, crypto.randomUUID()))
     case 'removeCorner':
       return withLayout(state, removeCorner(layout, action.id))
+    case 'slideMount':
+      return withLayout(state, slideMount(layout, action.id, action.offset))
+    case 'moveWall':
+      return withLayout(state, moveWall(layout, action.wall, action.through))
+    case 'cancelGesture':
+      return state
     case 'addOpening':
       return { ...state, layout: fitOpenings({ ...layout, openings: [...layout.openings, action.opening] }) }
     case 'updateOpening': {
@@ -173,7 +188,9 @@ export function reducer(state: EditorState, action: Action): EditorState {
         selectedId: state.selectedId === action.id ? null : state.selectedId,
       }
     case 'select':
-      return { ...state, selectedId: action.id }
+      return { ...state, selectedId: action.id, selectedWall: null }
+    case 'selectWall':
+      return { ...state, selectedWall: roomHas(layout, action.wall) ? action.wall : null, selectedId: null }
     case 'setUnits':
       return { ...state, units: action.units }
     case 'setEditingRoom':
@@ -182,7 +199,7 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return { ...state, snap: { ...state.snap, ...action.patch } }
     case 'addWorkstation': {
       const ws = defaultWorkstation(crypto.randomUUID(), action.at)
-      return { ...state, layout: { ...layout, workstations: [...layout.workstations, ws] }, selectedId: ws.id }
+      return { ...state, layout: { ...layout, workstations: [...layout.workstations, ws] }, selectedId: ws.id, selectedWall: null }
     }
     case 'moveWorkstation':
       return {
@@ -305,7 +322,13 @@ export function reducer(state: EditorState, action: Action): EditorState {
       const next = state.compare.other
       const keep = state.selectedId !== null && layoutHas(next, state.selectedId)
       const compare = { ...state.compare, other: layout, showingBefore: !state.compare.showingBefore }
-      return { ...state, layout: next, compare, selectedId: keep ? state.selectedId : null }
+      return {
+        ...state,
+        layout: next,
+        compare,
+        selectedId: keep ? state.selectedId : null,
+        selectedWall: roomHas(next, state.selectedWall) ? state.selectedWall : null,
+      }
     }
     case 'endCompare':
       if (!state.compare) {
@@ -337,6 +360,7 @@ export function reducer(state: EditorState, action: Action): EditorState {
         person: action.person ?? state.person,
         power: action.power ?? state.power,
         selectedId: null,
+        selectedWall: null,
         compare: compare && { ...compare, other: fitOpenings(compare.other) },
       }
     }

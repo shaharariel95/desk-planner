@@ -54,6 +54,13 @@ describe('accessibility', () => {
     expect(await violations(container)).toEqual([])
   })
 
+  it('keeps axe clean with a wall selected', async () => {
+    const { container } = render(<App />)
+    fireEvent.focus(screen.getByRole('button', { name: /^Back wall, / }))
+    expect(screen.getByRole('heading', { name: 'Selected: Back wall' })).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+  })
+
   it('keeps axe clean with the knob showing', async () => {
     const { container } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Double bed' }))

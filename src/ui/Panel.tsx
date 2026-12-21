@@ -12,6 +12,7 @@ import { PersonForm } from './PersonForm'
 import { PowerForm } from './PowerForm'
 import { RoomForm } from './RoomForm'
 import { WallFeaturesForm } from './WallFeaturesForm'
+import { WallProps } from './WallProps'
 import { WorkstationForm } from './WorkstationForm'
 
 interface PanelProps {
@@ -40,6 +41,7 @@ export function Panel({ state, checks, dispatch, sheet }: PanelProps) {
       )}
       <div id={bodyId} className="panel-body" hidden={hidden}>
         <ChecksList checks={checks} units={state.units} />
+        <WallProps state={state} dispatch={dispatch} />
         {workstation ? <WorkstationForm state={state} workstation={workstation} dispatch={dispatch} /> : <ItemProps state={state} dispatch={dispatch} />}
         <CompareForm state={state} dispatch={dispatch} />
         <ItemList state={state} dispatch={dispatch} />
