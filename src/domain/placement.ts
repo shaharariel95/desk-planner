@@ -2,7 +2,7 @@ import type { Layout, Wall } from './model'
 import { roomWalls } from './walls'
 
 /** Kept clear of each corner, and the step between tries. */
-const CORNER_GAP = 20
+export const CORNER_GAP = 20
 const STEP = 5
 
 export type WallBlocker = 'opening' | 'feature' | 'wall-item'
@@ -21,7 +21,7 @@ function taken(layout: Layout, wall: Wall, what: WallBlocker): [number, number][
 }
 
 /** The first stretch of wall `width` long that nothing of the kinds `what` collides with already covers. */
-export function freeWallSpot(layout: Layout, width: number, what: WallBlocker, prefer: Wall | null): { wall: Wall; offset: number } {
+export function findWallSpot(layout: Layout, width: number, what: WallBlocker, prefer: Wall | null): { wall: Wall; offset: number } | null {
   const walls = roomWalls(layout.room)
   const preferred = walls.filter((w) => w.id === prefer)
   for (const { id, length } of [...preferred, ...walls.filter((w) => w.id !== prefer)]) {
@@ -32,5 +32,11 @@ export function freeWallSpot(layout: Layout, width: number, what: WallBlocker, p
       }
     }
   }
-  return { wall: preferred[0]?.id ?? walls[0]!.id, offset: CORNER_GAP }
+  return null
+}
+
+/** As findWallSpot, but with no free stretch it falls back to the corner gap of the preferred or first wall. */
+export function freeWallSpot(layout: Layout, width: number, what: WallBlocker, prefer: Wall | null): { wall: Wall; offset: number } {
+  const walls = roomWalls(layout.room)
+  return findWallSpot(layout, width, what, prefer) ?? { wall: walls.find((w) => w.id === prefer)?.id ?? walls[0]!.id, offset: CORNER_GAP }
 }

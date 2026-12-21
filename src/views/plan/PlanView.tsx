@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { cableRuns } from '../../domain/checks/cable'
 import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult } from '../../domain/checks/types'
 import type { Box2 } from '../../domain/geometry/box'
@@ -372,7 +373,13 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             aria-label={`${KIND_LABEL[o.kind]} on ${wallRefOf(room, o.wall)}, ${formatLength(o.width, state.units)} wide, ${where}`}
             onFocus={() => dispatch({ type: 'select', id: o.id })}
             onKeyDown={(e) => {
-              if (!slideKey(e, o.id) && e.key === 'Escape') {
+              if (slideKey(e, o.id)) {
+                return
+              }
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                dispatch({ type: 'select', id: o.id })
+              } else if (e.key === 'Escape') {
                 dispatch({ type: 'select', id: null })
               }
             }}
@@ -489,6 +496,12 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
           </g>
         )
       })}
+
+      <g className="cables" aria-hidden="true">
+        {cableRuns(scene).map((run) => (
+          <line key={run.workstationId} className="cable" x1={run.from.x} y1={run.from.y} x2={run.to.x} y2={run.to.y} />
+        ))}
+      </g>
 
       {dimensionLines(scene, state.selectedId, {
         wall: state.selectedWall,

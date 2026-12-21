@@ -61,6 +61,9 @@ export const ARM_KG = 4
 export const POWER_WARN = 0.8
 export const POWER_FAIL = 1.0
 
+/** Length (cm) of a standard power-strip lead; a longer run from the socket to the desk warns. Rule of thumb. */
+export const LEAD_CM = 150
+
 /** Watts assumed for a computer when none is entered. Rule of thumb for a typical load, not the PSU rating. */
 export const DEFAULT_WATTS = { tower: 350, mini: 65, laptop: 90 } as const
 

@@ -3,7 +3,7 @@ import { MAX_MONITORS, MONITORS } from '../../data/monitors'
 import { defaultWorkstation } from '../../data/workstation'
 import { interiorPoint } from '../../domain/geometry/polygon'
 import type { Computer, Opening, Room, Vec2, Wall, WallFeature, Workstation } from '../../domain/model'
-import { freeWallSpot } from '../../domain/placement'
+import { CORNER_GAP, findWallSpot, freeWallSpot } from '../../domain/placement'
 import { formatLength } from '../../domain/units'
 import { isRectangle, roomBounds, wallRefOf } from '../../domain/walls'
 import type { Action, EditorState } from '../../state/actions'
@@ -76,7 +76,13 @@ function opening(id: string, label: string, shape: OpeningShape): InsertEntry {
     label,
     size: () => ({ w: shape.width, h: shape.height }),
     build: (ctx) => {
-      const { wall, offset } = freeWallSpot(ctx.state.layout, shape.width, 'opening', ctx.preferWall)
+      const spot = findWallSpot(ctx.state.layout, shape.width, 'opening', ctx.preferWall)
+      if (!spot) {
+        const width = formatLength(shape.width, ctx.state.units)
+        const gap = formatLength(CORNER_GAP, ctx.state.units)
+        return { ok: false, reason: `No wall has a free ${width} for a ${label.toLowerCase()}, ${gap} clear of the corners and of anything else on it. Move something on a wall, or lengthen one.` }
+      }
+      const { wall, offset } = spot
       const made = { ...shape, id: crypto.randomUUID(), wall, offset } as Opening
       return { ok: true, action: { type: 'addOpening', opening: made }, announce: placedOn(ctx, label, wall, offset) }
     },

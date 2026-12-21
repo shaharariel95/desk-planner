@@ -34,10 +34,10 @@ function mergeKey(action: Action): string | null {
     return action.gesture === undefined ? null : `corner:${action.id}:${action.gesture}`
   }
   if (action.type === 'slideMount') {
-    return action.gesture === undefined ? null : `slide:${action.id}:${action.gesture}`
+    return action.gesture === undefined ? `slideMount|${action.id}` : `slide:${action.id}:${action.gesture}`
   }
   if (action.type === 'moveWall') {
-    return action.gesture === undefined ? null : `wall:${action.wall}:${action.gesture}`
+    return action.gesture === undefined ? `moveWall|${action.wall}` : `wall:${action.wall}:${action.gesture}`
   }
   if (action.type === 'setWallLength' || action.type === 'setCornerAngle') {
     return `${action.type}|${action.wall}`

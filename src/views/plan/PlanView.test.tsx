@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { defaultWorkstation } from '../../data/workstation'
 import { demoAfterWs, demoBeforeWs, lRoom, patioRoom, testItem } from '../../domain/checks/testLayouts'
 import { quadCentre } from '../../domain/geometry/shape'
 import { useReducer } from 'react'
@@ -43,6 +44,16 @@ describe('turned items in the plan', () => {
     render(<PlanView scene={scene} checks={[]} state={state} dispatch={() => {}} description="" />)
     return { scene, item: screen.getByRole('button', { name: /^Desk,/ }) }
   }
+
+  it('draws the cable run from the nearest socket to the desk, hidden from screen readers', () => {
+    const socket = { id: 's', kind: 'socket' as const, wall: 'back', offset: 50, width: 8, z: 30, height: 8, protrusion: 1 }
+    const layout = { ...blankLayout(), openings: [], wallFeatures: [socket], workstations: [defaultWorkstation('ws', { x: 100, y: 0 })] }
+    const scene = resolveScene(layout)
+    const { container } = render(<PlanView scene={scene} checks={[]} state={{ ...initialEditorState(), layout }} dispatch={() => {}} description="" />)
+    const cable = container.querySelector('line.cable')!
+    expect([cable.getAttribute('x1'), cable.getAttribute('y1'), cable.getAttribute('x2')]).toEqual(['54', '0.5', String(scene.workstations[0]!.footprint.x)])
+    expect(cable.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
 
   it('draws a turned item as its turned outline', () => {
     const { scene, item } = renderTurned(30)
@@ -387,6 +398,26 @@ describe('selecting a wall', () => {
     expect(screen.queryByRole('heading', { name: 'Selected: Back wall' })).toBeNull()
   })
 
+  it('Enter or Space selects a wall again after Escape cleared it', () => {
+    render(<App />)
+    fireEvent.focus(backWall())
+    fireEvent.keyDown(backWall(), { key: 'Escape' })
+    expect(backWall().getAttribute('aria-pressed')).toBe('false')
+    fireEvent.keyDown(backWall(), { key: 'Enter' })
+    expect(backWall().getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(backWall(), { key: 'Escape' })
+    fireEvent.keyDown(backWall(), { key: ' ' })
+    expect(backWall().getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('names the Split and Remove buttons once: in the Room section, not again under the selected wall', () => {
+    render(<App />)
+    fireEvent.focus(backWall())
+    const selected = screen.getByRole('heading', { name: 'Selected: Back wall' }).closest('section')!
+    expect(selected.querySelectorAll('button')).toHaveLength(0)
+    expect(screen.getAllByRole('button', { name: 'Split the back wall' })).toHaveLength(1)
+  })
+
   it("does not carry one wall's typed length or error over to the next selected wall", () => {
     render(<App />)
     fireEvent.focus(backWall())
@@ -433,6 +464,15 @@ describe('sliding things along their wall', () => {
 
   const offsets = (): [number, number, number] => JSON.parse(screen.getByTestId('offsets').textContent ?? '[]')
   const windowTarget = () => screen.getByRole('button', { name: /^Window on the back wall, 100 cm wide, / })
+
+  it('Enter selects a window again after Escape cleared it', () => {
+    render(<Harness />)
+    fireEvent.focus(windowTarget())
+    fireEvent.keyDown(windowTarget(), { key: 'Escape' })
+    expect(windowTarget().getAttribute('aria-pressed')).toBe('false')
+    fireEvent.keyDown(windowTarget(), { key: 'Enter' })
+    expect(windowTarget().getAttribute('aria-pressed')).toBe('true')
+  })
 
   it('drags a window along its wall as one undo step, and Escape puts it back', () => {
     render(<Harness />)
