@@ -372,7 +372,13 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             aria-label={`${KIND_LABEL[o.kind]} on ${wallRefOf(room, o.wall)}, ${formatLength(o.width, state.units)} wide, ${where}`}
             onFocus={() => dispatch({ type: 'select', id: o.id })}
             onKeyDown={(e) => {
-              if (!slideKey(e, o.id) && e.key === 'Escape') {
+              if (slideKey(e, o.id)) {
+                return
+              }
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                dispatch({ type: 'select', id: o.id })
+              } else if (e.key === 'Escape') {
                 dispatch({ type: 'select', id: null })
               }
             }}

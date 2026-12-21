@@ -60,6 +60,9 @@ export function WallTargets({ scene, state, dispatch, thickness }: WallTargetsPr
                 e.preventDefault()
                 const by = sign * (e.shiftKey ? 10 : 1)
                 dispatch({ type: 'moveWall', wall: w.id, through: { x: w.start.x + w.inward.x * by, y: w.start.y + w.inward.y * by } })
+              } else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                dispatch({ type: 'selectWall', wall: w.id })
               } else if (e.key === 'Escape') {
                 dispatch({ type: 'select', id: null })
               }
