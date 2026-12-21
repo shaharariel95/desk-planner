@@ -23,9 +23,11 @@ interface WallFieldsProps {
   canRemove: boolean
   units: Units
   dispatch: (action: Action) => void
+  /** Show the Split and Remove buttons; off where the Room section already shows them. */
+  actions?: boolean
 }
 
-export function WallFields({ layout, wall, prev, canRemove, units, dispatch }: WallFieldsProps) {
+export function WallFields({ layout, wall, prev, canRemove, units, dispatch, actions = true }: WallFieldsProps) {
   const [lengthError, setLengthError] = useState<string | null>(null)
   const [angleError, setAngleError] = useState<string | null>(null)
   const ref = wallRef(wall.name)
@@ -55,16 +57,18 @@ export function WallFields({ layout, wall, prev, canRemove, units, dispatch }: W
         <LengthInput label="Length" valueCm={wall.length} units={units} min={MIN_WALL} error={lengthError} onChange={setLength} />
         <AngleInput label="Corner angle" valueDeg={insideAngle(prev, wall)} error={angleError} onChange={setAngle} />
       </div>
-      <div className="button-row">
-        <button type="button" className="quiet" onClick={() => dispatch({ type: 'splitWall', wall: wall.id })}>
-          Split {ref}
-        </button>
-        {canRemove && (
-          <button type="button" className="quiet" onClick={() => dispatch({ type: 'removeCorner', id: wall.id })}>
-            Remove the corner at the start of {ref}
+      {actions && (
+        <div className="button-row">
+          <button type="button" className="quiet" onClick={() => dispatch({ type: 'splitWall', wall: wall.id })}>
+            Split {ref}
           </button>
-        )}
-      </div>
+          {canRemove && (
+            <button type="button" className="quiet" onClick={() => dispatch({ type: 'removeCorner', id: wall.id })}>
+              Remove the corner at the start of {ref}
+            </button>
+          )}
+        </div>
+      )}
     </fieldset>
   )
 }

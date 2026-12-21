@@ -24,6 +24,7 @@ export function WallProps({ state, dispatch }: WallPropsProps) {
       </p>
       <WallFields
         key={wall.id}
+        actions={false}
         layout={state.layout}
         wall={wall}
         prev={walls[(i - 1 + walls.length) % walls.length]!}
