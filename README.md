@@ -10,7 +10,7 @@ The Insert rail beside the drawing adds furniture, doors and windows (patio door
 
 ## Screenshots
 
-![Plan view of a 274 by 300 cm office with a desk on the back wall, an in-swinging door on the left wall and the fit checks beside it](docs/screenshots/plan.png)
+![Plan view of an L-shaped study, 420 by 360 cm overall, with a desk on the long back wall, a bookshelf, an armchair by the door, the Insert rail on the left and all fit checks passing](docs/screenshots/plan.png)
 
 ![Back wall elevation showing the desk, two monitors on an arm, a shelf above and two towers under the desk](docs/screenshots/elevations.png)
 
@@ -18,7 +18,7 @@ The Insert rail beside the drawing adds furniture, doors and windows (patio door
 
 ![Compare mode: the new layout on the plan with the old one drawn as a ghost, and a list of what changed](docs/screenshots/compare.png)
 
-![The app on a 360 pixel wide phone, with the panel folded into a bottom sheet that shows the check summary](docs/screenshots/mobile.png)
+![The app on a 360 pixel wide phone showing the L-shaped study, with the Insert buttons above the plan and the panel folded into a bottom sheet that shows the check summary](docs/screenshots/mobile.png)
 
 ![The first step of the setup wizard, asking for the room's width, depth and height](docs/screenshots/onboarding.png)
 
