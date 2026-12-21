@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FurnitureItem, Layout, Room } from '../model'
-import { demoAfterWs } from '../checks/testLayouts'
+import { demoAfterWs, patioRoom } from '../checks/testLayouts'
 import { quadOfBox } from '../geometry/shape'
 import { rectRoom } from '../walls'
 import { resolveScene } from './resolveScene'
@@ -136,5 +136,16 @@ describe('resolveScene', () => {
     expect(scene.windows[0]).toMatchObject({ from: { x: 100, y: 0 }, to: { x: 220, y: 0 }, sill: 90, height: 120 })
     expect(boxOf(scene, 'rad').box).toMatchObject({ x: 100, y: 0, w: 100, d: 10, z: 15, h: 60 })
     expect(boxOf(scene, 'rad').role).toBe('wall-feature')
+  })
+})
+
+describe('patio doors', () => {
+  it('opens the half by the start corner', () => {
+    const scene = resolveScene(patioRoom('start'))
+    expect(scene.patios[0]).toMatchObject({ from: { x: 60, y: 0 }, to: { x: 240, y: 0 }, clearFrom: { x: 60, y: 0 }, clearTo: { x: 150, y: 0 }, height: 210 })
+  })
+
+  it('opens the half by the end corner', () => {
+    expect(resolveScene(patioRoom('end')).patios[0]).toMatchObject({ clearFrom: { x: 150, y: 0 }, clearTo: { x: 240, y: 0 } })
   })
 })

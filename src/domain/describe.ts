@@ -10,7 +10,7 @@ import { isRectangle, roomBounds, roomWalls, wallName, wallRef, wallRefOf, type 
 
 const STATUS_WORD: Record<CheckStatus, string> = { pass: 'Pass', warn: 'Warning', fail: 'Fail' }
 
-function sizePair(a: number, b: number, units: Units, by = 'by'): string {
+export function sizePair(a: number, b: number, units: Units, by = 'by'): string {
   const first = units === 'cm' ? `${Math.round(a)}` : formatLength(a, units)
   return `${first} ${by} ${formatLength(b, units)}`
 }
@@ -110,6 +110,10 @@ export function describeLayout(scene: Scene, checks: CheckResult[], units: Units
   for (const p of scene.passages) {
     lines.push(`Open doorway on ${on(p.wall)}, ${len(Math.hypot(p.to.x - p.from.x, p.to.y - p.from.y))} wide.`)
   }
+  for (const p of scene.patios) {
+    const clear = Math.hypot(p.clearTo.x - p.clearFrom.x, p.clearTo.y - p.clearFrom.y)
+    lines.push(`Patio door on ${on(p.wall)}, ${len(Math.hypot(p.to.x - p.from.x, p.to.y - p.from.y))} wide, opening ${len(clear)}.`)
+  }
   for (const b of scene.boxes) {
     if (b.workstationId === undefined) {
       lines.push(describeBox(scene, b, units))
@@ -136,6 +140,9 @@ function describeOpening(o: ElevationOpening, units: Units): string {
   }
   if (o.kind === 'window') {
     return `Window ${len(o.w)} wide, sill at ${len(o.z)}.`
+  }
+  if (o.kind === 'patio') {
+    return `Patio door ${len(o.w)} wide.`
   }
   return `Open doorway ${len(o.w)} wide.`
 }

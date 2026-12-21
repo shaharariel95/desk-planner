@@ -1,21 +1,7 @@
 import { FURNITURE_LIBRARY } from '../data/furniture'
-import { defaultWorkstation } from '../data/workstation'
 import { interiorPoint } from '../domain/geometry/polygon'
-import type { Room, Vec2 } from '../domain/model'
-import { isRectangle, roomBounds } from '../domain/walls'
 import type { Action, EditorState } from '../state/actions'
-
-const DEFAULT_DESK = defaultWorkstation('', { x: 0, y: 0 }).desk
-
-/** A rectangle's workstation goes against the middle of the back wall; any other shape's, around a point on its floor. */
-function workstationSpot(room: Room): Vec2 {
-  if (isRectangle(room)) {
-    const b = roomBounds(room)
-    return { x: Math.max(b.x, Math.round(b.x + b.w / 2 - DEFAULT_DESK.width / 2)), y: b.y }
-  }
-  const p = interiorPoint(room)
-  return { x: Math.round(p.x - DEFAULT_DESK.width / 2), y: Math.round(p.y - DEFAULT_DESK.depth / 2) }
-}
+import { workstationSpot } from './insert/catalogue'
 
 interface AddFurnitureProps {
   state: EditorState

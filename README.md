@@ -6,6 +6,8 @@ Try it at [desk.shaharariel.dev](https://desk.shaharariel.dev).
 
 Rooms don't have to be rectangles. Turn on "Edit room shape" to drag corners on the plan or add new ones. You can also set each wall's length and corner angle in the Room panel. Every check, elevation and the 3D view follow the outline you draw.
 
+The Insert rail beside the drawing adds furniture, doors and windows (patio doors too), sockets and other wall fittings, wall-mounted things, and desk gear. Each new item goes on the first stretch of wall with room for it, or on the wall whose elevation you're looking at.
+
 ## Screenshots
 
 ![Plan view of a 274 by 300 cm office with a desk on the back wall, an in-swinging door on the left wall and the fit checks beside it](docs/screenshots/plan.png)

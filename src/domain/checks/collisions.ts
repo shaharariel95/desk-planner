@@ -5,7 +5,7 @@ import type { Room, Vec2, Wall } from '../model'
 import type { Scene } from '../scene/types'
 import { wallFrame, wallRefOf } from '../walls'
 import { leafEnd } from './doorSwing'
-import { doorLabel, lowerFirst, openingLabel, round } from './labels'
+import { doorLabel, lowerFirst, openingLabel, patioLabel, round } from './labels'
 import type { CheckResult } from './types'
 
 interface Solid {
@@ -35,6 +35,7 @@ function openingSolids(scene: Scene): OpeningSolid[] {
   return [
     ...scene.doors.map((d) => openingSolid(room, d.wall, d.id, `Doorway (${lowerFirst(doorLabel(room, d.wall))})`, d.hinge, leafEnd(d, 0), 0, d.height)),
     ...scene.passages.map((p) => openingSolid(room, p.wall, p.id, openingLabel(room, p.wall), p.from, p.to, 0, p.height)),
+    ...scene.patios.map((p) => openingSolid(room, p.wall, p.id, patioLabel(room, p.wall), p.from, p.to, 0, p.height)),
     ...scene.windows.map((w) => openingSolid(room, w.wall, w.id, `Window on ${wallRefOf(room, w.wall)}`, w.from, w.to, w.sill, w.height)),
   ]
 }

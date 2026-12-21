@@ -33,6 +33,13 @@ describe('accessibility', () => {
     expect(await violations(container)).toEqual([])
   })
 
+  it('keeps axe clean with an insert menu open', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Desk' }))
+    expect(screen.getByRole('menu')).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+  })
+
   it('keeps axe clean on an L-shaped plan', async () => {
     const layout = { ...blankLayout(), room: lRoom(), openings: [{ kind: 'window' as const, id: 'w', wall: 'c3', offset: 40, width: 60, sill: 90, height: 120 }] }
     const state = { ...initialEditorState(), layout }

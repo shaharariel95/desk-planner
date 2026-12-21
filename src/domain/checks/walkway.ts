@@ -6,7 +6,7 @@ import { workstationToRoomShape } from '../scene/frame'
 import type { Scene, SceneBox } from '../scene/types'
 import { roomWalls, wallFrame } from '../walls'
 import { leafEnd, sweepSceneDoor } from './doorSwing'
-import { doorLabel, lowerFirst, openingLabel, round } from './labels'
+import { doorLabel, lowerFirst, openingLabel, patioLabel, round } from './labels'
 import { ACCESS_OFFSET, BLOCKING_HEIGHT, GRID_CELL, WALKWAY_PASS, WALKWAY_WARN } from './thresholds'
 import { statusAtLeast, type CheckResult } from './types'
 
@@ -29,6 +29,7 @@ function wallSegments(scene: Scene): [Vec2, Vec2][] {
     const gaps = [
       ...scene.doors.filter((d) => d.wall === wall).map((d) => [along(scene, wall, d.hinge), along(scene, wall, leafEnd(d, 0))]),
       ...scene.passages.filter((p) => p.wall === wall).map((p) => [along(scene, wall, p.from), along(scene, wall, p.to)]),
+      ...scene.patios.filter((p) => p.wall === wall).map((p) => [along(scene, wall, p.clearFrom), along(scene, wall, p.clearTo)]),
     ]
       .map(([a = 0, b = 0]) => [Math.min(a, b), Math.max(a, b)] as const)
       .sort((g, h) => g[0] - h[0])
@@ -48,14 +49,17 @@ function wallSegments(scene: Scene): [Vec2, Vec2][] {
 }
 
 function doorEndpoints(scene: Scene): Endpoint<Vec2>[] {
-  return [...scene.doors, ...scene.passages].map((o) => {
-    const isDoor = 'hinge' in o
-    const a = isDoor ? o.hinge : o.from
-    const b = isDoor ? leafEnd(o, 0) : o.to
+  const ways = [
+    ...scene.doors.map((d) => ({ id: d.id, wall: d.wall, a: d.hinge, b: leafEnd(d, 0), label: doorLabel(scene.room, d.wall) })),
+    ...scene.passages.map((p) => ({ id: p.id, wall: p.wall, a: p.from, b: p.to, label: openingLabel(scene.room, p.wall) })),
+    ...scene.patios.map((p) => ({ id: p.id, wall: p.wall, a: p.clearFrom, b: p.clearTo, label: patioLabel(scene.room, p.wall) })),
+  ]
+  return ways.map((o) => {
+    const { a, b } = o
     const { inward } = wallFrame(scene.room, o.wall)
     return {
       id: o.id,
-      label: isDoor ? doorLabel(scene.room, o.wall) : openingLabel(scene.room, o.wall),
+      label: o.label,
       goal: { x: (a.x + b.x) / 2 + inward.x * ACCESS_OFFSET, y: (a.y + b.y) / 2 + inward.y * ACCESS_OFFSET },
       sourceId: o.id,
     }

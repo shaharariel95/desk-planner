@@ -50,7 +50,7 @@ export type OpeningPatch = PatchOf<Opening>
 export type WallFeaturePatch = Partial<Omit<WallFeature, 'id'>>
 
 export type Action =
-  | { type: 'addItem'; kind: FurnitureKind; at: Vec2 }
+  | { type: 'addItem'; kind: FurnitureKind; at: Vec2; mount?: { wall: Wall; offset: number } }
   | { type: 'moveItem'; id: string; x: number; y: number }
   | { type: 'nudgeItem'; id: string; dx: number; dy: number }
   | { type: 'rotateItem'; id: string; step: 90 | 15 }

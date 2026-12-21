@@ -38,8 +38,11 @@ export type Opening =
     }
   | { kind: 'window'; id: string; wall: Wall; offset: number; width: number; sill: number; height: number }
   | { kind: 'opening'; id: string; wall: Wall; offset: number; width: number; height: number }
+  /** Two equal sliding panels; `opens` is the half that slides, 'start' being the one nearer the wall's start corner. */
+  | { kind: 'patio'; id: string; wall: Wall; offset: number; width: number; height: number; opens: 'start' | 'end' }
 
 export type Door = Extract<Opening, { kind: 'door' }>
+export type Patio = Extract<Opening, { kind: 'patio' }>
 export type Window = Extract<Opening, { kind: 'window' }>
 
 export interface WallFeature {

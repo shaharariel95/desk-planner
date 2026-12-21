@@ -1,4 +1,4 @@
-import type { FurnitureItem, FurnitureKind, ItemLayer, Vec2 } from '../domain/model'
+import type { FurnitureItem, FurnitureKind, ItemLayer, Vec2, Wall } from '../domain/model'
 
 export interface FurnitureTemplate {
   kind: FurnitureKind
@@ -37,11 +37,12 @@ export function templateFor(kind: FurnitureKind): FurnitureTemplate {
   return template
 }
 
-export function createItem(kind: FurnitureKind, at: Vec2, id: string): FurnitureItem {
+export function createItem(kind: FurnitureKind, at: Vec2, id: string, mount?: { wall: Wall; offset: number }): FurnitureItem {
   const { label, layer, w, d, h } = templateFor(kind)
   const item: FurnitureItem = { id, kind, label, layer, x: at.x, y: at.y, rotation: 0, w, d, h }
   if (layer === 'wall') {
-    item.wall = { wall: 'back', offset: at.x, z: DEFAULT_WALL_ITEM_Z }
+    const { wall, offset } = mount ?? { wall: 'back', offset: at.x }
+    item.wall = { wall, offset, z: DEFAULT_WALL_ITEM_Z }
   }
   return item
 }

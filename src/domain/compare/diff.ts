@@ -31,7 +31,7 @@ interface Placed {
   centre: Vec2
 }
 
-const OPENING_NAMES: Record<Opening['kind'], string> = { door: 'Door', window: 'Window', opening: 'Opening' }
+const OPENING_NAMES: Record<Opening['kind'], string> = { door: 'Door', window: 'Window', opening: 'Opening', patio: 'Patio door' }
 const FEATURE_NAMES: Record<WallFeature['kind'], string> = {
   socket: 'Socket',
   radiator: 'Radiator',

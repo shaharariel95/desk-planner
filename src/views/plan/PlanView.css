@@ -37,7 +37,8 @@
   stroke: none;
 }
 
-.plan .window line {
+.plan .window line,
+.plan .patio line {
   stroke: var(--graphite);
   stroke-width: 0.6;
 }

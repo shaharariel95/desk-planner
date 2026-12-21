@@ -102,6 +102,7 @@ export function ElevationDrawing({ scene, checks, wall, units, size }: Elevation
           <rect x={o.u} y={svgY(o.z + o.h)} width={o.w} height={o.h} />
           {o.kind === 'door' && <path d={doorSwing(o, H)} className="el-door-swing" />}
           {o.kind === 'window' && <line x1={o.u - 3} y1={svgY(o.z)} x2={o.u + o.w + 3} y2={svgY(o.z)} className="el-sill" />}
+          {o.kind === 'patio' && <line x1={o.u + o.w / 2} y1={svgY(o.h)} x2={o.u + o.w / 2} y2={svgY(0)} className="el-mullion" />}
         </g>
       ))}
       {e.faces.map((f) => {

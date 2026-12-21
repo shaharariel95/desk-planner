@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { pointInPolygon, roomPolygon } from '../geometry/polygon'
 import { resolveScene } from '../scene/resolveScene'
 import { rectRoom } from '../walls'
-import { corridorRoom, demoAfterWs, lRoom, testItem } from './testLayouts'
+import { corridorRoom, demoAfterWs, lRoom, patioRoom, testItem } from './testLayouts'
 import { walkwayChecks } from './walkway'
 
 const bed = testItem({ id: 'bed', kind: 'bed-single', label: 'Single bed', x: 50, y: 0, w: 200, d: 90, h: 50 })
@@ -97,5 +97,17 @@ describe('walkway', () => {
 
   it('has no results when there is nothing to walk to', () => {
     expect(walkwayChecks(resolveScene(corridorRoom([])))).toEqual([])
+  })
+})
+
+describe('walkway from a patio door', () => {
+  it('starts from the open half, like an open doorway there', () => {
+    const items = [bed]
+    const patio = walkwayChecks(resolveScene(patioRoom('start', items)))[0]
+    const doorway = patioRoom('start', items)
+    doorway.openings = [{ kind: 'opening', id: 'patio', wall: 'back', offset: 60, width: 90, height: 210 }]
+    const open = walkwayChecks(resolveScene(doorway))[0]
+    expect(patio?.title).toContain('Patio door on the back wall')
+    expect(patio?.value).toBe(open?.value)
   })
 })

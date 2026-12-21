@@ -94,6 +94,19 @@ export function demoAfter(): Layout {
   }
 }
 
+/** A 300 cm square room with a 180 cm patio door on the back wall, 60 cm from the left corner. */
+export function patioRoom(opens: 'start' | 'end', items: FurnitureItem[] = []): Layout {
+  return {
+    id: 'patio',
+    name: 'Patio',
+    room: rectRoom(300, 300, 250),
+    openings: [{ kind: 'patio', id: 'patio', wall: 'back', offset: 60, width: 180, height: 210, opens }],
+    wallFeatures: [],
+    items,
+    workstations: [],
+  }
+}
+
 export function corridorRoom(items: FurnitureItem[]): Layout {
   return {
     id: 'corridor',

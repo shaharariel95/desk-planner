@@ -29,7 +29,7 @@ export interface ElevationFace extends ElevationRect {
 
 export interface ElevationOpening extends ElevationRect {
   id: string
-  kind: 'door' | 'window' | 'passage'
+  kind: 'door' | 'window' | 'passage' | 'patio'
   hinge: 'left' | 'right' | null
 }
 
@@ -76,6 +76,9 @@ function openingsOn(scene: Scene, wall: Wall, frame: WallFrame): ElevationOpenin
   }
   for (const p of scene.passages.filter((x) => x.wall === wall)) {
     openings.push({ id: p.id, kind: 'passage', hinge: null, ...span(frame, p.from, p.to), z: 0, h: p.height })
+  }
+  for (const p of scene.patios.filter((x) => x.wall === wall)) {
+    openings.push({ id: p.id, kind: 'patio', hinge: null, ...span(frame, p.from, p.to), z: 0, h: p.height })
   }
   return openings.sort((a, b) => a.u - b.u)
 }

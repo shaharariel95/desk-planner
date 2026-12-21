@@ -113,8 +113,9 @@ export function reducer(state: EditorState, action: Action): EditorState {
   const { layout } = state
   switch (action.type) {
     case 'addItem': {
-      const item = createItem(action.kind, action.at, crypto.randomUUID())
-      return { ...state, layout: { ...layout, items: [...layout.items, item] }, selectedId: item.id }
+      const mount = action.mount ?? { wall: layout.room.corners[0]!.id, offset: action.at.x }
+      const item = createItem(action.kind, action.at, crypto.randomUUID(), mount)
+      return { ...state, layout: fitOpenings({ ...layout, items: [...layout.items, item] }), selectedId: item.id }
     }
     case 'moveItem':
       return { ...state, layout: mapItem(layout, action.id, (i) => ({ ...i, x: action.x, y: action.y })) }

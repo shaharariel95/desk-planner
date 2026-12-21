@@ -45,6 +45,21 @@ describe('the angle field', () => {
     expect(bed().getAttribute('aria-label')).toContain('turned 345°')
   })
 
+  it('lets the field be emptied to type a new angle, and shows the stored angle again on leaving it', () => {
+    const { bed, angle } = addBed()
+    fireEvent.change(angle, { target: { value: '3' } })
+    fireEvent.change(angle, { target: { value: '' } })
+    expect(angle.value).toBe('')
+    fireEvent.change(angle, { target: { value: '12.5' } })
+    expect(angle.value).toBe('12.5')
+    fireEvent.blur(angle)
+    expect(angle.value).toBe('3')
+    expect(angle.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(angle, { target: { value: '' } })
+    fireEvent.change(angle, { target: { value: '45' } })
+    expect(bed().getAttribute('aria-label')).toContain('turned 45°')
+  })
+
   it('keeps one typed angle as one undo step', () => {
     const { bed, angle } = addBed()
     const label = bed().getAttribute('aria-label')

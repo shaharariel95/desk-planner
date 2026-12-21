@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { demoAfterWs } from './domain/checks/testLayouts'
@@ -106,6 +106,37 @@ describe('drawing sheet', () => {
     expect(paper!.contains(screen.getByLabelText('Drawing details'))).toBe(true)
     const hint = screen.getByText(/Drag furniture on the plan/)
     expect(hint.closest('header')).toBeNull()
+  })
+
+  it('inserts furniture from the rail, selected, and one undo takes it out', () => {
+    render(<App />)
+    const selectedBeds = (): number => screen.queryAllByRole('button', { name: 'Single bed', pressed: true }).length
+    fireEvent.click(screen.getByRole('button', { name: 'Furniture' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Single bed/ }))
+    expect(selectedBeds()).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(selectedBeds()).toBe(0)
+  })
+
+  it('inserts a door from the rail, and one undo takes it out', () => {
+    render(<App />)
+    const doors = (): number => screen.queryAllByRole('group', { name: /^Door \d+$/ }).length
+    const before = doors()
+    fireEvent.click(screen.getByRole('button', { name: 'Doors and windows' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Door/ }))
+    expect(doors()).toBe(before + 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(doors()).toBe(before)
+  })
+
+  it('puts a socket on the wall the elevation shows', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Wall elevations' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Right wall' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Power and pipes' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Socket/ }))
+    const sockets = screen.getAllByRole('group', { name: /^Socket \d+$/ })
+    expect((within(sockets.at(-1)!).getByLabelText('Wall') as HTMLSelectElement).value).toBe('right')
   })
 
   it('falls back to the first wall when the elevation’s wall is removed', () => {
