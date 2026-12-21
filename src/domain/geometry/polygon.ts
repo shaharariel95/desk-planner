@@ -22,12 +22,12 @@ export function polygonArea(ps: readonly Vec2[]): number {
   return edges(ps).reduce((sum, [a, b]) => sum + a.x * b.y - b.x * a.y, 0) / 2
 }
 
+function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  return cross(c, d, a) * cross(c, d, b) < 0 && cross(a, b, c) * cross(a, b, d) < 0
+}
+
 function segmentsDistance(a: Vec2, b: Vec2, c: Vec2, d: Vec2): number {
-  const d1 = cross(c, d, a)
-  const d2 = cross(c, d, b)
-  const d3 = cross(a, b, c)
-  const d4 = cross(a, b, d)
-  if (d1 * d2 < 0 && d3 * d4 < 0) {
+  if (segmentsCross(a, b, c, d)) {
     return 0
   }
   return Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d), pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b))
@@ -82,7 +82,14 @@ export function pointInPolygon(p: Vec2, ps: readonly Vec2[]): boolean {
   return inside
 }
 
-/** How far a turned item reaches past the walls, including a room corner poking into it. */
+/** The shorter distance the quad must move, to one side or the other, to clear the line through a and b. */
+function clearLine(q: Quad, a: Vec2, b: Vec2): number {
+  const len = Math.hypot(b.x - a.x, b.y - a.y)
+  const sides = q.map((p) => cross(a, b, p) / len)
+  return Math.min(Math.max(...sides), -Math.min(...sides))
+}
+
+/** How far a turned item reaches past the walls, including a room corner poking into it or a wall running through it. */
 export function quadOutsideRoom(q: Quad, room: Room): number {
   const ps = roomPolygon(room)
   let out = 0
@@ -94,6 +101,12 @@ export function quadOutsideRoom(q: Quad, room: Room): number {
   for (const c of ps) {
     if (pointInQuad(c, q)) {
       out = Math.max(out, Math.min(...quadEdges(q).map(([a, b]) => pointSegmentDistance(c, a, b))))
+    }
+  }
+  for (const [a, b] of edges(ps)) {
+    const through = !pointInQuad(a, q) && !pointInQuad(b, q) && quadEdges(q).some(([c, d]) => segmentsCross(a, b, c, d))
+    if (through) {
+      out = Math.max(out, clearLine(q, a, b))
     }
   }
   return out <= EPS ? 0 : out

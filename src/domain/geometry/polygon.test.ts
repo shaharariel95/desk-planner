@@ -95,6 +95,34 @@ describe('polygon geometry', () => {
     expect(Math.round(quadOutsideRoom(diamond, lRoom()) * 100) / 100).toBe(31.82)
   })
 
+  it('catches a wall that runs right through an item, with both its ends outside', () => {
+    const slot = roomOf([
+      { x: 0, y: 0 },
+      { x: 190, y: 0 },
+      { x: 190, y: 300 },
+      { x: 210, y: 300 },
+      { x: 210, y: 0 },
+      { x: 400, y: 0 },
+      { x: 400, y: 400 },
+      { x: 0, y: 400 },
+    ])
+    expect(isValidRoom(slot)).toBe(true)
+    const desk = quad([
+      [100, 100],
+      [300, 100],
+      [300, 150],
+      [100, 150],
+    ])
+    expect(quadOutsideRoom(desk, slot)).toBeCloseTo(90, 9)
+    const besideSlot = quad([
+      [20, 100],
+      [190, 100],
+      [190, 150],
+      [20, 150],
+    ])
+    expect(quadOutsideRoom(besideSlot, slot)).toBe(0)
+  })
+
   it('casts a ray to the nearest wall', () => {
     expect(rayToWalls(lRoom(), { x: 100, y: 200 }, { x: 1, y: 0 })).toBe(50)
     expect(rayToWalls(lRoom(), { x: 100, y: 100 }, { x: 1, y: 0 })).toBe(200)
