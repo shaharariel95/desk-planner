@@ -6,15 +6,20 @@ The whole app runs in the browser. There is no account and no server-side data.
 
 ## What it does
 
-- Draws the room to scale in a top-down plan view, with walls, doors, windows and furniture.
-- Checks how far each door can open and what stops it, how wide the doorway is when it's open, whether anything overlaps or sits outside the room, and how wide the narrowest walking route is.
+- Draws the room to scale as a top-down plan, as an elevation of each wall and in 3D. Rooms can have any number of straight walls at any angle.
+- Plans a desk setup in detail: the desk, its monitors and arms, computers under or on the desk, and the chair.
+- Checks how far each door can open and what stops it, how wide the doorway is when it's open, and whether anything overlaps or sits outside the room. It also checks the narrowest walking route, legroom, under-desk fit, monitor distance and height, the desk top load, power draw, and whether a standard lead reaches the nearest socket.
 - Gives every check a status (pass, warning or fail), the measured value and the limit it was judged against.
+- Compares two layouts and lists what changed.
 - The page includes a "Layout as text" section that lists the same information as the drawing, in plain sentences.
 
 ## Using it
 
-- Set the room size and add doors and windows in the side panel.
-- Add furniture from the library, then drag it on the plan or select it and move it with the arrow keys. Shift moves 10 cm at a time and R rotates.
+- Start from the setup wizard, a blank room, or one of the example plans (two small offices, a bedroom office and an L-shaped study).
+- Turn on "Edit room shape" to drag corners or whole walls, add corners, or set each wall's length and angle.
+- Add furniture, doors, windows, sockets and desk gear from the Insert rail beside the drawing.
+- Drag things on the plan, or select them and use the arrow keys. Shift moves 10 cm at a time and R turns furniture. Doors, windows and wall things slide along their wall.
+- Save the plan as a file, export it as SVG or PNG, or share it as a link that carries the whole plan.
 
 ## Links
 
