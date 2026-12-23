@@ -14,14 +14,20 @@ export type ElevationSymbol =
   | 'wardrobe'
   | 'armchair'
   | 'bed'
+  | 'monitor-stand'
+  | 'sofa'
+  | 'coat-rack'
 
 const EPS = 1e-6
 
-const PART_SYMBOLS: ReadonlySet<string> = new Set(['tower', 'mini', 'laptop', 'monitor-panel', 'chair', 'under-desk'])
+const PART_SYMBOLS: ReadonlySet<string> = new Set(['tower', 'mini', 'laptop', 'monitor-panel', 'monitor-stand', 'chair', 'under-desk'])
 
 function symbolOf(b: Pick<SceneBox, 'role' | 'kind'>): ElevationSymbol | null {
   if (PART_SYMBOLS.has(b.role)) {
     return b.role as ElevationSymbol
+  }
+  if (b.role === 'wall-item' && b.kind === 'coat-rack') {
+    return 'coat-rack'
   }
   if (b.role !== 'furniture') {
     return null
@@ -31,6 +37,7 @@ function symbolOf(b: Pick<SceneBox, 'role' | 'kind'>): ElevationSymbol | null {
     case 'drawer-unit':
     case 'wardrobe':
     case 'armchair':
+    case 'sofa':
       return b.kind
     case 'bed-single':
     case 'bed-double':

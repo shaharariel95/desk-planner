@@ -139,6 +139,31 @@
   stroke: var(--vellum-raised);
 }
 
+.el-detail .sym-handle,
+.el-detail .sym-neck,
+.el-detail .sym-foot {
+  fill: var(--graphite-soft);
+}
+
+.elevation-drawing[data-detail='fine'] .el-monitor-stand:not(.flagged-fail, .flagged-warn):has(.el-detail) > rect,
+.elevation-drawing[data-detail='fine'] .el-wall-item:not(.flagged-fail, .flagged-warn):has([data-symbol='coat-rack']) > rect {
+  fill: none;
+  stroke: none;
+}
+
+.elevation-drawing[data-detail='fine'] .el-wall-item:has([data-symbol='coat-rack']) .el-label {
+  fill: var(--graphite);
+}
+
+.el-detail .sym-rail {
+  fill: var(--graphite-soft);
+}
+
+.el-detail .sym-coat {
+  fill: var(--vellum-raised);
+  stroke: var(--graphite);
+}
+
 .elevation-drawing[data-detail='coarse'] .el-detail {
   display: none;
 }

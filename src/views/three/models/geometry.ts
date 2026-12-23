@@ -60,3 +60,10 @@ const THREE_SEATER = 160
 export function sofaSeats(innerWidth: number): number {
   return innerWidth > THREE_SEATER ? 3 : 2
 }
+
+export const COAT_HOOKS = 5
+export const COATS = [
+  { hook: 0, length: 78, color: '#7a5c48' },
+  { hook: 2, length: 66, color: '#2f3e4e' },
+  { hook: 4, length: 84, color: '#5c6650' },
+]
