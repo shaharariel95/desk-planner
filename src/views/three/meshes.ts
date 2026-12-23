@@ -43,6 +43,8 @@ const TONES: Record<SceneRole, Tone> = {
   'monitor-panel': 'screen',
   'monitor-stand': 'stand',
   chair: 'chair',
+  keyboard: 'computer',
+  mouse: 'computer',
 }
 
 /** Rotation about Y that turns a plane's +Z normal to face into the room from this wall, in (−π, π]. */

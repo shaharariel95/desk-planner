@@ -40,7 +40,7 @@ export interface EditorState {
   selectedWall: Wall | null
 }
 
-export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair'>>
+export type WorkstationPatch = Partial<Pick<Workstation, 'label' | 'desk' | 'monitorGroup' | 'chair' | 'keyboard' | 'mouse'>>
 export type MonitorPatch = Partial<Omit<Monitor, 'id'>>
 export type ComputerPatch = Partial<Omit<Computer, 'id'>>
 export type UnderDeskPatch = Partial<Omit<UnderDeskUnit, 'id'>>

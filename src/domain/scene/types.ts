@@ -12,6 +12,8 @@ export type WorkstationRole =
   | 'monitor-stand'
   | 'chair'
   | 'under-desk'
+  | 'keyboard'
+  | 'mouse'
 
 export type SceneRole = 'furniture' | 'rug' | 'wall-item' | 'wall-feature' | WorkstationRole
 

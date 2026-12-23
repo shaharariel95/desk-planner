@@ -188,6 +188,8 @@ const workstation = z.object({
     .array(z.object({ id: z.string(), label: z.string(), w: size, d: size, h: size, side: z.enum(['left', 'right']) }))
     .max(MAX_PARTS),
   chair: z.object({ w: size, d: size, seatHeight: size }).nullable(),
+  keyboard: z.object({ w: size, d: size, h: size }).nullable().default(null),
+  mouse: z.object({ w: size, d: size, h: size }).nullable().default(null),
 })
 
 const layout = z.object({

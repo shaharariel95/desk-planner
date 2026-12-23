@@ -172,6 +172,8 @@ export interface Workstation {
   computers: Computer[]
   underDesk: UnderDeskUnit[]
   chair: { w: number; d: number; seatHeight: number } | null
+  keyboard: { w: number; d: number; h: number } | null
+  mouse: { w: number; d: number; h: number } | null
 }
 
 export interface Person {

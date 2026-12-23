@@ -82,7 +82,11 @@ function describeWorkstation(scene: Scene, ws: SceneWorkstation, units: Units): 
     under.right > 0 ? `${plural(under.right, 'computer')} under the right end` : '',
     onDesk > 0 ? `${onDesk} on the desk` : '',
   ].filter((s) => s !== '')
+  const inputs = ['keyboard', 'mouse'].filter((role) => ws.parts.some((p) => p.role === role))
   const parts = [plural(ws.monitors.length, 'monitor'), computers.length > 0 ? computers.join(', ') : 'no computers']
+  if (inputs.length > 0) {
+    parts.push(inputs.join(' and '))
+  }
   return `${ws.label}: desk ${sizePair(ws.desk.width, ws.desk.depth, units)}${turnedPart(ws.rotation)}, ${place}; ${parts.join('; ')}.`
 }
 

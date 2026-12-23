@@ -76,6 +76,20 @@ describe('persisted state', () => {
     expect(parsePersisted(JSON.parse(JSON.stringify(persisted)))).toEqual({ ok: true, state: persisted })
   })
 
+  it('loads an old workstation with no keyboard or mouse as having none', () => {
+    const persisted = toPersisted(stateWith(richAfter()))
+    const old = JSON.parse(JSON.stringify(persisted)) as { layout: { workstations: Record<string, unknown>[] } }
+    for (const ws of old.layout.workstations) {
+      delete ws.keyboard
+      delete ws.mouse
+    }
+    const back = parsePersisted(old)
+    expect(back.ok && back.state.layout.workstations.map((w) => [w.keyboard, w.mouse])).toEqual([
+      [null, null],
+      [null, null],
+    ])
+  })
+
   it('round-trips a compare state', () => {
     const persisted = toPersisted(stateWith(richAfter(), { compare: { other: demoBeforeWs(), ghost: false, originalName: 'My room', showingBefore: true } }))
     expect(parsePersisted(JSON.parse(JSON.stringify(persisted)))).toEqual({ ok: true, state: persisted })

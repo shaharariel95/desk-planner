@@ -52,6 +52,8 @@ export function testWorkstation(patch: Partial<Workstation> = {}): Workstation {
     computers: [],
     underDesk: [],
     chair: null,
+    keyboard: null,
+    mouse: null,
     ...patch,
   }
 }

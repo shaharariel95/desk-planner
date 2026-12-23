@@ -62,9 +62,18 @@ describe('describeLayout', () => {
   it('describes a workstation in one sentence instead of part by part', () => {
     const text = lines(demoAfterWs())
     expect(text).toContain(
-      'Workstation: desk 155 by 80 cm, against the back wall, against the right wall; 2 monitors; 2 computers under the right end, 1 on the desk.',
+      'Workstation: desk 155 by 80 cm, against the back wall, against the right wall; 2 monitors; 2 computers under the right end, 1 on the desk; keyboard and mouse.',
     )
     expect(text.some((l) => l.startsWith('Left leg'))).toBe(false)
+  })
+
+  it('mentions the keyboard and mouse', () => {
+    const ws = demoAfterWs().workstations[0]!
+    const kit = { keyboard: { w: 44, d: 14, h: 3 }, mouse: { w: 6, d: 11, h: 4 } }
+    const sentence = (patch: Partial<typeof ws>) => lines({ ...demoAfterWs(), workstations: [{ ...ws, ...patch }] }).find((l) => l.startsWith('Workstation:'))
+    expect(sentence(kit)).toMatch(/; keyboard and mouse\.$/)
+    expect(sentence({ ...kit, mouse: null })).toMatch(/; keyboard\.$/)
+    expect(sentence({ keyboard: null, mouse: null })).toMatch(/1 on the desk\.$/)
   })
 
   it('states check results as words, not colours', () => {
