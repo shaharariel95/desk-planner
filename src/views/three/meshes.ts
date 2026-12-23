@@ -6,6 +6,7 @@ import type { Room, Vec2, Wall } from '../../domain/model'
 import type { Scene, SceneRole } from '../../domain/scene/types'
 import { roomWalls, wallBearing } from '../../domain/walls'
 import { partStatus, worstStatusById } from '../status'
+import { modelFor, type ModelKind } from './models/modelFor'
 import { metres, toThree, type Triple } from './space'
 
 export type Tone = 'furniture' | 'rug' | 'wall-item' | 'feature' | 'desk' | 'leg' | 'computer' | 'screen' | 'stand' | 'chair'
@@ -20,6 +21,10 @@ export interface MeshSpec {
   size: Triple
   rotationY: number
   status: CheckStatus | null
+  model: ModelKind | null
+  /** True size in cm, for the model. */
+  sizeCm: { w: number; d: number; h: number }
+  modelRotationY: number
 }
 
 export interface PlaneSpec {
@@ -59,14 +64,18 @@ export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
   return scene.boxes.map((b) => {
     const { x, y, z, w, d, h } = b.box
     const size = quadSize(b.shape)
+    const rotationY = b.angle === 0 ? 0 : (-b.angle * Math.PI) / 180
     return {
       id: b.id,
       sourceId: b.sourceId,
       tone: TONES[b.role],
       position: toThree({ x: x + w / 2, y: y + d / 2, z: z + h / 2 }),
       size: [metres(size.w), metres(h), metres(size.d)],
-      rotationY: b.angle === 0 ? 0 : (-b.angle * Math.PI) / 180,
+      rotationY,
       status: partStatus(status, workstationIds, b),
+      model: modelFor(scene, b),
+      sizeCm: { w: size.w, d: size.d, h },
+      modelRotationY: b.role === 'chair' ? rotationY + Math.PI : rotationY,
     }
   })
 }

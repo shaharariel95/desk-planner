@@ -17,7 +17,7 @@ export const ARM_PANEL_LIFT = 10
 export const KEYBOARD_EDGE_GAP = 10
 /** Gap between the keyboard's right end and the mouse. */
 export const MOUSE_GAP = 8
-const OPEN_LAPTOP = { w: 33, d: 23, h: 2 }
+export const OPEN_LAPTOP = { w: 33, d: 23, h: 2 }
 
 type Layout = Omit<SceneWorkstation, 'footprint' | 'shape'>
 

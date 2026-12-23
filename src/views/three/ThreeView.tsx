@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { FrontSide, PerspectiveCamera, Shape, Vector2, type Group } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { sweepSceneDoor } from '../../domain/checks/doorSwing'
-import type { CheckResult, CheckStatus } from '../../domain/checks/types'
+import type { CheckResult } from '../../domain/checks/types'
 import type { Scene, SceneDoor } from '../../domain/scene/types'
 import type { Units } from '../../domain/units'
 import type { CameraPose, CameraPreset } from './cameras'
@@ -12,7 +12,10 @@ import { doorLeafPose, stepAngle } from './door'
 import { prefersReducedMotion } from './env'
 import { useCameraPose } from './useCameraPose'
 import { dimensionLabels } from './labels'
-import { floorShape, sceneMeshes, wallPlanes, type Tone } from './meshes'
+import { floorShape, sceneMeshes, wallPlanes, type MeshSpec, type Tone } from './meshes'
+import { ItemModel } from './models/ItemModel'
+import { statusOverlay, STATUS_COLOURS, type ModelKind } from './models/modelFor'
+import { M } from './space'
 
 const GRAPHITE = '#2b3036'
 const TONE_COLOURS: Record<Tone, string> = {
@@ -27,8 +30,36 @@ const TONE_COLOURS: Record<Tone, string> = {
   stand: '#5b636c',
   chair: '#6f7780',
 }
-const STATUS_COLOURS: Record<CheckStatus, string> = { pass: '', warn: '#c98a1a', fail: '#b3261e' }
 const DOOR_THICKNESS = 0.04
+
+function BoxMesh({ spec }: { spec: MeshSpec }) {
+  return (
+    <mesh position={spec.position} rotation={[0, spec.rotationY, 0]}>
+      <boxGeometry args={spec.size} />
+      <meshStandardMaterial color={spec.status && spec.status !== 'pass' ? STATUS_COLOURS[spec.status] : TONE_COLOURS[spec.tone]} />
+      <Edges color={GRAPHITE} />
+    </mesh>
+  )
+}
+
+function ModelMesh({ spec, model }: { spec: MeshSpec; model: ModelKind }) {
+  const [x, y, z] = spec.position
+  const overlay = statusOverlay(spec.status)
+  return (
+    <>
+      <group position={[x, y - spec.size[1] / 2, z]} rotation={[0, spec.modelRotationY, 0]} scale={M}>
+        <ItemModel kind={model} size={spec.sizeCm} color={TONE_COLOURS[spec.tone]} />
+      </group>
+      {overlay && (
+        <mesh position={spec.position} rotation={[0, spec.rotationY, 0]}>
+          <boxGeometry args={spec.size} />
+          <meshStandardMaterial color={overlay.color} transparent opacity={overlay.opacity} depthWrite={false} />
+          <Edges color={overlay.color} />
+        </mesh>
+      )}
+    </>
+  )
+}
 
 function CameraRig({ pose }: { pose: CameraPose }) {
   const controls = useRef<OrbitControlsImpl>(null)
@@ -111,13 +142,7 @@ export default function ThreeView({ scene, checks, units, preset, request }: Thr
           <meshStandardMaterial color="#eceae3" side={FrontSide} />
         </mesh>
       ))}
-      {meshes.map((m) => (
-        <mesh key={m.id} position={m.position} rotation={[0, m.rotationY, 0]}>
-          <boxGeometry args={m.size} />
-          <meshStandardMaterial color={m.status && m.status !== 'pass' ? STATUS_COLOURS[m.status] : TONE_COLOURS[m.tone]} />
-          <Edges color={GRAPHITE} />
-        </mesh>
-      ))}
+      {meshes.map((m) => (m.model ? <ModelMesh key={m.id} spec={m} model={m.model} /> : <BoxMesh key={m.id} spec={m} />))}
       {doors.map(({ door, target }) => (
         <DoorLeaf key={door.id} door={door} target={target} />
       ))}

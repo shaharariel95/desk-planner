@@ -50,7 +50,18 @@ describe('sceneMeshes', () => {
   it('turns a box into a centred mesh in metres', () => {
     const scene = resolveScene(room({ items: [testItem({ id: 'w', x: 10, y: 20, w: 100, d: 60, h: 200 })] }))
     expect(sceneMeshes(scene, [])).toEqual([
-      { id: 'w', sourceId: 'w', tone: 'furniture', position: [0.6, 1, 0.5], size: [1, 2, 0.6], rotationY: 0, status: null },
+      {
+        id: 'w',
+        sourceId: 'w',
+        tone: 'furniture',
+        position: [0.6, 1, 0.5],
+        size: [1, 2, 0.6],
+        rotationY: 0,
+        status: null,
+        model: null,
+        sizeCm: { w: 100, d: 60, h: 200 },
+        modelRotationY: 0,
+      },
     ])
   })
 
