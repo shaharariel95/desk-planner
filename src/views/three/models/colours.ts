@@ -1,0 +1,17 @@
+export const COLOURS = {
+  graphite: '#2b3036',
+  steel: '#5b636c',
+  alu: '#b8bcc0',
+  black: '#1b1e22',
+  screen: '#0d1b2a',
+  board: '#24402e',
+  glass: '#9fb7c4',
+  accent: '#4a90c2',
+  oak: '#a68a64',
+  white: '#e9e6df',
+  fabric: '#6f7780',
+  sofa: '#8b9a8a',
+  cushion: '#9aa898',
+  wood: '#c9a978',
+  door: '#efece4',
+}

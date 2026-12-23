@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { panelHoles } from './geometry'
+import { keyGrid, panelHoles } from './geometry'
+
+describe('keyGrid', () => {
+  it('lays out keys with a space bar on the bottom row, inside the board', () => {
+    const keys = keyGrid(40, 12, 15, 5)
+    expect(keys.length).toBe(15 * 4 + 3 + 3 + 1)
+    for (const k of keys) {
+      expect(Math.abs(k.x) + k.w / 2).toBeLessThanOrEqual(20)
+      expect(Math.abs(k.z) + k.d / 2).toBeLessThanOrEqual(6)
+    }
+    expect(Math.max(...keys.map((k) => k.w))).toBeGreaterThan(40 / 15 * 8)
+  })
+
+  it('lays out no keys on a board too small for them', () => {
+    expect(keyGrid(2, 1, 15, 5)).toEqual([])
+  })
+})
 
 describe('panelHoles', () => {
   it('fills a panel leg with round holes kept 8 cm in from every edge', () => {

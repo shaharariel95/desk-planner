@@ -3,6 +3,36 @@ const HOLE_MARGIN = 8
 const HOLE_PITCH = 12
 const HOLE_FILL = 0.32
 
+/** Keys narrower or shallower than this aren't drawn at all. */
+const MIN_KEY = 0.5
+const KEY_FILL = 0.84
+/** Keys kept at each end of the bottom row, either side of the space bar. */
+const ROW_END_KEYS = 3
+
+/** Key tops on a board, in cm from its centre: a grid whose bottom row has a space bar in place of its middle keys. */
+export function keyGrid(w: number, d: number, cols: number, rows: number): { x: number; z: number; w: number; d: number }[] {
+  const kw = w / cols
+  const kd = d / rows
+  if (kw < MIN_KEY || kd < MIN_KEY) {
+    return []
+  }
+  const keys: { x: number; z: number; w: number; d: number }[] = []
+  for (let r = 0; r < rows; r++) {
+    const z = -d / 2 + kd * (r + 0.5)
+    const last = r === rows - 1
+    for (let c = 0; c < cols; c++) {
+      if (last && c >= ROW_END_KEYS && c < cols - ROW_END_KEYS) {
+        continue
+      }
+      keys.push({ x: -w / 2 + kw * (c + 0.5), z, w: kw * KEY_FILL, d: kd * KEY_FILL })
+    }
+    if (last && cols > 2 * ROW_END_KEYS) {
+      keys.push({ x: 0, z, w: kw * (cols - 2 * ROW_END_KEYS) - kw * (1 - KEY_FILL), d: kd * KEY_FILL })
+    }
+  }
+  return keys
+}
+
 /** Round holes through a panel leg, in cm: x across its depth from the centre, y up from the floor. */
 export function panelHoles(depth: number, height: number): { x: number; y: number; r: number }[] {
   const innerX = depth - 2 * HOLE_MARGIN

@@ -1,4 +1,6 @@
+import { ClosedLaptop, Keyboard, MiniPc, Mouse, OpenLaptop, Tower } from './computers'
 import { DeskTop, FrameLeg, PanelLeg, PedestalLeg, SitStandLeg } from './desk'
+import { MonitorPanel, MonitorStand } from './monitor'
 import type { ModelKind } from './modelFor'
 import { PlainBox, type SizeCm } from './parts'
 
@@ -23,6 +25,22 @@ export function ItemModel({ kind, size, color }: ItemModelProps) {
       return <PedestalLeg {...size} />
     case 'leg-sitstand':
       return <SitStandLeg {...size} />
+    case 'tower':
+      return <Tower {...size} />
+    case 'mini':
+      return <MiniPc {...size} />
+    case 'laptop-open':
+      return <OpenLaptop {...size} />
+    case 'laptop-closed':
+      return <ClosedLaptop {...size} />
+    case 'monitor-panel':
+      return <MonitorPanel {...size} />
+    case 'monitor-stand':
+      return <MonitorStand {...size} />
+    case 'keyboard':
+      return <Keyboard {...size} />
+    case 'mouse':
+      return <Mouse {...size} />
     default:
       return <PlainBox size={size} color={color} />
   }

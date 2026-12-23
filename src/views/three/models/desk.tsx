@@ -1,13 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import { DoubleSide, ExtrudeGeometry, Path, Shape } from 'three'
 import { panelHoles } from './geometry'
+import { COLOURS } from './colours'
 import { Box, Rounded, type SizeCm } from './parts'
 
-const OAK = '#a68a64'
-const STEEL = '#5b636c'
-const PANEL = '#e9e6df'
-const BLACK = '#1b1e22'
-const GRAPHITE = '#2b3036'
+const { oak: OAK, steel: STEEL, white: PANEL, black: BLACK, graphite: GRAPHITE } = COLOURS
 const RAIL = 3
 
 export function DeskTop({ w, d, h }: SizeCm) {
