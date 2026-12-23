@@ -73,6 +73,7 @@ export interface SceneWorkstation {
     maxTopZ: number
     material: Desk['material']
     shape: Desk['shape']
+    legs: { type: Desk['legs']['type']; pattern: 'solid' | 'holes' }
   }
   parts: LocalPart[]
   supports: number[]

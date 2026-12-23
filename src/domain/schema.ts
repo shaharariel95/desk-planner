@@ -132,6 +132,7 @@ const desk = z.object({
     depth: size,
     insetFromEnds: coord,
     offsetFromBack: coord,
+    pattern: z.enum(['solid', 'holes']).optional(),
   }),
 })
 

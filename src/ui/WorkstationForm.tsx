@@ -35,6 +35,7 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
   const chairId = useId()
   const keyboardId = useId()
   const mouseId = useId()
+  const holesId = useId()
   const { units } = state
   const { desk } = ws
   const updateDesk = (patch: Partial<Desk>): void => dispatch({ type: 'updateWorkstation', id: ws.id, patch: { desk: { ...desk, ...patch } } })
@@ -137,6 +138,17 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
           <LengthInput label="Legs in from the ends" valueCm={desk.legs.insetFromEnds} units={units} onChange={(insetFromEnds) => updateLegs({ insetFromEnds })} />
           <LengthInput label="Legs in from the back" valueCm={desk.legs.offsetFromBack} units={units} onChange={(offsetFromBack) => updateLegs({ offsetFromBack })} />
         </div>
+        {desk.legs.type === 'panel' && (
+          <div className="check">
+            <input
+              id={holesId}
+              type="checkbox"
+              checked={desk.legs.pattern === 'holes'}
+              onChange={(e) => updateLegs({ pattern: e.currentTarget.checked ? 'holes' : 'solid' })}
+            />
+            <label htmlFor={holesId}>Holes through the panels</label>
+          </div>
+        )}
       </fieldset>
 
       <fieldset className="opening">

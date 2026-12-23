@@ -94,6 +94,13 @@ describe('layoutWorkstation', () => {
     expect(mouse.x + mouse.w).toBeLessThanOrEqual(40)
   })
 
+  it('carries the leg type and pattern into the scene', () => {
+    const ws = defaultWorkstation('w', { x: 0, y: 0 })
+    ws.desk.legs = { ...ws.desk.legs, type: 'panel', pattern: 'holes' }
+    expect(layoutWorkstation(ws).desk.legs).toEqual({ type: 'panel', pattern: 'holes' })
+    expect(layoutWorkstation(defaultWorkstation('v', { x: 0, y: 0 })).desk.legs).toEqual({ type: 'frame', pattern: 'solid' })
+  })
+
   it('draws no keyboard or mouse when there are none', () => {
     const laid = layoutWorkstation({ ...defaultWorkstation('w', { x: 0, y: 0 }), keyboard: null, mouse: null })
     expect(laid.parts.filter((p) => p.role === 'keyboard' || p.role === 'mouse')).toEqual([])

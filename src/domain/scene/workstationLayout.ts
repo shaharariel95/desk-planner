@@ -207,6 +207,7 @@ export function layoutWorkstation(ws: Workstation): Layout {
       maxTopZ: range.max,
       material: desk.material,
       shape: desk.shape,
+      legs: { type: legs.type, pattern: legs.pattern ?? 'solid' },
     },
     parts,
     supports: [leftLegX + legs.width / 2, rightLegX + legs.width / 2],

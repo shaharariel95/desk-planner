@@ -90,6 +90,16 @@ describe('persisted state', () => {
     ])
   })
 
+  it('keeps panel legs with holes, and loads legs saved with no pattern', () => {
+    const layout = richAfter()
+    const ws = layout.workstations[0]!
+    layout.workstations[0] = { ...ws, desk: { ...ws.desk, legs: { ...ws.desk.legs, type: 'panel', pattern: 'holes' } } }
+    const persisted = toPersisted(stateWith(layout))
+    const back = parsePersisted(JSON.parse(JSON.stringify(persisted)))
+    expect(back).toEqual({ ok: true, state: persisted })
+    expect(back.ok && back.state.layout.workstations[1]!.desk.legs).not.toHaveProperty('pattern')
+  })
+
   it('round-trips a compare state', () => {
     const persisted = toPersisted(stateWith(richAfter(), { compare: { other: demoBeforeWs(), ghost: false, originalName: 'My room', showingBefore: true } }))
     expect(parsePersisted(JSON.parse(JSON.stringify(persisted)))).toEqual({ ok: true, state: persisted })
