@@ -1,7 +1,7 @@
 import { parsePersisted, type ParseResult, type PersistedState } from '../domain/schema'
 import type { EditorState } from './actions'
 import { initialEditorState } from './reducer'
-import { decodeShare, tokenFromHash } from './shareLink'
+import { decodeShare, roomSpecFromHash, tokenFromHash } from './shareLink'
 
 export const STORAGE_KEY = 'desk-planner:v1'
 export const AUTOSAVE_MS = 500
@@ -56,19 +56,40 @@ function readSaved(storage: Pick<Storage, 'getItem'>): Saved {
   return { kind: 'ok', state: toEditorState(parsed.state) }
 }
 
-export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'getItem'> }): Promise<InitialLoad> {
-  const token = tokenFromHash(env.hash)
-  const saved = readSaved(env.storage)
-  let linkProblem: string | null = null
+async function openLink(hash: string): Promise<{ ok: true; state: PersistedState } | { ok: false; problem: string } | null> {
+  const token = tokenFromHash(hash)
   if (token !== null) {
     const shared = await decodeShare(token)
     if (shared.ok) {
+      return shared
+    }
+    return { ok: false, problem: shared.reason === 'newer-version' ? 'This link was made with a newer version of Desk Planner' : "This link couldn't be opened" }
+  }
+  const spec = roomSpecFromHash(hash)
+  if (spec !== null) {
+    const { decodeRoomLink } = await import('./roomLink')
+    const room = decodeRoomLink(spec)
+    return room.ok ? room : { ok: false, problem: `This room link couldn't be opened (${room.reason})` }
+  }
+  return null
+}
+
+/** Whether the address carries a plan, as a share link or a room link. */
+export function hasPlanLink(hash: string): boolean {
+  return tokenFromHash(hash) !== null || roomSpecFromHash(hash) !== null
+}
+
+export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'getItem'> }): Promise<InitialLoad> {
+  const linked = await openLink(env.hash)
+  const saved = readSaved(env.storage)
+  let linkProblem: string | null = null
+  if (linked) {
+    if (linked.ok) {
       const protect = saved.kind === 'ok' || saved.kind === 'newer-version'
       const notice = protect ? "This shared plan won't replace your saved plan until you change it." : null
-      return { state: toEditorState(shared.state), notice, holdAutosave: protect, firstVisit: false }
+      return { state: toEditorState(linked.state), notice, holdAutosave: protect, firstVisit: false }
     }
-    linkProblem =
-      shared.reason === 'newer-version' ? 'This link was made with a newer version of Desk Planner' : "This link couldn't be opened"
+    linkProblem = linked.problem
   }
   if (saved.kind === 'ok') {
     return { state: saved.state, notice: linkProblem && `${linkProblem}, so your last saved plan is shown.`, holdAutosave: false, firstVisit: false }
@@ -82,5 +103,5 @@ export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'g
     notice = "Your saved plan couldn't be read, so a blank room is shown."
   }
   const holdAutosave = saved.kind === 'newer-version'
-  return { state: initialEditorState(), notice, holdAutosave, firstVisit: token === null && saved.kind === 'none' }
+  return { state: initialEditorState(), notice, holdAutosave, firstVisit: linked === null && saved.kind === 'none' }
 }

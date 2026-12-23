@@ -3,6 +3,7 @@ import { demoAfterWs, demoBeforeWs } from '../domain/checks/testLayouts'
 import { SCHEMA_VERSION, toPersisted } from '../domain/schema'
 import { fileName, loadInitial, parseFile, STORAGE_KEY, toEditorState } from './persistence'
 import { initialEditorState } from './reducer'
+import { roomLinkHash } from './roomLink'
 import { encodeShare, shareHash } from './shareLink'
 
 function storageWith(value: string | null) {
@@ -35,6 +36,22 @@ describe('loading the first plan', () => {
     expect(result.state.units).toBe('in')
     expect(result.notice).toBeNull()
     expect(result.holdAutosave).toBe(false)
+  })
+
+  it('opens a room link before the saved plan, protecting the saved one', async () => {
+    const hash = roomLinkHash({ name: 'Study', room: { width: 300, depth: 280 } })
+    const result = await loadInitial({ hash, storage: storageWith(JSON.stringify(saved)) })
+    expect(result.state.layout.name).toBe('Study')
+    expect(result.notice).toBe("This shared plan won't replace your saved plan until you change it.")
+    expect(result.holdAutosave).toBe(true)
+    expect(result.firstVisit).toBe(false)
+  })
+
+  it('names what is wrong with a broken room link', async () => {
+    const hash = roomLinkHash({ room: { width: 300, depth: 280 }, items: [{ kind: 'lamp', x: 1, y: 1 }] })
+    const result = await loadInitial({ hash, storage: storageWith(JSON.stringify(saved)) })
+    expect(result.state.layout).toEqual(demoBeforeWs())
+    expect(result.notice).toBe("This room link couldn't be opened (items[0]: unknown kind 'lamp'), so your last saved plan is shown.")
   })
 
   it('falls back to the saved plan with a notice when the link is broken', async () => {

@@ -46,6 +46,16 @@ export function shareHash(token: string): string {
   return HASH_PREFIX + token
 }
 
+export const ROOM_HASH_PREFIX = '#r='
+
+/** The spec text of a room link, which `roomLink` decodes when it is loaded. */
+export function roomSpecFromHash(hash: string): string | null {
+  if (!hash.startsWith(ROOM_HASH_PREFIX) || hash.length === ROOM_HASH_PREFIX.length) {
+    return null
+  }
+  return hash.slice(ROOM_HASH_PREFIX.length)
+}
+
 export function tokenFromHash(hash: string): string | null {
   if (!hash.startsWith(HASH_PREFIX) || hash.length === HASH_PREFIX.length) {
     return null
