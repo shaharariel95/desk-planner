@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import doc from '../../public/llms.txt?raw'
 import { decodeRoomLink, roomLinkHash } from './roomLink'
 import { roomSpecFromHash } from './shareLink'
 
@@ -24,6 +25,14 @@ describe('room links', () => {
   it('also reads JSON pasted into the link without encoding', () => {
     const r = decodeRoomLink(JSON.stringify(spec))
     expect(r.ok).toBe(true)
+  })
+
+  it('opens the example in llms.txt, whose link carries the same spec as its JSON', () => {
+    const json = doc.slice(doc.indexOf('```json') + 7, doc.indexOf('```', doc.indexOf('```json') + 7))
+    const link = /\(https:\/\/desk\.shaharariel\.dev\/#r=([^)]+)\)/.exec(doc)?.[1] ?? ''
+    expect(JSON.parse(decodeURIComponent(link))).toEqual(JSON.parse(json))
+    const r = decodeRoomLink(link)
+    expect(r.ok ? r.state.layout.items.map((i) => i.kind) : r.reason).toEqual(['bed-double', 'nightstand', 'picture', 'wardrobe'])
   })
 
   it('says why a link is broken', () => {
