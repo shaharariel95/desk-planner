@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react'
 import { INSET, MIN_DETAIL_CM } from '../plan/ItemDetail'
-import { COAT_HOOKS, COATS, sofaSeats } from '../three/models/geometry'
+import { COAT_HOOKS, COATS, drawerCount, shelfCount, sofaSeats, wardrobeDoors } from '../three/models/geometry'
 import type { ElevationSymbol } from './elevationSymbolFor'
 
 const OPEN_LAPTOP_MIN_W = 10
-const SHELF_PITCH = 35
-const DRAWER_PITCH = 18
-const TWO_DOORS_FROM = 60
 const SOFA_ARM = 18
 const COAT_BAR = 12
 
@@ -100,7 +97,7 @@ const DRAW: Record<ElevationSymbol, (a: Area) => ReactNode> = {
   bookshelf: (a) => {
     const { k } = carcass(a)
     const span = plinthY(a) - k
-    const n = Math.max(1, Math.round(span / SHELF_PITCH))
+    const n = shelfCount(span)
     return (
       <>
         {withPlinth(a)}
@@ -112,7 +109,7 @@ const DRAW: Record<ElevationSymbol, (a: Area) => ReactNode> = {
   },
   'drawer-unit': (a) => {
     const { k, node } = carcass(a)
-    const n = Math.max(1, Math.round(a.ih / DRAWER_PITCH))
+    const n = drawerCount(a.ih)
     const gap = Math.min(0.6, a.ih * 0.02)
     const fh = (a.h - 2 * k - (n + 1) * gap) / n
     const hw = Math.min(10, a.iw * 0.3)
@@ -135,7 +132,7 @@ const DRAW: Record<ElevationSymbol, (a: Area) => ReactNode> = {
     const { k } = carcass(a)
     const top = k + Math.min(6, a.ih * 0.05)
     const bottom = plinthY(a)
-    const n = a.w >= TWO_DOORS_FROM ? 2 : 1
+    const n = wardrobeDoors(a.w)
     const gap = Math.min(0.6, a.iw * 0.02)
     const dw = (a.w - 2 * k - (n + 1) * gap) / n
     const hh = Math.min(20, (bottom - top) * 0.15)

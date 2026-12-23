@@ -1,5 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { keyGrid, panelHoles, sofaSeats } from './geometry'
+import { bookRow, drawerCount, keyGrid, panelHoles, pillowCount, shelfCount, sofaSeats, wardrobeDoors } from './geometry'
+
+describe('storage fronts', () => {
+  it('divides a bookshelf into a compartment about every 35 cm', () => {
+    expect(shelfCount(168)).toBe(5)
+    expect(shelfCount(79)).toBe(2)
+    expect(shelfCount(10)).toBe(1)
+  })
+
+  it('gives a drawer front about every 18 cm of height', () => {
+    expect(drawerCount(58)).toBe(3)
+    expect(drawerCount(28)).toBe(2)
+    expect(drawerCount(5)).toBe(1)
+  })
+
+  it('gives a bed two pillows from 120 cm wide', () => {
+    expect(pillowCount(120)).toBe(2)
+    expect(pillowCount(119)).toBe(1)
+  })
+
+  it('gives a wardrobe two doors from 60 cm wide', () => {
+    expect(wardrobeDoors(60)).toBe(2)
+    expect(wardrobeDoors(59)).toBe(1)
+  })
+
+  it('packs books of mixed widths edge to edge, cutting the last to fit', () => {
+    const books = bookRow(20)
+    expect(books[0]).toEqual({ x: 0, w: 3 })
+    expect(new Set(books.map((b) => b.w)).size).toBeGreaterThan(1)
+    const last = books[books.length - 1]!
+    expect(last.x + last.w).toBeCloseTo(20, 9)
+    expect(bookRow(0.5)).toEqual([])
+  })
+})
 
 describe('sofaSeats', () => {
   it('splits a sofa into two or three seats', () => {

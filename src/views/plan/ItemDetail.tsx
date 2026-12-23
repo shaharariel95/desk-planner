@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
-import { sofaSeats } from '../three/models/geometry'
+import { BOOK_HEIGHTS, bookRow, pillowCount, sofaSeats } from '../three/models/geometry'
 import type { SymbolName } from './symbolFor'
 
 /** Every symbol keeps this far inside its box, so the selection outline is never covered. */
@@ -8,10 +8,7 @@ export const INSET = 1
 export const MIN_DETAIL_CM = 4
 /** Below this many screen px per cm the symbols smear, so the plan hides them. */
 export const DETAIL_MIN_PX_PER_CM = 0.6
-const TWO_PILLOWS_FROM = 120
 const OPEN_LAPTOP_MIN_W = 10
-const BOOK_WIDTHS = [3, 4.5, 2.5, 3.5, 5, 2.5, 4, 3]
-const BOOK_DEPTHS = [0.8, 0.95, 0.7, 0.85, 1, 0.75, 0.9]
 const SOFA_ARM = 18
 const PLANT_LEAVES = 7
 
@@ -53,18 +50,6 @@ function ticks(from: number, to: number, spacing: number): number[] {
     xs.push(from + ((to - from) * k) / n)
   }
   return xs
-}
-
-/** Book thicknesses repeat in this order along the shelf, cut to fit at the end. */
-function books(from: number, to: number): { x: number; w: number }[] {
-  const out: { x: number; w: number }[] = []
-  let x = from
-  for (let i = 0; to - x >= 1; i++) {
-    const w = Math.min(BOOK_WIDTHS[i % BOOK_WIDTHS.length] ?? 3, to - x)
-    out.push({ x, w })
-    x += w
-  }
-  return out
 }
 
 const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
@@ -121,8 +106,8 @@ const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
     return (
       <>
         {hline('back', back, a.l, a.r)}
-        {books(a.l, a.r).map((bk, i) => (
-          <rect key={i} className="sym-book" x={bk.x} y={back} width={bk.w} height={reach * (BOOK_DEPTHS[i % BOOK_DEPTHS.length] ?? 1)} />
+        {bookRow(a.iw).map((bk, i) => (
+          <rect key={i} className="sym-book" x={a.l + bk.x} y={back} width={bk.w} height={reach * (BOOK_HEIGHTS[i % BOOK_HEIGHTS.length] ?? 1)} />
         ))}
       </>
     )
@@ -173,7 +158,7 @@ const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
     )
   },
   bed: (a) => {
-    const count = a.w >= TWO_PILLOWS_FROM ? 2 : 1
+    const count = pillowCount(a.w)
     const gap = Math.min(4, a.iw * 0.04, a.id * 0.03)
     const ph = Math.min(35, a.id * 0.15)
     const pw = (a.iw - (count + 1) * gap) / count

@@ -1,5 +1,5 @@
 import { COLOURS as C } from './colours'
-import { Box, Rounded, type SizeCm } from './parts'
+import { Box, Cyl, Rounded, type SizeCm } from './parts'
 
 /** Bezel and screen at the front of the panel box, the back housing bulging behind; works the same in portrait. */
 export function MonitorPanel({ w, d, h }: SizeCm) {
@@ -12,6 +12,21 @@ export function MonitorPanel({ w, d, h }: SizeCm) {
       <Rounded size={[w, h, bezel]} at={[0, h / 2, front]} color={C.black} r={0.5} />
       <Box size={[w - 2 * border, h - 3 * border, 0.1]} at={[0, h / 2 + border / 2, d / 2 - 0.05]} color={C.screen} />
       <Rounded size={[w * 0.45, h * 0.5, bulge]} at={[0, h / 2, -d / 2 + bulge / 2]} color={C.graphite} r={1} />
+    </group>
+  )
+}
+
+/** A panel on a desk arm: a VESA plate, an arm back to the desk's back edge and a post down to a clamp on the top. */
+export function MonitorOnArm({ w, d, h, reach, drop }: SizeCm & { reach: number; drop: number }) {
+  const armY = h * 0.4
+  const back = -d / 2 - Math.max(2, reach)
+  return (
+    <group>
+      <MonitorPanel w={w} d={d} h={h} />
+      <Box size={[10, 10, 1.5]} at={[0, h / 2, -d / 2 - 0.75]} color={C.steel} />
+      <Box size={[3, 3, -d / 2 - back]} at={[0, armY, (back - d / 2) / 2]} color={C.steel} />
+      <Cyl r={1.8} h={armY + drop} at={[0, (armY - drop) / 2, back]} color={C.alu} seg={16} />
+      <Box size={[7, 3, 8]} at={[0, -drop + 1.5, back]} color={C.black} />
     </group>
   )
 }

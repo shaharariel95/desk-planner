@@ -61,6 +61,41 @@ export function sofaSeats(innerWidth: number): number {
   return innerWidth > THREE_SEATER ? 3 : 2
 }
 
+const SHELF_PITCH = 35
+const DRAWER_PITCH = 18
+const TWO_DOORS_FROM = 60
+const TWO_PILLOWS_FROM = 120
+const BOOK_WIDTHS = [3, 4.5, 2.5, 3.5, 5, 2.5, 4, 3]
+/** Book heights as a share of the shelf gap, repeating along the row. */
+export const BOOK_HEIGHTS = [0.8, 0.95, 0.7, 0.85, 1, 0.75, 0.9]
+
+export function shelfCount(span: number): number {
+  return Math.max(1, Math.round(span / SHELF_PITCH))
+}
+
+export function drawerCount(height: number): number {
+  return Math.max(1, Math.round(height / DRAWER_PITCH))
+}
+
+export function pillowCount(width: number): number {
+  return width >= TWO_PILLOWS_FROM ? 2 : 1
+}
+
+export function wardrobeDoors(width: number): number {
+  return width >= TWO_DOORS_FROM ? 2 : 1
+}
+
+export function bookRow(length: number): { x: number; w: number }[] {
+  const out: { x: number; w: number }[] = []
+  let x = 0
+  for (let i = 0; length - x >= 1; i++) {
+    const w = Math.min(BOOK_WIDTHS[i % BOOK_WIDTHS.length] ?? 3, length - x)
+    out.push({ x, w })
+    x += w
+  }
+  return out
+}
+
 export const COAT_HOOKS = 5
 export const COATS = [
   { hook: 0, length: 78, color: '#7a5c48' },

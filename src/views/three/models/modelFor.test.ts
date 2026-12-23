@@ -25,7 +25,7 @@ describe('modelFor', () => {
     expect(models['ws:chair']).toBe('chair')
     expect(models['ws:keyboard']).toBe('keyboard')
     expect(models['ws:mouse']).toBe('mouse')
-    expect(Object.values(models)).toEqual(expect.arrayContaining(['tower', 'monitor-panel']))
+    expect(Object.values(models)).toEqual(expect.arrayContaining(['tower', 'monitor-arm']))
     expect(legsOf('panel')).toBe('leg-panel')
     expect(legsOf('panel', 'holes')).toBe('leg-panel-holes')
     expect(legsOf('sitstand')).toBe('leg-sitstand')
@@ -42,7 +42,64 @@ describe('modelFor', () => {
       ],
       wallFeatures: [{ id: 'sock', kind: 'socket', wall: 'back', offset: 150, width: 8, z: 30, height: 8, protrusion: 1 }],
     })
-    expect(modelsOf(items)).toEqual({ sofa: 'sofa', rack: 'coat-rack', wardrobe: null, rug: null, sock: null })
+    expect(modelsOf(items)).toEqual({ sofa: 'sofa', rack: 'coat-rack', wardrobe: 'wardrobe', rug: 'rug', sock: 'socket' })
+  })
+
+  it('gives every furniture kind and wall thing a model', () => {
+    const kinds = ['bed-single', 'bed-double', 'bed-queen', 'bed-king', 'drawer-unit', 'bookshelf', 'nightstand', 'floor-fan', 'armchair', 'plant'] as const
+    const wallKinds = ['picture', 'wall-shelf', 'tv'] as const
+    const scene = resolveScene({
+      ...blankLayout(),
+      openings: [],
+      items: [
+        ...kinds.map((kind) => testItem({ id: kind, kind })),
+        ...wallKinds.map((kind, i) => testItem({ id: kind, kind, layer: 'wall', wall: { wall: 'back', offset: 20 + i * 30, z: 120 } })),
+      ],
+      wallFeatures: (['socket', 'switch', 'radiator', 'pipe', 'other'] as const).map((kind, i) => ({
+        id: kind,
+        kind,
+        wall: 'left' as const,
+        offset: 20 + i * 40,
+        width: 10,
+        z: 30,
+        height: 10,
+        protrusion: 2,
+      })),
+    })
+    expect(modelsOf(scene)).toEqual({
+      'bed-single': 'bed',
+      'bed-double': 'bed',
+      'bed-queen': 'bed',
+      'bed-king': 'bed',
+      'drawer-unit': 'drawer-unit',
+      bookshelf: 'bookshelf',
+      nightstand: 'nightstand',
+      'floor-fan': 'floor-fan',
+      armchair: 'armchair',
+      plant: 'plant',
+      picture: 'picture',
+      'wall-shelf': 'wall-shelf',
+      tv: 'tv',
+      socket: 'socket',
+      switch: 'switch',
+      radiator: 'radiator',
+      pipe: 'pipe',
+      other: null,
+    })
+  })
+
+  it('draws a monitor on an arm with the arm reaching back to the desk edge and down to the top', () => {
+    const layout = demoAfterWs()
+    const ws = layout.workstations[0]!
+    const stood = { ...ws, monitors: ws.monitors.map((m) => ({ ...m, mount: 'stand' as const })) }
+    const onArm = { ...ws, monitors: ws.monitors.map((m) => ({ ...m, mount: 'arm' as const })) }
+    const scene = resolveScene({ ...layout, workstations: [onArm] })
+    const panel = scene.workstations[0]!.monitors[0]!
+    const spec = sceneMeshes(scene, []).find((m) => m.id === panel.id)!
+    expect(spec.model).toBe('monitor-arm')
+    expect(spec.arm).toEqual({ reach: panel.panel.y, drop: panel.panel.z - scene.workstations[0]!.desk.topZ })
+    const onStand = sceneMeshes(resolveScene({ ...layout, workstations: [stood] }), []).find((m) => m.model === 'monitor-panel')!
+    expect(onStand.arm).toBeNull()
   })
 
   it('tells an open laptop from one closed upright', () => {
@@ -61,7 +118,7 @@ describe('modelFor', () => {
     const scene = resolveScene({ ...layout, workstations: [{ ...ws, placement: { ...ws.placement, rotation: 15 } }] })
     const specs = sceneMeshes(scene, [])
     const chair = specs.find((m) => m.id === 'ws:chair')!
-    const monitor = specs.find((m) => m.model === 'monitor-panel')!
+    const monitor = specs.find((m) => m.model === 'monitor-arm')!
     expect(chair.modelRotationY).toBeCloseTo(chair.rotationY + Math.PI, 9)
     expect(monitor.modelRotationY).toBe(monitor.rotationY)
     expect(chair.sizeCm.w).toBeCloseTo(50, 9)

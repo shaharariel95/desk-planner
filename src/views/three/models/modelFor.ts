@@ -1,6 +1,7 @@
 import type { CheckStatus } from '../../../domain/checks/types'
 import { OPEN_LAPTOP } from '../../../domain/scene/workstationLayout'
-import type { Scene, SceneBox } from '../../../domain/scene/types'
+import type { FurnitureKind } from '../../../domain/model'
+import type { Scene, SceneBox, SceneMonitor } from '../../../domain/scene/types'
 
 export type ModelKind =
   | 'desk-top'
@@ -20,6 +21,23 @@ export type ModelKind =
   | 'mouse'
   | 'sofa'
   | 'coat-rack'
+  | 'monitor-arm'
+  | 'bed'
+  | 'wardrobe'
+  | 'drawer-unit'
+  | 'bookshelf'
+  | 'nightstand'
+  | 'armchair'
+  | 'floor-fan'
+  | 'plant'
+  | 'rug'
+  | 'picture'
+  | 'wall-shelf'
+  | 'tv'
+  | 'socket'
+  | 'switch'
+  | 'radiator'
+  | 'pipe'
 
 export const STATUS_COLOURS: Record<CheckStatus, string> = { pass: '', warn: '#c98a1a', fail: '#b3261e' }
 const OVERLAY_OPACITY = 0.35
@@ -44,20 +62,42 @@ export function modelFor(scene: Scene, b: SceneBox): ModelKind | null {
       return legModel(scene, b)
     case 'laptop':
       return b.box.z > 0 && b.box.h <= OPEN_LAPTOP.h ? 'laptop-open' : 'laptop-closed'
+    case 'monitor-panel':
+      return monitorOf(scene, b)?.mount === 'arm' ? 'monitor-arm' : 'monitor-panel'
     case 'desk-top':
     case 'tower':
     case 'mini':
-    case 'monitor-panel':
     case 'monitor-stand':
     case 'chair':
     case 'keyboard':
     case 'mouse':
       return b.role
     case 'furniture':
+    case 'rug':
     case 'wall-item':
-      return b.kind === 'sofa' || b.kind === 'coat-rack' ? b.kind : null
+      return furnitureModel(b.kind)
+    case 'wall-feature':
+      return b.feature && b.feature.kind !== 'other' ? b.feature.kind : null
     default:
       return null
+  }
+}
+
+export function monitorOf(scene: Scene, b: SceneBox): SceneMonitor | undefined {
+  return scene.workstations.find((ws) => ws.id === b.workstationId)?.monitors.find((m) => m.id === b.id)
+}
+
+function furnitureModel(kind: FurnitureKind | null): ModelKind | null {
+  switch (kind) {
+    case 'bed-single':
+    case 'bed-double':
+    case 'bed-queen':
+    case 'bed-king':
+      return 'bed'
+    case null:
+      return null
+    default:
+      return kind
   }
 }
 

@@ -3,10 +3,10 @@ import { elevationOf, wallPanels } from '../../domain/elevation'
 import { quadSize } from '../../domain/geometry/shape'
 import { roomPolygon } from '../../domain/geometry/polygon'
 import type { Room, Vec2, Wall } from '../../domain/model'
-import type { Scene, SceneRole } from '../../domain/scene/types'
+import type { Scene, SceneBox, SceneRole } from '../../domain/scene/types'
 import { roomWalls, wallBearing } from '../../domain/walls'
 import { partStatus, worstStatusById } from '../status'
-import { modelFor, type ModelKind } from './models/modelFor'
+import { modelFor, monitorOf, type ModelKind } from './models/modelFor'
 import { metres, toThree, type Triple } from './space'
 
 export type Tone = 'furniture' | 'rug' | 'wall-item' | 'feature' | 'desk' | 'leg' | 'computer' | 'screen' | 'stand' | 'chair'
@@ -25,6 +25,8 @@ export interface MeshSpec {
   /** True size in cm, for the model. */
   sizeCm: { w: number; d: number; h: number }
   modelRotationY: number
+  /** A monitor on an arm: cm from the panel's back to the desk's back edge, and from its bottom down to the desk top. */
+  arm: { reach: number; drop: number } | null
 }
 
 export interface PlaneSpec {
@@ -65,6 +67,7 @@ export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
     const { x, y, z, w, d, h } = b.box
     const size = quadSize(b.shape)
     const rotationY = b.angle === 0 ? 0 : (-b.angle * Math.PI) / 180
+    const model = modelFor(scene, b)
     return {
       id: b.id,
       sourceId: b.sourceId,
@@ -73,11 +76,21 @@ export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
       size: [metres(size.w), metres(h), metres(size.d)],
       rotationY,
       status: partStatus(status, workstationIds, b),
-      model: modelFor(scene, b),
+      model,
       sizeCm: { w: size.w, d: size.d, h },
       modelRotationY: b.role === 'chair' ? rotationY + Math.PI : rotationY,
+      arm: model === 'monitor-arm' ? armOf(scene, b) : null,
     }
   })
+}
+
+function armOf(scene: Scene, b: SceneBox): MeshSpec['arm'] {
+  const panel = monitorOf(scene, b)?.panel
+  const topZ = scene.workstations.find((ws) => ws.id === b.workstationId)?.desk.topZ
+  if (!panel || topZ === undefined) {
+    return null
+  }
+  return { reach: panel.y, drop: panel.z - topZ }
 }
 
 export function wallPlanes(scene: Scene): PlaneSpec[] {
@@ -92,6 +105,29 @@ export function wallPlanes(scene: Scene): PlaneSpec[] {
       }
     })
   })
+}
+
+export interface FrameSpec {
+  id: string
+  kind: 'window' | 'patio'
+  /** Centre of the hole. */
+  position: Triple
+  rotationY: number
+  sizeCm: { w: number; h: number }
+}
+
+export function openingFrames(scene: Scene): FrameSpec[] {
+  const frame = (id: string, kind: FrameSpec['kind'], wall: Wall, from: Vec2, to: Vec2, bottom: number, h: number): FrameSpec => ({
+    id,
+    kind,
+    position: toThree({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, z: bottom + h / 2 }),
+    rotationY: facing(scene.room, wall),
+    sizeCm: { w: Math.hypot(to.x - from.x, to.y - from.y), h },
+  })
+  return [
+    ...scene.windows.map((w) => frame(w.id, 'window', w.wall, w.from, w.to, w.sill, w.height)),
+    ...scene.patios.map((p) => frame(p.id, 'patio', p.wall, p.from, p.to, 0, p.height)),
+  ]
 }
 
 /** The floor outline in metres, as a shape that lies flat once turned −90° about X. */

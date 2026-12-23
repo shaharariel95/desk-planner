@@ -48,14 +48,21 @@ export function Chair({ w, d, h }: SizeCm) {
 }
 
 /** Base, back, arms and feet, with two or three seat and back cushions. */
-export function Sofa({ w, d, h }: SizeCm) {
-  const arm = Math.min(18, w / 6)
+export function Sofa(size: SizeCm) {
+  const arm = Math.min(18, size.w / 6)
+  return <Upholstered {...size} arm={arm} seats={sofaSeats(size.w - 2 * arm)} />
+}
+
+export function Armchair(size: SizeCm) {
+  return <Upholstered {...size} arm={Math.min(16, size.w / 5)} seats={1} />
+}
+
+function Upholstered({ w, d, h, arm, seats }: SizeCm & { arm: number; seats: number }) {
   const feet = Math.min(8, h / 8)
   const seat = h * 0.52
   const armTop = h * 0.73
   const back = Math.min(22, d / 3)
   const inner = w - 2 * arm
-  const seats = sofaSeats(inner)
   const cw = inner / seats
   const cushionD = d - back - 2
   return (
