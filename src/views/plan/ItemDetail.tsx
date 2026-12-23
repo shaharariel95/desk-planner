@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
+import { sofaSeats } from '../three/models/geometry'
 import type { SymbolName } from './symbolFor'
 
 /** Every symbol keeps this far inside its box, so the selection outline is never covered. */
@@ -9,6 +10,10 @@ export const MIN_DETAIL_CM = 4
 export const DETAIL_MIN_PX_PER_CM = 0.6
 const TWO_PILLOWS_FROM = 120
 const OPEN_LAPTOP_MIN_W = 10
+const BOOK_WIDTHS = [3, 4.5, 2.5, 3.5, 5, 2.5, 4, 3]
+const BOOK_DEPTHS = [0.8, 0.95, 0.7, 0.85, 1, 0.75, 0.9]
+const SOFA_ARM = 18
+const PLANT_LEAVES = 7
 
 /** The drawable area of a w × d box, INSET in from each edge; front is +y. */
 interface Area {
@@ -48,6 +53,18 @@ function ticks(from: number, to: number, spacing: number): number[] {
     xs.push(from + ((to - from) * k) / n)
   }
   return xs
+}
+
+/** Book thicknesses repeat in this order along the shelf, cut to fit at the end. */
+function books(from: number, to: number): { x: number; w: number }[] {
+  const out: { x: number; w: number }[] = []
+  let x = from
+  for (let i = 0; to - x >= 1; i++) {
+    const w = Math.min(BOOK_WIDTHS[i % BOOK_WIDTHS.length] ?? 3, to - x)
+    out.push({ x, w })
+    x += w
+  }
+  return out
 }
 
 const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
@@ -100,12 +117,12 @@ const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
   'under-desk': (a) => inset(a, 2),
   bookshelf: (a) => {
     const back = a.t + Math.min(2, a.id * 0.15)
-    const front = a.b - a.id * 0.15
+    const reach = a.b - a.id * 0.05 - back
     return (
       <>
         {hline('back', back, a.l, a.r)}
-        {ticks(a.l, a.r, 4).map((x) => (
-          <line key={x} x1={x} y1={back} x2={x} y2={front} />
+        {books(a.l, a.r).map((bk, i) => (
+          <rect key={i} className="sym-book" x={bk.x} y={back} width={bk.w} height={reach * (BOOK_DEPTHS[i % BOOK_DEPTHS.length] ?? 1)} />
         ))}
       </>
     )
@@ -113,10 +130,11 @@ const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
   'drawer-unit': (a) => {
     const fb = frontBand(a)
     const half = Math.min(5, a.iw * 0.15)
+    const bar = fb * 0.5
     return (
       <>
         {hline('front', a.b - fb, a.l, a.r)}
-        {hline('handle', a.b - fb / 2, a.w / 2 - half, a.w / 2 + half)}
+        <rect className="sym-handle" x={a.w / 2 - half} y={a.b - fb / 2 - bar / 2} width={2 * half} height={bar} />
       </>
     )
   },
@@ -165,6 +183,62 @@ const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
           <rect key={i} className="sym-pillow" x={a.l + gap + i * (pw + gap)} y={a.t + gap} width={pw} height={ph} rx={Math.min(4, ph / 4)} />
         ))}
         {hline('fold', a.t + a.id * 0.3, a.l, a.r)}
+      </>
+    )
+  },
+  keyboard: (a) => (
+    <g className="sym-keys">
+      {[0.2, 0.4, 0.6].map((f) => hline(`row${f}`, a.t + a.id * f, a.l + a.iw * 0.04, a.r - a.iw * 0.04))}
+      {hline('space', a.t + a.id * 0.8, a.l + a.iw * 0.3, a.r - a.iw * 0.3)}
+    </g>
+  ),
+  mouse: (a) => {
+    const x = a.l + a.iw * 0.1
+    const w = a.iw * 0.8
+    return (
+      <>
+        <rect className="sym-mouse" x={x} y={a.t} width={w} height={a.id} rx={Math.min(w * 0.45, a.id * 0.4)} />
+        <line x1={a.w / 2} y1={a.t} x2={a.w / 2} y2={a.t + a.id * 0.35} />
+      </>
+    )
+  },
+  sofa: (a) => {
+    const arm = Math.min(SOFA_ARM, a.w / 6)
+    const back = a.id * 0.22
+    const gap = Math.min(1.5, a.iw * 0.03)
+    const seats = sofaSeats(a.w - 2 * arm)
+    const cw = (a.w - 2 * arm - (seats + 1) * gap) / seats
+    return (
+      <>
+        <rect x={a.l} y={a.t} width={a.iw} height={back} />
+        <rect x={a.l} y={a.t + back} width={arm - INSET} height={a.id - back} />
+        <rect x={a.w - arm} y={a.t + back} width={arm - INSET} height={a.id - back} />
+        {Array.from({ length: seats }, (_, i) => (
+          <rect
+            key={i}
+            className="sym-cushion"
+            x={arm + gap + i * (cw + gap)}
+            y={a.t + back + gap}
+            width={cw}
+            height={a.id - back - 2 * gap}
+            rx={Math.min(3, cw * 0.1)}
+          />
+        ))}
+      </>
+    )
+  },
+  plant: (a) => {
+    const cx = a.w / 2
+    const cy = a.d / 2
+    const r = Math.min(a.iw, a.id) / 2
+    const at = (ang: number, dist: number): string => `${round(cx + Math.cos(ang) * dist)} ${round(cy + Math.sin(ang) * dist)}`
+    return (
+      <>
+        <circle className="sym-pot" cx={cx} cy={cy} r={r * 0.35} />
+        {Array.from({ length: PLANT_LEAVES }, (_, i) => {
+          const ang = (i / PLANT_LEAVES) * 2 * Math.PI + 0.3
+          return <path key={i} className="sym-leaf" d={`M ${at(ang, 0)} Q ${at(ang - 0.4, r * 0.6)} ${at(ang, r)} Q ${at(ang + 0.4, r * 0.6)} ${at(ang, 0)} Z`} />
+        })}
       </>
     )
   },

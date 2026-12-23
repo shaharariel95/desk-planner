@@ -241,6 +241,14 @@
   stroke: var(--vellum-raised);
 }
 
+.plan .plan-detail .sym-handle {
+  fill: var(--graphite-soft);
+}
+
+.plan .plan-detail [data-symbol='keyboard'] .sym-keys line {
+  stroke-dasharray: 1.6 0.5;
+}
+
 .plan .workstation.selected .ws-desk-top,
 .plan .workstation:focus-visible .ws-desk-top {
   stroke: var(--focus);

@@ -15,6 +15,10 @@ export type SymbolName =
   | 'wardrobe'
   | 'armchair'
   | 'bed'
+  | 'keyboard'
+  | 'mouse'
+  | 'sofa'
+  | 'plant'
 
 const WORKSTATION_SYMBOLS: ReadonlySet<string> = new Set([
   'desk-top',
@@ -26,6 +30,8 @@ const WORKSTATION_SYMBOLS: ReadonlySet<string> = new Set([
   'monitor-stand',
   'chair',
   'under-desk',
+  'keyboard',
+  'mouse',
 ])
 
 export function symbolFor(b: Pick<SceneBox, 'role' | 'kind'>): SymbolName | null {
@@ -40,6 +46,8 @@ export function symbolFor(b: Pick<SceneBox, 'role' | 'kind'>): SymbolName | null
     case 'drawer-unit':
     case 'wardrobe':
     case 'armchair':
+    case 'sofa':
+    case 'plant':
       return b.kind
     case 'bed-single':
     case 'bed-double':

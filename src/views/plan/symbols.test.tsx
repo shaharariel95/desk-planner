@@ -24,6 +24,10 @@ const ALL_SYMBOLS: SymbolName[] = [
   'wardrobe',
   'armchair',
   'bed',
+  'keyboard',
+  'mouse',
+  'sofa',
+  'plant',
 ]
 
 function renderIn(el: ReactElement): SVGSVGElement {
@@ -41,7 +45,7 @@ function num(el: Element, name: string): number {
 
 describe('symbolFor', () => {
   it('picks workstation parts by role', () => {
-    for (const role of ['desk-top', 'leg', 'tower', 'mini', 'laptop', 'monitor-panel', 'monitor-stand', 'chair', 'under-desk'] as const) {
+    for (const role of ['desk-top', 'leg', 'tower', 'mini', 'laptop', 'monitor-panel', 'monitor-stand', 'chair', 'under-desk', 'keyboard', 'mouse'] as const) {
       expect(symbolFor({ role, kind: null })).toBe(role)
     }
   })
@@ -51,13 +55,15 @@ describe('symbolFor', () => {
     expect(symbolFor({ role: 'furniture', kind: 'drawer-unit' })).toBe('drawer-unit')
     expect(symbolFor({ role: 'furniture', kind: 'wardrobe' })).toBe('wardrobe')
     expect(symbolFor({ role: 'furniture', kind: 'armchair' })).toBe('armchair')
+    expect(symbolFor({ role: 'furniture', kind: 'sofa' })).toBe('sofa')
+    expect(symbolFor({ role: 'furniture', kind: 'plant' })).toBe('plant')
     for (const kind of ['bed-single', 'bed-double', 'bed-queen', 'bed-king'] as const) {
       expect(symbolFor({ role: 'furniture', kind })).toBe('bed')
     }
   })
 
   it('leaves everything else a plain box', () => {
-    for (const kind of ['nightstand', 'floor-fan', 'plant'] as const) {
+    for (const kind of ['nightstand', 'floor-fan'] as const) {
       expect(symbolFor({ role: 'furniture', kind })).toBeNull()
     }
     expect(symbolFor({ role: 'rug', kind: 'rug' })).toBeNull()
@@ -127,6 +133,35 @@ describe('ItemDetail', () => {
     expect(renderIn(<ItemDetail name="bed" shape={quadAt(0, 0, 90, 200, 0)} angle={0} />).querySelectorAll('.sym-pillow')).toHaveLength(1)
     cleanup()
     expect(renderIn(<ItemDetail name="bed" shape={quadAt(0, 0, 120, 200, 0)} angle={0} />).querySelectorAll('.sym-pillow')).toHaveLength(2)
+  })
+
+  it('draws books of mixed widths on a bookshelf, not even ticks', () => {
+    const books = [...renderIn(<ItemDetail name="bookshelf" shape={quadAt(0, 0, 80, 30, 0)} angle={0} />).querySelectorAll('.sym-book')]
+    expect(books.length).toBeGreaterThan(5)
+    expect(new Set(books.map((b) => b.getAttribute('width'))).size).toBeGreaterThan(1)
+  })
+
+  it('draws the drawer handle as a bar', () => {
+    expect(renderIn(<ItemDetail name="drawer-unit" shape={quadAt(0, 0, 40, 50, 0)} angle={0} />).querySelector('rect.sym-handle')).not.toBeNull()
+  })
+
+  it('gives a keyboard rows of keys and a mouse a rounded body', () => {
+    expect(renderIn(<ItemDetail name="keyboard" shape={quadAt(0, 0, 44, 14, 0)} angle={0} />).querySelectorAll('.sym-keys line').length).toBeGreaterThanOrEqual(3)
+    cleanup()
+    const body = renderIn(<ItemDetail name="mouse" shape={quadAt(0, 0, 6, 11, 0)} angle={0} />).querySelector('rect.sym-mouse')!
+    expect(num(body, 'rx')).toBeGreaterThan(1)
+  })
+
+  it('gives a sofa the same seat count as its 3D model', () => {
+    expect(renderIn(<ItemDetail name="sofa" shape={quadAt(0, 0, 200, 90, 0)} angle={0} />).querySelectorAll('.sym-cushion')).toHaveLength(3)
+    cleanup()
+    expect(renderIn(<ItemDetail name="sofa" shape={quadAt(0, 0, 150, 90, 0)} angle={0} />).querySelectorAll('.sym-cushion')).toHaveLength(2)
+  })
+
+  it('draws a plant as a pot with leaves', () => {
+    const svg = renderIn(<ItemDetail name="plant" shape={quadAt(0, 0, 40, 40, 0)} angle={0} />)
+    expect(svg.querySelector('circle.sym-pot')).not.toBeNull()
+    expect(svg.querySelectorAll('.sym-leaf').length).toBeGreaterThanOrEqual(5)
   })
 
   it('puts the chair back on the +y side, away from the desk', () => {
