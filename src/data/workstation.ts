@@ -5,6 +5,9 @@ export const POWER_PRESETS: Record<Exclude<PowerSettings['preset'], 'custom'>, n
   '120v-15a': 1800,
 }
 
+export const DEFAULT_KEYBOARD = { w: 44, d: 14, h: 3 }
+export const DEFAULT_MOUSE = { w: 6, d: 11, h: 4 }
+
 export function defaultWorkstation(id: string, at: Vec2): Workstation {
   return {
     id,
@@ -24,6 +27,8 @@ export function defaultWorkstation(id: string, at: Vec2): Workstation {
     computers: [],
     underDesk: [],
     chair: { w: 50, d: 50, seatHeight: 45 },
+    keyboard: { ...DEFAULT_KEYBOARD },
+    mouse: { ...DEFAULT_MOUSE },
   }
 }
 

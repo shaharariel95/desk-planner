@@ -12,6 +12,8 @@ export type WorkstationRole =
   | 'monitor-stand'
   | 'chair'
   | 'under-desk'
+  | 'keyboard'
+  | 'mouse'
 
 export type SceneRole = 'furniture' | 'rug' | 'wall-item' | 'wall-feature' | WorkstationRole
 
@@ -71,6 +73,7 @@ export interface SceneWorkstation {
     maxTopZ: number
     material: Desk['material']
     shape: Desk['shape']
+    legs: { type: Desk['legs']['type']; pattern: 'solid' | 'holes' }
   }
   parts: LocalPart[]
   supports: number[]

@@ -99,11 +99,13 @@ const item = z.object({
     'nightstand',
     'floor-fan',
     'armchair',
+    'sofa',
     'plant',
     'rug',
     'picture',
     'wall-shelf',
     'tv',
+    'coat-rack',
   ]),
   label: z.string(),
   layer: z.enum(['floor', 'wall', 'rug']),
@@ -130,6 +132,7 @@ const desk = z.object({
     depth: size,
     insetFromEnds: coord,
     offsetFromBack: coord,
+    pattern: z.enum(['solid', 'holes']).optional(),
   }),
 })
 
@@ -186,6 +189,8 @@ const workstation = z.object({
     .array(z.object({ id: z.string(), label: z.string(), w: size, d: size, h: size, side: z.enum(['left', 'right']) }))
     .max(MAX_PARTS),
   chair: z.object({ w: size, d: size, seatHeight: size }).nullable(),
+  keyboard: z.object({ w: size, d: size, h: size }).nullable().default(null),
+  mouse: z.object({ w: size, d: size, h: size }).nullable().default(null),
 })
 
 const layout = z.object({

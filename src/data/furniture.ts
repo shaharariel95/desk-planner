@@ -7,9 +7,15 @@ export interface FurnitureTemplate {
   w: number
   d: number
   h: number
+  /** Height of a wall item's bottom edge, when it isn't the default. */
+  z?: number
 }
 
 export const DEFAULT_WALL_ITEM_Z = 150
+
+export function wallItemZ(t: FurnitureTemplate): number {
+  return t.z ?? DEFAULT_WALL_ITEM_Z
+}
 
 export const FURNITURE_LIBRARY: readonly FurnitureTemplate[] = [
   { kind: 'bed-single', label: 'Single bed', layer: 'floor', w: 90, d: 200, h: 50 },
@@ -22,11 +28,13 @@ export const FURNITURE_LIBRARY: readonly FurnitureTemplate[] = [
   { kind: 'nightstand', label: 'Nightstand', layer: 'floor', w: 45, d: 40, h: 55 },
   { kind: 'floor-fan', label: 'Floor fan', layer: 'floor', w: 40, d: 40, h: 110 },
   { kind: 'armchair', label: 'Armchair', layer: 'floor', w: 80, d: 85, h: 90 },
+  { kind: 'sofa', label: 'Sofa', layer: 'floor', w: 200, d: 90, h: 85 },
   { kind: 'plant', label: 'Plant', layer: 'floor', w: 40, d: 40, h: 100 },
   { kind: 'rug', label: 'Rug', layer: 'rug', w: 160, d: 230, h: 1 },
   { kind: 'picture', label: 'Picture', layer: 'wall', w: 60, d: 3, h: 40 },
   { kind: 'wall-shelf', label: 'Wall shelf', layer: 'wall', w: 80, d: 25, h: 3 },
   { kind: 'tv', label: 'Wall TV', layer: 'wall', w: 123, d: 7, h: 71 },
+  { kind: 'coat-rack', label: 'Wall coat rack', layer: 'wall', w: 90, d: 30, h: 100, z: 80 },
 ]
 
 export function templateFor(kind: FurnitureKind): FurnitureTemplate {
@@ -38,11 +46,12 @@ export function templateFor(kind: FurnitureKind): FurnitureTemplate {
 }
 
 export function createItem(kind: FurnitureKind, at: Vec2, id: string, mount?: { wall: Wall; offset: number }): FurnitureItem {
-  const { label, layer, w, d, h } = templateFor(kind)
+  const template = templateFor(kind)
+  const { label, layer, w, d, h } = template
   const item: FurnitureItem = { id, kind, label, layer, x: at.x, y: at.y, rotation: 0, w, d, h }
   if (layer === 'wall') {
     const { wall, offset } = mount ?? { wall: 'back', offset: at.x }
-    item.wall = { wall, offset, z: DEFAULT_WALL_ITEM_Z }
+    item.wall = { wall, offset, z: wallItemZ(template) }
   }
   return item
 }

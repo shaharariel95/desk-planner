@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { DEFAULT_KEYBOARD, DEFAULT_MOUSE } from '../data/workstation'
 import type { Desk, DeskMaterial, Workstation } from '../domain/model'
 import type { Action, EditorState } from '../state/actions'
 import { AngleInput } from './AngleInput'
@@ -32,6 +33,9 @@ interface WorkstationFormProps {
 export function WorkstationForm({ state, workstation: ws, dispatch }: WorkstationFormProps) {
   const nameId = useId()
   const chairId = useId()
+  const keyboardId = useId()
+  const mouseId = useId()
+  const holesId = useId()
   const { units } = state
   const { desk } = ws
   const updateDesk = (patch: Partial<Desk>): void => dispatch({ type: 'updateWorkstation', id: ws.id, patch: { desk: { ...desk, ...patch } } })
@@ -134,6 +138,17 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
           <LengthInput label="Legs in from the ends" valueCm={desk.legs.insetFromEnds} units={units} onChange={(insetFromEnds) => updateLegs({ insetFromEnds })} />
           <LengthInput label="Legs in from the back" valueCm={desk.legs.offsetFromBack} units={units} onChange={(offsetFromBack) => updateLegs({ offsetFromBack })} />
         </div>
+        {desk.legs.type === 'panel' && (
+          <div className="check">
+            <input
+              id={holesId}
+              type="checkbox"
+              checked={desk.legs.pattern === 'holes'}
+              onChange={(e) => updateLegs({ pattern: e.currentTarget.checked ? 'holes' : 'solid' })}
+            />
+            <label htmlFor={holesId}>Holes through the panels</label>
+          </div>
+        )}
       </fieldset>
 
       <fieldset className="opening">
@@ -176,6 +191,28 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
             <LengthInput label="Seat height" valueCm={chair.seatHeight} units={units} min={1} onChange={(seatHeight) => updateChair({ ...chair, seatHeight })} />
           </div>
         )}
+      </fieldset>
+
+      <fieldset className="opening">
+        <legend>Keyboard and mouse</legend>
+        <div className="check">
+          <input
+            id={keyboardId}
+            type="checkbox"
+            checked={ws.keyboard !== null}
+            onChange={(e) => dispatch({ type: 'updateWorkstation', id: ws.id, patch: { keyboard: e.currentTarget.checked ? { ...DEFAULT_KEYBOARD } : null } })}
+          />
+          <label htmlFor={keyboardId}>Include a keyboard</label>
+        </div>
+        <div className="check">
+          <input
+            id={mouseId}
+            type="checkbox"
+            checked={ws.mouse !== null}
+            onChange={(e) => dispatch({ type: 'updateWorkstation', id: ws.id, patch: { mouse: e.currentTarget.checked ? { ...DEFAULT_MOUSE } : null } })}
+          />
+          <label htmlFor={mouseId}>Include a mouse</label>
+        </div>
       </fieldset>
 
       <div className="field-row field-row-end">

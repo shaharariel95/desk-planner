@@ -76,11 +76,13 @@ export type FurnitureKind =
   | 'nightstand'
   | 'floor-fan'
   | 'armchair'
+  | 'sofa'
   | 'plant'
   | 'rug'
   | 'picture'
   | 'wall-shelf'
   | 'tv'
+  | 'coat-rack'
 
 export type ItemLayer = 'floor' | 'wall' | 'rug'
 
@@ -108,7 +110,14 @@ export interface Desk {
   height: number | { min: number; max: number }
   material: DeskMaterial
   wing?: { side: 'left' | 'right'; length: number; depth: number }
-  legs: { type: 'frame' | 'panel' | 'pedestal' | 'sitstand'; width: number; depth: number; insetFromEnds: number; offsetFromBack: number }
+  legs: {
+    type: 'frame' | 'panel' | 'pedestal' | 'sitstand'
+    width: number
+    depth: number
+    insetFromEnds: number
+    offsetFromBack: number
+    pattern?: 'solid' | 'holes'
+  }
 }
 
 /** 'hdmi' = an HDMI port whose version the manufacturer doesn't publish. */
@@ -170,6 +179,8 @@ export interface Workstation {
   computers: Computer[]
   underDesk: UnderDeskUnit[]
   chair: { w: number; d: number; seatHeight: number } | null
+  keyboard: { w: number; d: number; h: number } | null
+  mouse: { w: number; d: number; h: number } | null
 }
 
 export interface Person {

@@ -13,7 +13,11 @@ export const DEFAULT_STAND = { baseW: 25, baseD: 20, minTop: 40, maxTop: 52, wei
 export const CHAIR_GAP = 5
 /** Panel bottom above the desk top for a monitor on an arm, before the user adjusts it. */
 export const ARM_PANEL_LIFT = 10
-const OPEN_LAPTOP = { w: 33, d: 23, h: 2 }
+/** Gap between the desk front edge and the keyboard. */
+export const KEYBOARD_EDGE_GAP = 10
+/** Gap between the keyboard's right end and the mouse. */
+export const MOUSE_GAP = 8
+export const OPEN_LAPTOP = { w: 33, d: 23, h: 2 }
 
 type Layout = Omit<SceneWorkstation, 'footprint' | 'shape'>
 
@@ -165,10 +169,31 @@ export function layoutWorkstation(ws: Workstation): Layout {
   const placed = placeMonitors(ws, topZ)
   parts.push(...placed.parts)
 
+  const seat = ws.chair ? clearOfWing(ws, chairCentre(ws, placed.monitors), ws.chair.w) : chairCentre(ws, placed.monitors)
+  const alongDesk = (x: number, w: number): number => Math.min(Math.max(0, x), Math.max(0, desk.width - w))
+  const onDesk = parts.filter((p) => p.box.z === topZ && (p.role === 'laptop' || p.role === 'tower' || p.role === 'mini'))
+  const mouseAt = (x: number, y: number, m: { w: number; d: number; h: number }): Box3 => {
+    const inTheWay = onDesk.filter((p) => p.box.x + p.box.w > x && p.box.y < y + m.d && y < p.box.y + p.box.d)
+    const stop = Math.min(desk.width, ...inTheWay.map((p) => p.box.x))
+    return box(Math.max(0, Math.min(alongDesk(x, m.w), stop - m.w)), y, topZ, m.w, m.d, m.h)
+  }
+  if (ws.keyboard) {
+    const kb = ws.keyboard
+    const kx = alongDesk(seat - kb.w / 2, kb.w)
+    const ky = Math.max(0, desk.depth - KEYBOARD_EDGE_GAP - kb.d)
+    parts.push({ id: `${ws.id}:keyboard`, sourceId: ws.id, role: 'keyboard', label: 'Keyboard', box: box(kx, ky, topZ, kb.w, kb.d, kb.h) })
+    if (ws.mouse) {
+      const m = ws.mouse
+      parts.push({ id: `${ws.id}:mouse`, sourceId: ws.id, role: 'mouse', label: 'Mouse', box: mouseAt(kx + kb.w + MOUSE_GAP, ky + (kb.d - m.d) / 2, m) })
+    }
+  } else if (ws.mouse) {
+    const m = ws.mouse
+    parts.push({ id: `${ws.id}:mouse`, sourceId: ws.id, role: 'mouse', label: 'Mouse', box: mouseAt(seat + MOUSE_GAP, Math.max(0, desk.depth - KEYBOARD_EDGE_GAP - m.d), m) })
+  }
+
   let chair: Box3 | null = null
   if (ws.chair) {
-    const cx = clearOfWing(ws, chairCentre(ws, placed.monitors), ws.chair.w)
-    chair = box(cx - ws.chair.w / 2, desk.depth + CHAIR_GAP, 0, ws.chair.w, ws.chair.d, ws.chair.seatHeight)
+    chair = box(seat - ws.chair.w / 2, desk.depth + CHAIR_GAP, 0, ws.chair.w, ws.chair.d, ws.chair.seatHeight)
     parts.push({ id: `${ws.id}:chair`, sourceId: ws.id, role: 'chair', label: 'Chair', box: chair })
   }
 
@@ -185,6 +210,7 @@ export function layoutWorkstation(ws: Workstation): Layout {
       maxTopZ: range.max,
       material: desk.material,
       shape: desk.shape,
+      legs: { type: legs.type, pattern: legs.pattern ?? 'solid' },
     },
     parts,
     supports: [leftLegX + legs.width / 2, rightLegX + legs.width / 2],

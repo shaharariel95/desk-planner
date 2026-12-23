@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { defaultWorkstation } from '../../data/workstation'
 import { customMonitor, demoAfterWs, demoBeforeWs, testWorkstation } from '../checks/testLayouts'
 import type { Rotation, Workstation } from '../model'
 import { resolveScene } from './resolveScene'
@@ -75,6 +76,51 @@ describe('layoutWorkstation', () => {
     expect(chair).not.toBeNull()
     const overlaps = (chair?.x ?? 0) < wing.x + wing.w && wing.x < (chair?.x ?? 0) + (chair?.w ?? 0)
     expect(overlaps).toBe(false)
+  })
+
+  it('puts the keyboard in front of the chair and the mouse to its right', () => {
+    const ws = { ...defaultWorkstation('w', { x: 0, y: 0 }), keyboard: { w: 44, d: 14, h: 3 }, mouse: { w: 6, d: 11, h: 4 } }
+    const laid = layoutWorkstation(ws)
+    expect(part(laid, 'w:keyboard')).toMatchObject({ role: 'keyboard', box: { x: 48, y: 70 - 10 - 14, z: 74, w: 44, d: 14, h: 3 } })
+    expect(part(laid, 'w:mouse')).toMatchObject({ role: 'mouse', box: { x: 48 + 44 + 8, y: 46 + (14 - 11) / 2, z: 74, w: 6, d: 11, h: 4 } })
+  })
+
+  it('keeps a keyboard and mouse wider than the desk inside its ends', () => {
+    const base = defaultWorkstation('w', { x: 0, y: 0 })
+    const laid = layoutWorkstation({ ...base, desk: { ...base.desk, width: 40 } })
+    const kb = part(laid, 'w:keyboard').box
+    const mouse = part(laid, 'w:mouse').box
+    expect(kb.x).toBeGreaterThanOrEqual(0)
+    expect(mouse.x + mouse.w).toBeLessThanOrEqual(40)
+  })
+
+  it('keeps the keyboard in front of a chair moved clear of an L-desk wing', () => {
+    const base = defaultWorkstation('w', { x: 0, y: 0 })
+    const laid = layoutWorkstation({ ...base, desk: { ...base.desk, width: 120, shape: 'L', wing: { side: 'left', length: 140, depth: 60 } } })
+    const kb = part(laid, 'w:keyboard').box
+    const chair = laid.chair!
+    expect(kb.x + kb.w / 2).toBeCloseTo(chair.x + chair.w / 2, 9)
+  })
+
+  it('keeps the mouse out of a laptop on the desk', () => {
+    const base = defaultWorkstation('w', { x: 0, y: 0 })
+    const laptop = { id: 'lap', kind: 'laptop' as const, label: 'Laptop', w: 31, d: 22, h: 2, place: 'desk-right' as const, laptopMode: 'open' as const }
+    const laid = layoutWorkstation({ ...base, desk: { ...base.desk, width: 120 }, computers: [laptop] })
+    const mouse = part(laid, 'w:mouse').box
+    const lap = part(laid, 'lap').box
+    expect(mouse.x + mouse.w).toBeLessThanOrEqual(lap.x)
+  })
+
+  it('carries the leg type and pattern into the scene', () => {
+    const ws = defaultWorkstation('w', { x: 0, y: 0 })
+    ws.desk.legs = { ...ws.desk.legs, type: 'panel', pattern: 'holes' }
+    expect(layoutWorkstation(ws).desk.legs).toEqual({ type: 'panel', pattern: 'holes' })
+    expect(layoutWorkstation(defaultWorkstation('v', { x: 0, y: 0 })).desk.legs).toEqual({ type: 'frame', pattern: 'solid' })
+  })
+
+  it('draws no keyboard or mouse when there are none', () => {
+    const laid = layoutWorkstation({ ...defaultWorkstation('w', { x: 0, y: 0 }), keyboard: null, mouse: null })
+    expect(laid.parts.filter((p) => p.role === 'keyboard' || p.role === 'mouse')).toEqual([])
   })
 })
 
