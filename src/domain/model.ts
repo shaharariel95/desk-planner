@@ -76,11 +76,13 @@ export type FurnitureKind =
   | 'nightstand'
   | 'floor-fan'
   | 'armchair'
+  | 'sofa'
   | 'plant'
   | 'rug'
   | 'picture'
   | 'wall-shelf'
   | 'tv'
+  | 'coat-rack'
 
 export type ItemLayer = 'floor' | 'wall' | 'rug'
 

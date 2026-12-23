@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createItem, FURNITURE_LIBRARY } from './furniture'
+import { createItem, FURNITURE_LIBRARY, templateFor } from './furniture'
 
 describe('furniture library', () => {
   it('has positive sizes, unique kinds and labels', () => {
@@ -23,5 +23,12 @@ describe('furniture library', () => {
     const pic = createItem('picture', { x: 0, y: 0 }, 'p')
     expect(pic.layer).toBe('wall')
     expect(pic.wall).toEqual({ wall: 'back', offset: 0, z: 150 })
+  })
+
+  it('has a sofa on the floor and a coat rack hung from 80 cm', () => {
+    expect(templateFor('sofa')).toMatchObject({ label: 'Sofa', layer: 'floor', w: 200, d: 90, h: 85 })
+    expect(templateFor('coat-rack')).toMatchObject({ label: 'Wall coat rack', layer: 'wall', w: 90, d: 30, h: 100, z: 80 })
+    expect(createItem('coat-rack', { x: 0, y: 0 }, 'c', { wall: 'back', offset: 40 }).wall).toEqual({ wall: 'back', offset: 40, z: 80 })
+    expect(createItem('tv', { x: 0, y: 0 }, 't', { wall: 'back', offset: 40 }).wall?.z).toBe(150)
   })
 })

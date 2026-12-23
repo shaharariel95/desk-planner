@@ -36,11 +36,11 @@ const ws = (id: string, monitors = 0) => ({
 describe('INSERT_GROUPS', () => {
   it('has the five menus and their entries in order', () => {
     expect(INSERT_GROUPS.map((g) => g.label)).toEqual(['Furniture', 'Doors and windows', 'Power and pipes', 'On the wall', 'Desk'])
-    expect(INSERT_GROUPS[0]!.entries).toHaveLength(12)
+    expect(INSERT_GROUPS[0]!.entries).toHaveLength(13)
     expect(INSERT_GROUPS.slice(1).map((g) => g.entries.map((e) => e.label))).toEqual([
       ['Door', 'Patio door', 'Open doorway', 'Window'],
       ['Socket', 'Light switch', 'Radiator', 'Pipe'],
-      ['Picture', 'Wall shelf', 'Wall TV'],
+      ['Picture', 'Wall shelf', 'Wall TV', 'Wall coat rack'],
       ['Workstation', 'Monitor', 'Tower PC', 'Mini PC', 'Laptop'],
     ])
   })
@@ -90,6 +90,13 @@ describe('inserting', () => {
     const state = stateOf({ items: [shelf] })
     expect(built('Socket', state).action).toMatchObject({ feature: { wall: 'back', offset: 100 } })
     expect(built('Picture', state).action).toMatchObject({ mount: { wall: 'back', offset: 100 } })
+  })
+
+  it('keeps a new coat rack clear of furniture at the wall between 80 and 180 cm', () => {
+    const shelf = { kind: 'bookshelf' as const, id: 'b', label: 'Bookshelf', layer: 'floor' as const, x: 20, y: 0, rotation: 0 as const, w: 80, d: 30, h: 120 }
+    const state = stateOf({ items: [shelf] })
+    expect(built('Wall coat rack', state).action).toMatchObject({ mount: { wall: 'back', offset: 100 } })
+    expect(built('Picture', state).action).toMatchObject({ mount: { wall: 'back', offset: 20 } })
   })
 
   it('goes on the wall the elevation shows', () => {

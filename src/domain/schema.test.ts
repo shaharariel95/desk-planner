@@ -64,6 +64,18 @@ describe('persisted state', () => {
     expect(persisted).not.toHaveProperty('snap')
   })
 
+  it('loads a saved sofa and coat rack', () => {
+    const layout = {
+      ...richAfter(),
+      items: [
+        { id: 's', kind: 'sofa' as const, label: 'Sofa', layer: 'floor' as const, x: 50, y: 150, rotation: 0 as const, w: 200, d: 90, h: 85 },
+        { id: 'c', kind: 'coat-rack' as const, label: 'Wall coat rack', layer: 'wall' as const, x: 0, y: 0, rotation: 0 as const, w: 90, d: 30, h: 100, wall: { wall: 'right' as const, offset: 40, z: 80 } },
+      ],
+    }
+    const persisted = toPersisted(stateWith(layout))
+    expect(parsePersisted(JSON.parse(JSON.stringify(persisted)))).toEqual({ ok: true, state: persisted })
+  })
+
   it('round-trips a compare state', () => {
     const persisted = toPersisted(stateWith(richAfter(), { compare: { other: demoBeforeWs(), ghost: false, originalName: 'My room', showingBefore: true } }))
     expect(parsePersisted(JSON.parse(JSON.stringify(persisted)))).toEqual({ ok: true, state: persisted })

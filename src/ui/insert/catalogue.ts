@@ -1,4 +1,4 @@
-import { DEFAULT_WALL_ITEM_Z, FURNITURE_LIBRARY, type FurnitureTemplate } from '../../data/furniture'
+import { FURNITURE_LIBRARY, wallItemZ, type FurnitureTemplate } from '../../data/furniture'
 import { MAX_MONITORS, MONITORS } from '../../data/monitors'
 import { defaultWorkstation } from '../../data/workstation'
 import { interiorPoint } from '../../domain/geometry/polygon'
@@ -61,7 +61,7 @@ function furniture(t: FurnitureTemplate): InsertEntry {
       if (t.layer !== 'wall') {
         return { ok: true, action: { type: 'addItem', kind: t.kind, at }, announce: `Added ${t.label}. ${SELECTED}` }
       }
-      const mount = freeWallSpot(layout, t.w, 'wall-item', ctx.preferWall, { z: DEFAULT_WALL_ITEM_Z, h: t.h, depth: t.d })
+      const mount = freeWallSpot(layout, t.w, 'wall-item', ctx.preferWall, { z: wallItemZ(t), h: t.h, depth: t.d })
       return { ok: true, action: { type: 'addItem', kind: t.kind, at, mount }, announce: `Added ${t.label}. ${SELECTED}` }
     },
   }
