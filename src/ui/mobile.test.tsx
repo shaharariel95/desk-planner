@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import axe from 'axe-core'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from '../App'
+import { loadElevation } from '../views/elevation/loadElevation'
 
 function phone(matches: boolean) {
   vi.stubGlobal(
@@ -20,6 +21,8 @@ async function violations(container: HTMLElement): Promise<string[]> {
   const result = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
   return result.violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`)
 }
+
+beforeAll(() => loadElevation())
 
 afterEach(() => {
   cleanup()

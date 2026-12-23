@@ -8,7 +8,7 @@ import { STATUS_WORD } from '../../ui/announceChanges'
 import { formatCheckValue } from '../../ui/formatCheck'
 import { TitleBlock } from '../../ui/TitleBlock'
 import { initialEditorState } from '../../state/reducer'
-import { ElevationDrawing } from '../elevation/ElevationView'
+import { useElevationModule } from '../elevation/loadElevation'
 import { PRINT_PLAN_MARGIN } from '../margins'
 import { PlanView } from '../plan/PlanView'
 import { ELEVATION_CELL_MM, elevationDrawingCm, mmFor, planDrawingCm, printScale, sizeAt, type PrintScale } from './printScale'
@@ -46,6 +46,7 @@ function ScaleBar({ scale, units }: { scale: number; units: Units }) {
 }
 
 export function PrintSheet({ scene, checks, units, layout }: PrintSheetProps) {
+  const elevation = useElevationModule()
   const bounds = roomBounds(scene.room)
   const planCm = planDrawingCm({ width: bounds.w, depth: bounds.d })
   const planScale = printScale(planCm)
@@ -97,7 +98,9 @@ export function PrintSheet({ scene, checks, units, layout }: PrintSheetProps) {
         <div className="print-elevations">
           {elevations.map((e) => (
             <figure key={e.wall}>
-              <ElevationDrawing scene={scene} checks={checks} wall={e.wall} units={units} size={sizeAt(e.cm, elevationScale.scale)} detail="always" />
+              {elevation && (
+                <elevation.ElevationDrawing scene={scene} checks={checks} wall={e.wall} units={units} size={sizeAt(e.cm, elevationScale.scale)} detail="always" />
+              )}
               <figcaption aria-hidden="true">{wallName(scene.room, e.wall)}</figcaption>
             </figure>
           ))}

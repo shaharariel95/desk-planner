@@ -26,11 +26,14 @@ import { Toolbar } from './ui/Toolbar'
 import { panelId, tabId, type SheetView } from './ui/sheetView'
 import { ViewTabs } from './ui/ViewTabs'
 import { roomWalls, wallName, wallNoun } from './domain/walls'
-import { ElevationView } from './views/elevation/ElevationView'
+import { loadElevation, useElevationModule } from './views/elevation/loadElevation'
 import { PlanView } from './views/plan/PlanView'
 import { PrintSheet } from './views/print/PrintSheet'
 import { ThreeTab } from './views/three/ThreeTab'
 import './ui/app.css'
+
+/** Fallback delay before preloading the elevations where the browser has no idle callback. */
+const IDLE_PRELOAD_MS = 2000
 
 interface AppProps {
   initial?: EditorState
@@ -160,9 +163,35 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
     }
   }, [])
 
+  const elevation = useElevationModule()
+  useEffect(() => {
+    if (view === 'elevation') {
+      void loadElevation()
+      return undefined
+    }
+    const preload = (): void => {
+      loadElevation().catch(() => undefined)
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(preload)
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(preload, IDLE_PRELOAD_MS)
+    return () => window.clearTimeout(id)
+  }, [view])
+
   const print = (): void => {
-    flushSync(() => setPrinting(true))
-    window.print()
+    const go = (): void => {
+      flushSync(() => setPrinting(true))
+      window.print()
+    }
+    if (elevation) {
+      go()
+      return
+    }
+    void loadElevation()
+      .catch(() => undefined)
+      .then(go)
   }
 
   const exportDrawing = async (format: 'svg' | 'png'): Promise<void> => {
@@ -227,7 +256,12 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
           <div className="paper">
             <div ref={drawingRef} className="sheet-drawing" role="tabpanel" id={panelId(view)} aria-labelledby={tabId(view)}>
               {view === 'plan' && <PlanView scene={scene} checks={checks} state={state} dispatch={dispatch} description={description.join(' ')} ghost={ghost} />}
-              {view === 'elevation' && <ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />}
+              {view === 'elevation' &&
+                (elevation ? (
+                  <elevation.ElevationView scene={scene} checks={checks} wall={wall} onWall={setWall} units={state.units} />
+                ) : (
+                  <p className="sheet-loading">Loading the wall elevations…</p>
+                ))}
               {view === '3d' && <ThreeTab scene={scene} checks={checks} units={state.units} description={description.join(' ')} />}
             </div>
             <TitleBlock layout={state.layout} checks={checks} units={state.units} drawing={drawing} />

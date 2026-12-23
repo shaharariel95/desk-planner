@@ -243,6 +243,10 @@ button.primary:focus-visible {
   padding: 0.75rem 1rem 0;
 }
 
+.sheet-loading {
+  margin: 1rem;
+}
+
 .sheet-hint {
   margin: 0;
   color: var(--graphite-soft);

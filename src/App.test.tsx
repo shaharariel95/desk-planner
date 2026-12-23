@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { loadElevation } from './views/elevation/loadElevation'
 import { demoAfterWs } from './domain/checks/testLayouts'
 import { AUTOSAVE_MS, STORAGE_KEY } from './state/persistence'
 import { initialEditorState } from './state/reducer'
+
+beforeAll(() => loadElevation())
 
 beforeEach(() => {
   vi.useFakeTimers()

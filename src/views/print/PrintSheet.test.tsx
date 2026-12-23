@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { loadElevation } from '../elevation/loadElevation'
 import { runChecks } from '../../domain/checks/runChecks'
 import { demoAfterWs, lRoom } from '../../domain/checks/testLayouts'
 import { blankLayout } from '../../domain/model'
@@ -10,6 +11,7 @@ import { initialEditorState } from '../../state/reducer'
 import { STATUS_WORD } from '../../ui/announceChanges'
 import { PrintSheet } from './PrintSheet'
 
+beforeAll(() => loadElevation())
 afterEach(cleanup)
 
 function renderSheet(layout = demoAfterWs()) {
