@@ -28,7 +28,21 @@ const ALL_SYMBOLS: SymbolName[] = [
   'mouse',
   'sofa',
   'plant',
+  'nightstand',
+  'floor-fan',
+  'rug',
+  'tv',
+  'wall-shelf',
+  'coat-rack',
+  'radiator',
+  'pipe',
 ]
+
+function countOf(name: SymbolName, w: number, d: number, selector: string): number {
+  const n = renderIn(<ItemDetail name={name} shape={quadAt(0, 0, w, d, 0)} angle={0} />).querySelectorAll(selector).length
+  cleanup()
+  return n
+}
 
 function renderIn(el: ReactElement): SVGSVGElement {
   const { container } = render(<svg>{el}</svg>)
@@ -62,14 +76,25 @@ describe('symbolFor', () => {
     }
   })
 
-  it('leaves everything else a plain box', () => {
-    for (const kind of ['nightstand', 'floor-fan'] as const) {
-      expect(symbolFor({ role: 'furniture', kind })).toBeNull()
+  it('picks the nightstand, fan, rug and wall items by kind', () => {
+    expect(symbolFor({ role: 'furniture', kind: 'nightstand' })).toBe('nightstand')
+    expect(symbolFor({ role: 'furniture', kind: 'floor-fan' })).toBe('floor-fan')
+    expect(symbolFor({ role: 'rug', kind: 'rug' })).toBe('rug')
+    for (const kind of ['tv', 'wall-shelf', 'coat-rack'] as const) {
+      expect(symbolFor({ role: 'wall-item', kind })).toBe(kind)
     }
-    expect(symbolFor({ role: 'rug', kind: 'rug' })).toBeNull()
-    expect(symbolFor({ role: 'wall-item', kind: 'tv' })).toBeNull()
-    expect(symbolFor({ role: 'wall-item', kind: 'wall-shelf' })).toBeNull()
-    expect(symbolFor({ role: 'wall-feature', kind: null })).toBeNull()
+  })
+
+  it('picks a radiator and a pipe by their feature kind', () => {
+    expect(symbolFor({ role: 'wall-feature', kind: null, feature: { kind: 'radiator', wall: 'back' } })).toBe('radiator')
+    expect(symbolFor({ role: 'wall-feature', kind: null, feature: { kind: 'pipe', wall: 'back' } })).toBe('pipe')
+  })
+
+  it('leaves the flat things on a wall a plain bar', () => {
+    expect(symbolFor({ role: 'wall-item', kind: 'picture' })).toBeNull()
+    for (const kind of ['socket', 'switch', 'other'] as const) {
+      expect(symbolFor({ role: 'wall-feature', kind: null, feature: { kind, wall: 'back' } })).toBeNull()
+    }
   })
 })
 
@@ -162,6 +187,36 @@ describe('ItemDetail', () => {
     const svg = renderIn(<ItemDetail name="plant" shape={quadAt(0, 0, 40, 40, 0)} angle={0} />)
     expect(svg.querySelector('circle.sym-pot')).not.toBeNull()
     expect(svg.querySelectorAll('.sym-leaf').length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('draws a nightstand top with a drawer pull at its front', () => {
+    const pull = renderIn(<ItemDetail name="nightstand" shape={quadAt(0, 0, 45, 40, 0)} angle={0} />).querySelector('.sym-handle')!
+    expect(num(pull, 'cy')).toBeGreaterThan(30)
+  })
+
+  it('draws a fan as a round base with its head tilted to the front', () => {
+    expect(countOf('floor-fan', 40, 40, 'circle.sym-base')).toBe(1)
+    expect(countOf('floor-fan', 40, 40, '.sym-head')).toBe(1)
+  })
+
+  it('draws a rug border with fringe on both short ends', () => {
+    expect(countOf('rug', 160, 230, '.sym-border')).toBe(1)
+    expect(countOf('rug', 160, 230, 'line.sym-fringe')).toBeGreaterThan(20)
+  })
+
+  it('draws a radiator column every 6 cm, the same as its 3D model', () => {
+    expect(countOf('radiator', 100, 10, 'line.sym-column')).toBe(16)
+  })
+
+  it('draws a coat rack with its five hooks and three coats, as the 3D model does', () => {
+    expect(countOf('coat-rack', 90, 30, '.sym-hook')).toBe(5)
+    expect(countOf('coat-rack', 90, 30, '.sym-coat')).toBe(3)
+  })
+
+  it('draws wall shelf brackets at the wall side', () => {
+    const brackets = renderIn(<ItemDetail name="wall-shelf" shape={quadAt(0, 0, 85, 25, 0)} angle={0} />).querySelectorAll('.sym-bracket')
+    expect(brackets).toHaveLength(2)
+    expect(num(brackets[0]!, 'y')).toBeLessThan(5)
   })
 
   it('puts the chair back on the +y side, away from the desk', () => {

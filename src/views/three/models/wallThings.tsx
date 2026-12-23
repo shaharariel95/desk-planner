@@ -1,9 +1,9 @@
 import { COLOURS as C } from './colours'
+import { radiatorColumns } from './geometry'
 import { Box, Cyl, Rounded, type SizeCm } from './parts'
 
 /** How far a shelf's brackets reach below the plank, which is the shelf's whole box. */
 export const BRACKET_DROP = 12
-const RADIATOR_PITCH = 6
 
 /** A dark frame round a light mount, with a simple two-colour print on it. */
 export function Picture({ w, d, h }: SizeCm) {
@@ -90,7 +90,7 @@ export function LightSwitch({ w, d, h }: SizeCm) {
 
 /** Vertical columns about every 6 cm between a top and bottom header, with a valve at one end. */
 export function Radiator({ w, d, h }: SizeCm) {
-  const columns = Math.max(1, Math.floor(w / RADIATOR_PITCH))
+  const columns = radiatorColumns(w)
   const step = w / columns
   const header = Math.min(4, h / 8)
   return (

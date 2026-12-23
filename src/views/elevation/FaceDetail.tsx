@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
 import { INSET, MIN_DETAIL_CM } from '../plan/ItemDetail'
-import { COAT_HOOKS, COATS, drawerCount, panelHoles, shelfCount, sofaSeats, wardrobeDoors } from '../three/models/geometry'
+import { COAT_HOOKS, COATS, drawerCount, panelHoles, radiatorColumns, shelfCount, sofaSeats, wardrobeDoors } from '../three/models/geometry'
 import type { ElevationSymbol } from './elevationSymbolFor'
 
 const OPEN_LAPTOP_MIN_W = 10
-const RADIATOR_PITCH = 6
 const SOFA_ARM = 18
 const COAT_BAR = 12
 
@@ -393,7 +392,7 @@ const DRAW: Record<ElevationSymbol, (a: Area) => ReactNode> = {
   ),
   radiator: (a) => {
     const header = Math.min(4, a.ih / 8)
-    const columns = Math.max(1, Math.floor(a.iw / RADIATOR_PITCH))
+    const columns = radiatorColumns(a.w)
     const step = a.iw / columns
     return (
       <>

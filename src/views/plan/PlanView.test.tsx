@@ -590,10 +590,10 @@ describe('plan symbols', () => {
     expect(follows(detail, shelf.querySelector('.item-label')!)).toBe(true)
   })
 
-  it('leaves a nightstand and a rug a plain box', () => {
+  it('draws a nightstand and a rug with their own symbols', () => {
     const { item } = renderItems()
-    expect(item('Nightstand').querySelector('.plan-detail')).toBeNull()
-    expect(item('Rug').querySelector('.plan-detail')).toBeNull()
+    expect(item('Nightstand').querySelector('svg[data-symbol="nightstand"]')).not.toBeNull()
+    expect(item('Rug').querySelector('svg[data-symbol="rug"]')).not.toBeNull()
   })
 
   it('draws each workstation part with its own symbol, right after its outline', () => {

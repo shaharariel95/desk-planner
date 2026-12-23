@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookRow, drawerCount, keyGrid, panelHoles, pillowCount, shelfCount, sofaSeats, wardrobeDoors } from './geometry'
+import { bookRow, drawerCount, keyGrid, panelHoles, pillowCount, radiatorColumns, shelfCount, sofaSeats, wardrobeDoors } from './geometry'
 
 describe('storage fronts', () => {
   it('divides a bookshelf into a compartment about every 35 cm', () => {
@@ -9,6 +9,8 @@ describe('storage fronts', () => {
   })
 
   it('gives a drawer front about every 18 cm of height', () => {
+    expect(radiatorColumns(100)).toBe(16)
+    expect(radiatorColumns(4)).toBe(1)
     expect(drawerCount(58)).toBe(3)
     expect(drawerCount(28)).toBe(2)
     expect(drawerCount(5)).toBe(1)

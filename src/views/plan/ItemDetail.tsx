@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { quadCentre, quadSize, type Quad } from '../../domain/geometry/shape'
-import { BOOK_HEIGHTS, bookRow, pillowCount, sofaSeats } from '../three/models/geometry'
+import { BOOK_HEIGHTS, bookRow, COAT_HOOKS, COATS, pillowCount, radiatorColumns, sofaSeats } from '../three/models/geometry'
 import type { SymbolName } from './symbolFor'
 
 /** Every symbol keeps this far inside its box, so the selection outline is never covered. */
@@ -226,6 +226,107 @@ const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
         })}
       </>
     )
+  },
+  nightstand: (a) => {
+    const fb = frontBand(a)
+    const r = Math.min(1, fb / 3, a.iw / 8)
+    return (
+      <>
+        {inset(a, 2)}
+        {hline('front', a.b - fb, a.l, a.r)}
+        <circle className="sym-handle" cx={a.w / 2} cy={a.b - fb / 2} r={r} />
+      </>
+    )
+  },
+  'floor-fan': (a) => {
+    const head = Math.min(a.id * 0.2, 8)
+    const r = Math.min(a.iw, a.id - head) * 0.4
+    const cy = a.t + (a.id - head) / 2
+    return (
+      <>
+        <circle className="sym-base" cx={a.w / 2} cy={cy} r={r} />
+        <line x1={a.w / 2} y1={cy} x2={a.w / 2} y2={a.b - head} />
+        <rect className="sym-head" x={a.l + a.iw * 0.08} y={a.b - head} width={a.iw * 0.84} height={head} rx={Math.min(head / 2, a.iw * 0.1)} />
+      </>
+    )
+  },
+  rug: (a) => {
+    const fringe = Math.min(4, a.iw * 0.05, a.id * 0.05)
+    const across = a.w <= a.d
+    const k = Math.min(6, Math.min(a.iw, a.id) * 0.08)
+    const border = across
+      ? { x: a.l + k, y: a.t + fringe + k, width: a.iw - 2 * k, height: a.id - 2 * fringe - 2 * k }
+      : { x: a.l + fringe + k, y: a.t + k, width: a.iw - 2 * fringe - 2 * k, height: a.id - 2 * k }
+    const along = across ? ticks(a.l, a.r, 2) : ticks(a.t, a.b, 2)
+    return (
+      <>
+        <rect className="sym-border" {...border} />
+        {along.flatMap((p) =>
+          across
+            ? [
+                <line key={`t${p}`} className="sym-fringe" x1={p} y1={a.t} x2={p} y2={a.t + fringe} />,
+                <line key={`b${p}`} className="sym-fringe" x1={p} y1={a.b - fringe} x2={p} y2={a.b} />,
+              ]
+            : [
+                <line key={`l${p}`} className="sym-fringe" x1={a.l} y1={p} x2={a.l + fringe} y2={p} />,
+                <line key={`r${p}`} className="sym-fringe" x1={a.r - fringe} y1={p} x2={a.r} y2={p} />,
+              ],
+        )}
+      </>
+    )
+  },
+  tv: (a) => {
+    const mount = Math.min(a.iw * 0.3, 30)
+    return (
+      <>
+        <rect className="sym-mount" x={a.w / 2 - mount / 2} y={a.t} width={mount} height={a.id * 0.4} />
+        {hline('screen', a.b, a.l, a.r)}
+      </>
+    )
+  },
+  'wall-shelf': (a) => (
+    <>
+      {[0.15, 0.85].map((f) => (
+        <rect key={f} className="sym-bracket" x={a.l + a.iw * f - 0.75} y={a.t} width={1.5} height={a.id * 0.7} />
+      ))}
+      {hline('edge', a.b - Math.min(1.5, a.id * 0.1), a.l, a.r)}
+    </>
+  ),
+  'coat-rack': (a) => {
+    const rail = Math.min(3, a.id * 0.15)
+    const cw = Math.min(30, a.iw / 3)
+    const step = (a.iw - cw) / (COAT_HOOKS - 1)
+    const hook = Math.min(1.2, cw / 6, a.id / 8)
+    const coat = a.id - rail - Math.min(2, a.id * 0.1)
+    return (
+      <>
+        <rect className="sym-rail" x={a.l} y={a.t} width={a.iw} height={rail} />
+        {Array.from({ length: COAT_HOOKS }, (_, i) => (
+          <circle key={i} className="sym-hook" cx={a.l + cw / 2 + i * step} cy={a.t + rail + hook} r={hook} />
+        ))}
+        {COATS.map((c) => {
+          const x = a.l + cw / 2 + c.hook * step
+          return <rect key={c.hook} className="sym-coat" x={x - cw * 0.45} y={a.t + rail} width={cw * 0.9} height={coat} rx={Math.min(cw * 0.3, coat / 3)} />
+        })}
+      </>
+    )
+  },
+  radiator: (a) => {
+    const columns = radiatorColumns(a.w)
+    const step = a.iw / columns
+    return (
+      <>
+        {Array.from({ length: columns }, (_, i) => (
+          <line key={i} className="sym-column" x1={a.l + step * (i + 0.5)} y1={a.t} x2={a.l + step * (i + 0.5)} y2={a.b} />
+        ))}
+      </>
+    )
+  },
+  pipe: (a) => {
+    if (Math.abs(a.w - a.d) < 1) {
+      return <circle cx={a.w / 2} cy={a.d / 2} r={Math.min(a.iw, a.id) / 2} />
+    }
+    return a.w > a.d ? hline('axis', a.d / 2, a.l, a.r) : <line x1={a.w / 2} y1={a.t} x2={a.w / 2} y2={a.b} />
   },
 }
 

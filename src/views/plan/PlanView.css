@@ -241,8 +241,33 @@
   stroke: var(--vellum-raised);
 }
 
-.plan .plan-detail .sym-handle {
+.plan .plan-detail .sym-handle,
+.plan .plan-detail .sym-head {
   fill: var(--graphite-soft);
+}
+
+.plan .item-wall-item .plan-detail *,
+.plan .item-wall-feature .plan-detail * {
+  stroke: var(--vellum-raised);
+}
+
+.plan .plan-detail .sym-rail,
+.plan .plan-detail .sym-bracket {
+  fill: var(--vellum-raised);
+}
+
+.plan .plan-detail .sym-bracket {
+  stroke-dasharray: 1 0.6;
+}
+
+.plan .plan-detail .sym-coat {
+  fill: var(--vellum-raised);
+  stroke: var(--graphite);
+}
+
+.plan .plan-detail .sym-border {
+  stroke: var(--graphite);
+  stroke-width: 0.5;
 }
 
 .plan .plan-detail [data-symbol='keyboard'] .sym-keys line {

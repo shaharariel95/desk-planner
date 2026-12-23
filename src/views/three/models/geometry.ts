@@ -63,6 +63,7 @@ export function sofaSeats(innerWidth: number): number {
 
 const SHELF_PITCH = 35
 const DRAWER_PITCH = 18
+const RADIATOR_PITCH = 6
 const TWO_DOORS_FROM = 60
 const TWO_PILLOWS_FROM = 120
 const BOOK_WIDTHS = [3, 4.5, 2.5, 3.5, 5, 2.5, 4, 3]
@@ -75,6 +76,11 @@ export function shelfCount(span: number): number {
 
 export function drawerCount(height: number): number {
   return Math.max(1, Math.round(height / DRAWER_PITCH))
+}
+
+/** One radiator column every 6 cm of width. */
+export function radiatorColumns(width: number): number {
+  return Math.max(1, Math.floor(width / RADIATOR_PITCH))
 }
 
 export function pillowCount(width: number): number {

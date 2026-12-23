@@ -19,6 +19,14 @@ export type SymbolName =
   | 'mouse'
   | 'sofa'
   | 'plant'
+  | 'nightstand'
+  | 'floor-fan'
+  | 'rug'
+  | 'tv'
+  | 'wall-shelf'
+  | 'coat-rack'
+  | 'radiator'
+  | 'pipe'
 
 const WORKSTATION_SYMBOLS: ReadonlySet<string> = new Set([
   'desk-top',
@@ -34,9 +42,18 @@ const WORKSTATION_SYMBOLS: ReadonlySet<string> = new Set([
   'mouse',
 ])
 
-export function symbolFor(b: Pick<SceneBox, 'role' | 'kind'>): SymbolName | null {
+export function symbolFor(b: Pick<SceneBox, 'role' | 'kind'> & Partial<Pick<SceneBox, 'feature'>>): SymbolName | null {
   if (WORKSTATION_SYMBOLS.has(b.role)) {
     return b.role as SymbolName
+  }
+  if (b.role === 'wall-feature') {
+    return b.feature?.kind === 'radiator' || b.feature?.kind === 'pipe' ? b.feature.kind : null
+  }
+  if (b.role === 'rug') {
+    return 'rug'
+  }
+  if (b.role === 'wall-item') {
+    return b.kind === 'tv' || b.kind === 'wall-shelf' || b.kind === 'coat-rack' ? b.kind : null
   }
   if (b.role !== 'furniture') {
     return null
@@ -48,6 +65,8 @@ export function symbolFor(b: Pick<SceneBox, 'role' | 'kind'>): SymbolName | null
     case 'armchair':
     case 'sofa':
     case 'plant':
+    case 'nightstand':
+    case 'floor-fan':
       return b.kind
     case 'bed-single':
     case 'bed-double':
