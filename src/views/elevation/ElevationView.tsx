@@ -78,7 +78,8 @@ export function ElevationDrawing({ scene, checks, wall, units, size, detail = 'a
   const facesRef = useRef<SVGGElement | null>(null)
   const pxPerCm = useScreenScale(facesRef)
   const fine = detail === 'always' || pxPerCm >= DETAIL_MIN_PX_PER_CM
-  const inward = wallFrame(scene.room, wall).inward
+  const frame = wallFrame(scene.room, wall)
+  const legsOf = new Map(scene.workstations.map((ws) => [ws.id, ws.desk.legs.pattern]))
   const e = elevationOf(scene, wall)
   const status = worstStatusById(checks)
   const workstationIds = new Set(scene.workstations.map((ws) => ws.id))
@@ -120,11 +121,11 @@ export function ElevationDrawing({ scene, checks, wall, units, size, detail = 'a
         {e.faces.map((f) => {
           const flagged = partStatus(status, workstationIds, f)
           const box = scene.boxes.find((b) => b.id === f.id)
-          const symbol = box ? elevationSymbolFor(box, inward, f.w) : null
+          const symbol = box ? elevationSymbolFor(box, frame, f.w, box.workstationId ? legsOf.get(box.workstationId) : undefined) : null
           return (
             <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`}>
               <rect x={f.u} y={svgY(f.z + f.h)} width={f.w} height={f.h} />
-              {symbol && <FaceDetail name={symbol} x={f.u} y={svgY(f.z + f.h)} w={f.w} h={f.h} />}
+              {symbol && <FaceDetail name={symbol.name} flip={symbol.flip} x={f.u} y={svgY(f.z + f.h)} w={f.w} h={f.h} />}
               {labelFits(f.label, f.w, f.h) && (
                 <text x={f.u + f.w / 2} y={svgY(f.z + f.h / 2)} className="el-label">
                   {f.label}

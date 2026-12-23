@@ -89,10 +89,10 @@ describe('elevation symbols', () => {
     expect(detail.nextElementSibling?.classList.contains('el-label')).toBe(true)
   })
 
-  it('leaves the same bookshelf plain where its side is in view', () => {
+  it('draws the same bookshelf as a side profile where its side is in view', () => {
     const { container } = renderWall(shelfLayout(), 'left')
-    expect(container.querySelector('g.el-face')).not.toBeNull()
-    expect(container.querySelector('.el-detail')).toBeNull()
+    expect(container.querySelector('svg[data-symbol="cabinet-side"]')).not.toBeNull()
+    expect(container.querySelector('svg[data-symbol="bookshelf"]')).toBeNull()
   })
 
   it('draws the screens and tower fronts of a workstation seen from behind its user', () => {

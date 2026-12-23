@@ -12,7 +12,7 @@ import { FaceDetail } from './FaceDetail'
 
 afterEach(cleanup)
 
-const BACK: Vec2 = { x: 0, y: 1 }
+const BACK_WALL: { inward: Vec2; dir: Vec2 } = { inward: { x: 0, y: 1 }, dir: { x: 1, y: 0 } }
 
 const ALL: ElevationSymbol[] = [
   'tower',
@@ -29,6 +29,29 @@ const ALL: ElevationSymbol[] = [
   'bed',
   'sofa',
   'coat-rack',
+  'nightstand',
+  'floor-fan',
+  'plant',
+  'picture',
+  'tv',
+  'socket',
+  'switch',
+  'radiator',
+  'pipe',
+  'bed-side',
+  'sofa-side',
+  'armchair-side',
+  'cabinet-side',
+  'nightstand-side',
+  'floor-fan-side',
+  'chair-side',
+  'monitor-side',
+  'tower-side',
+  'laptop-side',
+  'leg-holes',
+  'sofa-back',
+  'chair-back',
+  'monitor-back',
 ]
 
 function countOf(name: ElevationSymbol, w: number, h: number, selector: string): number {
@@ -46,44 +69,91 @@ function renderIn(el: ReactElement): SVGSVGElement {
   return container.querySelector('svg')!
 }
 
+const nameOf = (b: Parameters<typeof elevationSymbolFor>[0], faceW = 80, frame = BACK_WALL, legs?: 'solid' | 'holes') => elevationSymbolFor(b, frame, faceW, legs)?.name ?? null
+
 describe('elevationSymbolFor', () => {
   it('gives each workstation part and furniture kind its symbol when its front is in view', () => {
     for (const role of ['tower', 'mini', 'laptop', 'monitor-panel', 'monitor-stand', 'chair', 'under-desk'] as const) {
-      expect(elevationSymbolFor(boxOf(role, null), BACK, 80)).toBe(role)
+      expect(nameOf(boxOf(role, null))).toBe(role)
     }
-    for (const kind of ['bookshelf', 'drawer-unit', 'wardrobe', 'armchair', 'sofa'] as const) {
-      expect(elevationSymbolFor(boxOf('furniture', kind), BACK, 80)).toBe(kind)
+    for (const kind of ['bookshelf', 'drawer-unit', 'wardrobe', 'armchair', 'sofa', 'nightstand', 'floor-fan', 'plant'] as const) {
+      expect(nameOf(boxOf('furniture', kind))).toBe(kind)
     }
-    expect(elevationSymbolFor(boxOf('wall-item', 'coat-rack'), BACK, 80)).toBe('coat-rack')
+    for (const kind of ['coat-rack', 'picture', 'tv'] as const) {
+      expect(nameOf(boxOf('wall-item', kind))).toBe(kind)
+    }
     for (const kind of ['bed-single', 'bed-double', 'bed-queen', 'bed-king'] as const) {
-      expect(elevationSymbolFor(boxOf('furniture', kind), BACK, 80)).toBe('bed')
+      expect(nameOf(boxOf('furniture', kind))).toBe('bed')
     }
+    expect(elevationSymbolFor(boxOf('furniture', 'bed-double'), BACK_WALL, 80)?.flip).toBe(false)
+  })
+
+  it('draws wall features by their kind', () => {
+    for (const kind of ['socket', 'switch', 'radiator', 'pipe'] as const) {
+      expect(nameOf({ ...boxOf('wall-feature', null), feature: { kind, wall: 'back' } })).toBe(kind)
+    }
+    expect(nameOf({ ...boxOf('wall-feature', null), feature: { kind: 'other', wall: 'back' } })).toBeNull()
   })
 
   it('leaves edge-on and other parts plain', () => {
     for (const role of ['desk-top', 'leg', 'keyboard', 'mouse'] as const) {
-      expect(elevationSymbolFor(boxOf(role, null), BACK, 80)).toBeNull()
+      expect(nameOf(boxOf(role, null))).toBeNull()
     }
-    expect(elevationSymbolFor(boxOf('furniture', 'nightstand'), BACK, 80)).toBeNull()
-    expect(elevationSymbolFor(boxOf('furniture', 'plant'), BACK, 80)).toBeNull()
-    expect(elevationSymbolFor(boxOf('wall-item', 'tv'), BACK, 80)).toBeNull()
-    expect(elevationSymbolFor(boxOf('wall-feature', null), BACK, 80)).toBeNull()
+    expect(nameOf(boxOf('wall-item', 'wall-shelf'))).toBeNull()
   })
 
-  it('draws only the front: not the back, a side, or a turned face', () => {
-    expect(elevationSymbolFor(boxOf('furniture', 'bookshelf', 180), BACK, 80)).toBeNull()
-    expect(elevationSymbolFor(boxOf('furniture', 'bookshelf', 90), BACK, 30)).toBeNull()
-    expect(elevationSymbolFor(boxOf('furniture', 'bookshelf', 15), BACK, 85)).toBeNull()
+  it('draws a side profile when the item is seen side-on, its front toward where it points', () => {
+    for (const [kind, name] of [
+      ['bed-double', 'bed-side'],
+      ['sofa', 'sofa-side'],
+      ['armchair', 'armchair-side'],
+      ['wardrobe', 'cabinet-side'],
+      ['bookshelf', 'cabinet-side'],
+      ['drawer-unit', 'cabinet-side'],
+      ['nightstand', 'nightstand-side'],
+      ['floor-fan', 'floor-fan-side'],
+      ['plant', 'plant'],
+    ] as const) {
+      expect(nameOf(boxOf('furniture', kind, 90), 30), kind).toBe(name)
+    }
+    for (const [role, name] of [
+      ['chair', 'chair-side'],
+      ['monitor-panel', 'monitor-side'],
+      ['tower', 'tower-side'],
+      ['laptop', 'laptop-side'],
+    ] as const) {
+      expect(nameOf(boxOf(role, null, 90), 30), role).toBe(name)
+    }
+    expect(elevationSymbolFor(boxOf('furniture', 'bed-double', 90), BACK_WALL, 30)?.flip).toBe(true)
+    expect(elevationSymbolFor(boxOf('furniture', 'bed-double', 270), BACK_WALL, 30)?.flip).toBe(false)
+  })
+
+  it('draws the holes through a panel leg seen side-on, and nothing on a solid one', () => {
+    expect(nameOf(boxOf('leg', null, 90), 30, BACK_WALL, 'holes')).toBe('leg-holes')
+    expect(nameOf(boxOf('leg', null, 90), 30, BACK_WALL, 'solid')).toBeNull()
+    expect(nameOf(boxOf('leg', null, 0), 80, BACK_WALL, 'holes')).toBeNull()
+  })
+
+  it('draws the back of seats and screens seen from behind', () => {
+    expect(nameOf(boxOf('furniture', 'sofa', 180))).toBe('sofa-back')
+    expect(nameOf(boxOf('furniture', 'armchair', 180))).toBe('sofa-back')
+    expect(nameOf(boxOf('chair', null, 180))).toBe('chair-back')
+    expect(nameOf(boxOf('monitor-panel', null, 180))).toBe('monitor-back')
+    expect(nameOf(boxOf('furniture', 'floor-fan', 180))).toBe('floor-fan')
+    expect(nameOf(boxOf('furniture', 'bookshelf', 180))).toBeNull()
+  })
+
+  it('leaves a turned face plain', () => {
+    expect(nameOf(boxOf('furniture', 'bookshelf', 15), 85)).toBeNull()
   })
 
   it('finds the front on the wall it faces', () => {
     const turned = boxOf('furniture', 'bookshelf', 90)
-    expect(elevationSymbolFor(turned, { x: -1, y: 0 }, 80)).toBe('bookshelf')
-    expect(elevationSymbolFor(turned, { x: 1, y: 0 }, 80)).toBeNull()
+    expect(nameOf(turned, 80, { inward: { x: -1, y: 0 }, dir: { x: 0, y: 1 } })).toBe('bookshelf')
   })
 
   it('leaves a face cut at the wall end plain', () => {
-    expect(elevationSymbolFor(boxOf('furniture', 'bookshelf'), BACK, 70)).toBeNull()
+    expect(nameOf(boxOf('furniture', 'bookshelf'), 70)).toBeNull()
   })
 })
 
@@ -155,6 +225,29 @@ describe('FaceDetail', () => {
   it('hangs three coats from the coat rack rail', () => {
     expect(countOf('coat-rack', 90, 100, '.sym-rail')).toBe(1)
     expect(countOf('coat-rack', 90, 100, '.sym-coat')).toBe(3)
+  })
+
+  it('mirrors a profile whose front points left', () => {
+    const g = renderIn(<FaceDetail name="bed-side" x={0} y={0} w={200} h={50} flip />).querySelector('svg[data-symbol] > g')!
+    expect(g.getAttribute('transform')).toBe('translate(200 0) scale(-1 1)')
+  })
+
+  it('draws a monitor stand neck even when the screen sits only 2 cm above the desk', () => {
+    expect(renderIn(<FaceDetail name="monitor-stand" x={0} y={0} w={25} h={2} />).querySelector('rect.sym-neck')).not.toBeNull()
+  })
+
+  it('gives a chair a base, a gas lift and a seat', () => {
+    expect(countOf('chair', 60, 45, '.sym-base')).toBe(1)
+    expect(countOf('chair', 60, 45, '.sym-lift')).toBe(1)
+  })
+
+  it('draws a socket with a pair of pin holes per outlet', () => {
+    expect(countOf('socket', 16, 8, '.sym-pin')).toBe(4)
+    expect(countOf('socket', 8, 8, '.sym-pin')).toBe(2)
+  })
+
+  it('draws the holes through a panel leg', () => {
+    expect(countOf('leg-holes', 60, 70, 'circle.sym-hole')).toBeGreaterThan(4)
   })
 
   it('draws nothing on a face under 4 cm, or on a laptop stood on its edge', () => {
