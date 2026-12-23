@@ -565,3 +565,61 @@ describe('ghost layout', () => {
     expect(container.querySelector('desc')?.textContent).toBe('Room. Ghost: the Before layout.')
   })
 })
+
+describe('plan symbols', () => {
+  function renderItems() {
+    const items = [
+      testItem({ id: 'shelf', label: 'Bookshelf', kind: 'bookshelf', x: 50, y: 40, w: 80, d: 30 }),
+      testItem({ id: 'stand', label: 'Nightstand', kind: 'nightstand', x: 200, y: 40, w: 45, d: 40 }),
+      testItem({ id: 'rug', label: 'Rug', kind: 'rug', layer: 'rug', x: 100, y: 200, w: 160, d: 100 }),
+    ]
+    const layout = { ...blankLayout(), openings: [], items }
+    const state = { ...initialEditorState(), layout, selectedId: null }
+    const result = render(<PlanView scene={resolveScene(layout)} checks={[]} state={state} dispatch={() => {}} description="" />)
+    return { ...result, item: (name: string) => screen.getByRole('button', { name: new RegExp(`^${name},`) }) }
+  }
+
+  const follows = (a: Element, b: Element): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+
+  it('draws a symbol inside a bookshelf, between its body and its label', () => {
+    const shelf = renderItems().item('Bookshelf')
+    const detail = shelf.querySelector('.plan-detail')!
+    expect(detail.querySelector('svg[data-symbol="bookshelf"]')).not.toBeNull()
+    expect(follows(shelf.querySelector('.item-body')!, detail)).toBe(true)
+    expect(follows(detail, shelf.querySelector('.item-label')!)).toBe(true)
+  })
+
+  it('leaves a nightstand and a rug a plain box', () => {
+    const { item } = renderItems()
+    expect(item('Nightstand').querySelector('.plan-detail')).toBeNull()
+    expect(item('Rug').querySelector('.plan-detail')).toBeNull()
+  })
+
+  it('draws each workstation part with its own symbol, right after its outline', () => {
+    const state = { ...initialEditorState(), layout: demoAfterWs(), selectedId: null }
+    render(<PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={() => {}} description="" />)
+    const ws = screen.getByRole('button', { name: /^Workstation, 155 by 80 cm/ })
+    for (const name of ['desk-top', 'chair', 'leg', 'tower']) {
+      expect(ws.querySelector(`svg[data-symbol="${name}"]`), name).not.toBeNull()
+    }
+    expect(ws.querySelector('.ws-chair')!.nextElementSibling?.querySelector('svg[data-symbol="chair"]')).not.toBeNull()
+  })
+
+  it('moves the symbol with an item being dragged', () => {
+    const shelf = renderItems().item('Bookshelf')
+    fireEvent.pointerDown(shelf, { button: 0, pointerId: 1, clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(shelf, { button: 0, pointerId: 1, clientX: 140, clientY: 130 })
+    const body = shelf.querySelector('.item-body')!
+    const cx = Number(body.getAttribute('x')) + Number(body.getAttribute('width')) / 2
+    const cy = Number(body.getAttribute('y')) + Number(body.getAttribute('height')) / 2
+    expect(cx).not.toBe(90)
+    expect(shelf.querySelector('.plan-detail')!.getAttribute('transform')).toBe(`rotate(0 ${cx} ${cy})`)
+  })
+
+  it('keeps the ghost layout plain', () => {
+    const state = { ...initialEditorState(), layout: demoAfterWs() }
+    const ghost = { scene: resolveScene(demoBeforeWs()), name: 'Before' }
+    const { container } = render(<PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={() => {}} description="" ghost={ghost} />)
+    expect(container.querySelector('g.ghost .plan-detail')).toBeNull()
+  })
+})

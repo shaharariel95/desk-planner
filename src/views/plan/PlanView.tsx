@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { Fragment, useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { cableRuns } from '../../domain/checks/cable'
 import { leafEnd, sweepSceneDoor } from '../../domain/checks/doorSwing'
 import type { CheckResult } from '../../domain/checks/types'
@@ -19,7 +19,9 @@ import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
 import { dimensionLines } from './dimensions'
 import { CornerHandles } from './CornerHandles'
+import { ItemDetail } from './ItemDetail'
 import { RotateKnob } from './RotateKnob'
+import { symbolFor } from './symbolFor'
 import { useDrag, type DragPreview } from './useDrag'
 import { useGestureDrag } from './useGestureDrag'
 import { WallTargets } from './WallTargets'
@@ -407,6 +409,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         const selected = state.selectedId === b.sourceId
         const others = othersThan(b.sourceId)
         const size = Math.max(3.5, Math.min(7, box.w / 7, box.d / 2.2))
+        const symbol = symbolFor(b)
         return (
           <g
             key={b.id}
@@ -430,6 +433,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             onPointerCancel={isMounted(b) ? slide.end : drag.end}
           >
             <rect {...bodyOf(shape, b.angle, box)} className="item-body" />
+            {symbol && <ItemDetail name={symbol} shape={shape} angle={b.angle} />}
             {b.role !== 'wall-item' && (
               <text x={box.x + box.w / 2} y={box.y + box.d / 2} className="item-label" style={{ fontSize: size }}>
                 {b.label}
@@ -479,14 +483,19 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             <g transform={`translate(${dx} ${dy})`}>
               {[...parts]
                 .sort((a, b) => layer(a) - layer(b))
-                .map((p) => (
-                  <rect
-                    key={p.id}
-                    {...bodyOf(p.shape, p.angle, p.box)}
-                    rx={p.role === 'chair' ? 6 : 0}
-                    className={`ws-part ws-${p.role}${layer(p) === 0 ? ' ws-under' : ''}`}
-                  />
-                ))}
+                .map((p) => {
+                  const symbol = symbolFor(p)
+                  return (
+                    <Fragment key={p.id}>
+                      <rect
+                        {...bodyOf(p.shape, p.angle, p.box)}
+                        rx={p.role === 'chair' ? 6 : 0}
+                        className={`ws-part ws-${p.role}${layer(p) === 0 ? ' ws-under' : ''}`}
+                      />
+                      {symbol && <ItemDetail name={symbol} shape={p.shape} angle={p.angle} />}
+                    </Fragment>
+                  )
+                })}
             </g>
             <text x={frame.x + frame.w / 2} y={frame.y + frame.d / 2} className="item-label" style={{ fontSize: 6 }}>
               {ws.label}

@@ -24,7 +24,7 @@ describe('serializeSvg', () => {
     expect(svg.querySelector('[data-testid="rotate-knob"]')).not.toBeNull()
     const text = serializeSvg(svg)
     expect(text).not.toContain('rotate-knob')
-    expect(text).not.toContain('<circle')
+    expect(text.match(/<circle/g)?.length ?? 0).toBe(svg.querySelectorAll('svg[data-symbol] circle').length)
   })
 
   it('serializes the plan with inline styles and no classes', () => {
