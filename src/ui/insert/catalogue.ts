@@ -1,5 +1,6 @@
 import { FURNITURE_LIBRARY, wallItemZ, type FurnitureTemplate } from '../../data/furniture'
 import { MAX_MONITORS, MONITORS } from '../../data/monitors'
+import { COMPUTER_DEFAULTS, FEATURE_DEFAULTS, OPENING_DEFAULTS, type FeatureShape, type OpeningShape } from '../../data/wallThings'
 import { defaultWorkstation } from '../../data/workstation'
 import { interiorPoint } from '../../domain/geometry/polygon'
 import type { Computer, Opening, Room, Vec2, Wall, WallFeature, Workstation } from '../../domain/model'
@@ -67,9 +68,6 @@ function furniture(t: FurnitureTemplate): InsertEntry {
   }
 }
 
-type ShapeOf<O> = O extends Opening ? Omit<O, 'id' | 'wall' | 'offset'> : never
-type OpeningShape = ShapeOf<Opening>
-
 function opening(id: string, label: string, shape: OpeningShape): InsertEntry {
   return {
     id,
@@ -89,16 +87,18 @@ function opening(id: string, label: string, shape: OpeningShape): InsertEntry {
   }
 }
 
-type FeatureShape = Omit<WallFeature, 'id' | 'wall' | 'offset' | 'height'> & { height: (room: Room) => number }
+function featureHeight(shape: FeatureShape, room: Room): number {
+  return shape.height === 'ceiling' ? room.height : shape.height
+}
 
 function feature(label: string, shape: FeatureShape): InsertEntry {
   return {
     id: shape.kind,
     label,
-    size: (room) => ({ w: shape.width, h: shape.height(room) }),
+    size: (room) => ({ w: shape.width, h: featureHeight(shape, room) }),
     build: (ctx) => {
       const { layout } = ctx.state
-      const height = shape.height(layout.room)
+      const height = featureHeight(shape, layout.room)
       const band = { z: shape.z, h: height, depth: shape.protrusion }
       const { wall, offset } = freeWallSpot(layout, shape.width, 'feature', ctx.preferWall, band)
       const made: WallFeature = { ...shape, id: crypto.randomUUID(), wall, offset, height }
@@ -170,8 +170,6 @@ const workstation: InsertEntry = {
 }
 
 const onTheWall = FURNITURE_LIBRARY.filter((t) => t.layer === 'wall')
-const ceiling = (room: Room): number => room.height
-const fixed = (h: number) => (): number => h
 
 export const INSERT_GROUPS: readonly InsertGroup[] = [
   { id: 'furniture', label: 'Furniture', entries: FURNITURE_LIBRARY.filter((t) => t.layer !== 'wall').map(furniture) },
@@ -179,20 +177,20 @@ export const INSERT_GROUPS: readonly InsertGroup[] = [
     id: 'openings',
     label: 'Doors and windows',
     entries: [
-      opening('door', 'Door', { kind: 'door', width: 80, height: 200, hinge: 'start', swing: 'in' }),
-      opening('patio', 'Patio door', { kind: 'patio', width: 180, height: 210, opens: 'start' }),
-      opening('opening', 'Open doorway', { kind: 'opening', width: 90, height: 200 }),
-      opening('window', 'Window', { kind: 'window', width: 100, sill: 90, height: 120 }),
+      opening('door', 'Door', OPENING_DEFAULTS.door),
+      opening('patio', 'Patio door', OPENING_DEFAULTS.patio),
+      opening('opening', 'Open doorway', OPENING_DEFAULTS.opening),
+      opening('window', 'Window', OPENING_DEFAULTS.window),
     ],
   },
   {
     id: 'services',
     label: 'Power and pipes',
     entries: [
-      feature('Socket', { kind: 'socket', width: 8, z: 30, height: fixed(8), protrusion: 1 }),
-      feature('Light switch', { kind: 'switch', width: 8, z: 105, height: fixed(8), protrusion: 1 }),
-      feature('Radiator', { kind: 'radiator', width: 100, z: 15, height: fixed(60), protrusion: 10 }),
-      feature('Pipe', { kind: 'pipe', width: 4, z: 0, height: ceiling, protrusion: 4 }),
+      feature('Socket', FEATURE_DEFAULTS.socket),
+      feature('Light switch', FEATURE_DEFAULTS.switch),
+      feature('Radiator', FEATURE_DEFAULTS.radiator),
+      feature('Pipe', FEATURE_DEFAULTS.pipe),
     ],
   },
   { id: 'wall', label: 'On the wall', entries: onTheWall.map(furniture) },
@@ -202,9 +200,9 @@ export const INSERT_GROUPS: readonly InsertGroup[] = [
     entries: [
       workstation,
       monitor(),
-      computer('Tower PC', { kind: 'tower', w: 20, d: 45, h: 45, place: 'under-right' }),
-      computer('Mini PC', { kind: 'mini', w: 12, d: 12, h: 5, place: 'desk-right' }),
-      computer('Laptop', { kind: 'laptop', w: 31, d: 22, h: 2, place: 'desk-right', laptopMode: 'open' }),
+      computer('Tower PC', COMPUTER_DEFAULTS.tower),
+      computer('Mini PC', COMPUTER_DEFAULTS.mini),
+      computer('Laptop', COMPUTER_DEFAULTS.laptop),
     ],
   },
 ]
