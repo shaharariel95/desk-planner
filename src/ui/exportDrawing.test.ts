@@ -24,7 +24,7 @@ describe('serializeSvg', () => {
     expect(svg.querySelector('[data-testid="rotate-knob"]')).not.toBeNull()
     const text = serializeSvg(svg)
     expect(text).not.toContain('rotate-knob')
-    expect(text).not.toContain('<circle')
+    expect(text.match(/<circle/g)?.length ?? 0).toBe(svg.querySelectorAll('svg[data-symbol] circle').length)
   })
 
   it('serializes the plan with inline styles and no classes', () => {
@@ -38,6 +38,20 @@ describe('serializeSvg', () => {
     expect(text).not.toContain(' class="')
     expect(text).not.toContain('tabindex')
     expect(svg.getAttribute('class')).toBe('plan')
+  })
+
+  it('shows plan symbols in the drawing even when the screen hides them', () => {
+    const svg = planSvg()
+    for (const el of svg.querySelectorAll<SVGGElement>('[data-export-show]')) {
+      el.style.display = 'none'
+    }
+    const text = serializeSvg(svg)
+    const shown = text.match(/<g [^>]*data-export-show[^>]*>/g) ?? []
+    expect(shown.length).toBeGreaterThan(3)
+    expect(text).toContain('data-symbol="desk-top"')
+    for (const tag of shown) {
+      expect(tag).not.toMatch(/display:\s*none/)
+    }
   })
 
   it('keeps the title and description', () => {

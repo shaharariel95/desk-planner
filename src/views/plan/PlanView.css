@@ -223,6 +223,24 @@
   stroke-width: 0.8;
 }
 
+.plan .plan-detail {
+  pointer-events: none;
+}
+
+.plan[data-detail='coarse'] .plan-detail {
+  display: none;
+}
+
+.plan .plan-detail * {
+  fill: none;
+  stroke: var(--graphite-soft);
+  stroke-width: 0.4;
+}
+
+.plan .plan-detail [data-symbol='monitor-panel'] * {
+  stroke: var(--vellum-raised);
+}
+
 .plan .workstation.selected .ws-desk-top,
 .plan .workstation:focus-visible .ws-desk-top {
   stroke: var(--focus);

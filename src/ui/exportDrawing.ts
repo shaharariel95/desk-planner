@@ -55,6 +55,12 @@ export function serializeSvg(svg: SVGSVGElement): string {
   for (const control of clone.querySelectorAll('[data-no-export]')) {
     control.remove()
   }
+  for (const shown of clone.querySelectorAll<SVGElement>('[data-export-show]')) {
+    shown.style.removeProperty('display')
+    if (shown.getAttribute('style') === '') {
+      shown.removeAttribute('style')
+    }
+  }
   const { width, height } = viewBoxSize(svg)
   clone.setAttribute('xmlns', SVG_NS)
   clone.setAttribute('width', `${width}cm`)

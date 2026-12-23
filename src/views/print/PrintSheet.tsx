@@ -72,6 +72,7 @@ export function PrintSheet({ scene, checks, units, layout }: PrintSheetProps) {
             description=""
             margin={PRINT_PLAN_MARGIN}
             size={sizeAt(planCm, planScale.scale)}
+            detail="always"
           />
         </div>
         <p className="print-scale">{scaleText(planScale)}</p>
