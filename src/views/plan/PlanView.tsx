@@ -19,11 +19,12 @@ import { PLAN_MARGIN } from '../margins'
 import { worstStatusById } from '../status'
 import { dimensionLines } from './dimensions'
 import { CornerHandles } from './CornerHandles'
-import { ItemDetail } from './ItemDetail'
+import { DETAIL_MIN_PX_PER_CM, ItemDetail } from './ItemDetail'
 import { RotateKnob } from './RotateKnob'
 import { symbolFor } from './symbolFor'
 import { useDrag, type DragPreview } from './useDrag'
 import { useGestureDrag } from './useGestureDrag'
+import { useScreenScale } from './useScreenScale'
 import { WallTargets } from './WallTargets'
 import './PlanView.css'
 
@@ -40,6 +41,8 @@ interface PlanViewProps {
   ghost?: { scene: Scene; name: string }
   margin?: number
   size?: { width: string; height: string }
+  /** 'always' draws item symbols however small the plan is on screen (print). */
+  detail?: 'auto' | 'always'
 }
 
 interface Body {
@@ -146,8 +149,11 @@ function arcPath(door: SceneDoor, fromDeg: number, toDeg: number): string {
   return `M ${a.x} ${a.y} A ${door.width} ${door.width} 0 0 ${sweep} ${b.x} ${b.y}`
 }
 
-export function PlanView({ scene, checks, state, dispatch, description, ghost, margin = PLAN_MARGIN, size }: PlanViewProps) {
+export function PlanView({ scene, checks, state, dispatch, description, ghost, margin = PLAN_MARGIN, size, detail = 'auto' }: PlanViewProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const gridRef = useRef<SVGGElement | null>(null)
+  const pxPerCm = useScreenScale(gridRef)
+  const fine = detail === 'always' || pxPerCm >= DETAIL_MIN_PX_PER_CM
   const clipId = `floor-clip-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const bounds = roomBounds(scene.room)
   const status = worstStatusById(checks)
@@ -255,6 +261,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       className="plan"
       viewBox={`${bounds.x - margin} ${bounds.y - margin} ${bounds.w + margin * 2} ${bounds.d + margin * 2}`}
       style={size}
+      data-detail={fine ? 'fine' : 'coarse'}
       role="group"
       aria-labelledby="plan-title"
       aria-describedby="plan-desc"
@@ -283,7 +290,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
       </defs>
 
       <polygon points={pointsOf(floor)} className="floor" />
-      <g className="grid" aria-hidden="true" clipPath={`url(#${clipId})`}>
+      <g ref={gridRef} className="grid" aria-hidden="true" clipPath={`url(#${clipId})`}>
         {gridXs.map((v) => (
           <g key={`x${v}`} className={v % 50 === 0 ? 'grid-major' : undefined}>
             <line x1={v} y1={bounds.y} x2={v} y2={bounds.y + bounds.d} />

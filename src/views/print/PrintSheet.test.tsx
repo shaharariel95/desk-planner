@@ -74,3 +74,17 @@ describe('PrintSheet', () => {
     expect(block.textContent).toContain('8.2 m²')
   })
 })
+
+describe('PrintSheet detail', () => {
+  const original = SVGSVGElement.prototype.getScreenCTM
+
+  afterEach(() => {
+    SVGSVGElement.prototype.getScreenCTM = original
+  })
+
+  it('prints the plan with its symbols however small the screen draws it', () => {
+    SVGSVGElement.prototype.getScreenCTM = () => ({ a: 0.5 }) as DOMMatrix
+    const { container } = renderSheet()
+    expect(container.querySelector('.print-plan svg.plan')!.getAttribute('data-detail')).toBe('fine')
+  })
+})

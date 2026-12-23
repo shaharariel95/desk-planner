@@ -227,6 +227,10 @@
   pointer-events: none;
 }
 
+.plan[data-detail='coarse'] .plan-detail {
+  display: none;
+}
+
 .plan .plan-detail * {
   fill: none;
   stroke: var(--graphite-soft);

@@ -12,6 +12,7 @@ import { rectRoom } from '../../domain/walls'
 import type { Action } from '../../state/actions'
 import { historyReducer, initialHistory } from '../../state/history'
 import { initialEditorState } from '../../state/reducer'
+import { DETAIL_MIN_PX_PER_CM } from './ItemDetail'
 import { PlanView } from './PlanView'
 import { LONG_PRESS_MS } from './useDrag'
 
@@ -621,5 +622,38 @@ describe('plan symbols', () => {
     const ghost = { scene: resolveScene(demoBeforeWs()), name: 'Before' }
     const { container } = render(<PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={() => {}} description="" ghost={ghost} />)
     expect(container.querySelector('g.ghost .plan-detail')).toBeNull()
+  })
+})
+
+describe('detail switch', () => {
+  function renderAt(scale: number, detail?: 'auto' | 'always') {
+    SVGSVGElement.prototype.getScreenCTM = () => ({ a: scale }) as DOMMatrix
+    const state = { ...initialEditorState(), layout: demoAfterWs() }
+    const { container } = render(
+      <PlanView scene={resolveScene(state.layout)} checks={[]} state={state} dispatch={() => {}} description="" detail={detail} />,
+    )
+    return container.querySelector('svg.plan')!
+  }
+
+  afterEach(() => {
+    SVGSVGElement.prototype.getScreenCTM = () => null
+  })
+
+  it('marks the plan coarse below the threshold', () => {
+    expect(renderAt(0.7).getAttribute('data-detail')).toBe('coarse')
+  })
+
+  it('marks the plan fine at and above the threshold', () => {
+    expect(renderAt(DETAIL_MIN_PX_PER_CM).getAttribute('data-detail')).toBe('fine')
+    cleanup()
+    expect(renderAt(1.2).getAttribute('data-detail')).toBe('fine')
+  })
+
+  it('never goes coarse when detail is always', () => {
+    expect(renderAt(0.5, 'always').getAttribute('data-detail')).toBe('fine')
+  })
+
+  it('keeps the symbols in the DOM when coarse, for export', () => {
+    expect(renderAt(0.5).querySelector('svg[data-symbol]')).not.toBeNull()
   })
 })
