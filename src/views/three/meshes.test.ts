@@ -4,7 +4,7 @@ import { lRoom, testItem } from '../../domain/checks/testLayouts'
 import { blankLayout, type Layout } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
 import { roomWalls, wallFrame } from '../../domain/walls'
-import { floorShape, sceneMeshes, wallPlanes } from './meshes'
+import { floorShape, openingFrames, sceneMeshes, wallPlanes } from './meshes'
 import { M, toThree } from './space'
 
 function cross(a: number[], b: number[]): number[] {
@@ -58,9 +58,10 @@ describe('sceneMeshes', () => {
         size: [1, 2, 0.6],
         rotationY: 0,
         status: null,
-        model: null,
+        model: 'wardrobe',
         sizeCm: { w: 100, d: 60, h: 200 },
         modelRotationY: 0,
+        arm: null,
       },
     ])
   })
@@ -88,6 +89,27 @@ describe('wallPlanes', () => {
     expect(planes).toHaveLength(4)
     const inside = planes.filter(({ position: [x, y] }) => x > 100 * M && x < 200 * M && y > 90 * M && y < 210 * M)
     expect(inside).toEqual([])
+  })
+})
+
+describe('openingFrames', () => {
+  it('puts a frame in each window and patio door, centred in the hole and facing into the room', () => {
+    const window = { kind: 'window' as const, id: 'win', wall: 'back' as const, offset: 100, width: 100, sill: 90, height: 120 }
+    const patio = { kind: 'patio' as const, id: 'pat', wall: 'right' as const, offset: 50, width: 160, height: 210, opens: 'end' as const }
+    const scene = resolveScene(room({ openings: [window, patio] }))
+    const frames = openingFrames(scene)
+    const back = wallPlanes(scene).find((p) => p.id.startsWith('back'))!
+    const right = wallPlanes(scene).find((p) => p.id.startsWith('right'))!
+    expect(frames).toHaveLength(2)
+    const win = frames.find((f) => f.id === 'win')!
+    expect(win.kind).toBe('window')
+    win.position.forEach((v, i) => expect(v).toBeCloseTo(toThree({ x: 150, y: 0, z: 150 })[i]!, 9))
+    expect(win.sizeCm).toEqual({ w: 100, h: 120 })
+    expect(win.rotationY).toBeCloseTo(back.rotationY, 9)
+    const pat = frames.find((f) => f.id === 'pat')!
+    expect(pat.kind).toBe('patio')
+    expect(pat.position[1]).toBeCloseTo(M * 105, 9)
+    expect(pat.rotationY).toBeCloseTo(right.rotationY, 9)
   })
 })
 

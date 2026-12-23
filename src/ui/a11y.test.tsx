@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import axe from 'axe-core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import App from '../App'
+import { loadElevation } from '../views/elevation/loadElevation'
 import { runChecks } from '../domain/checks/runChecks'
 import { demoAfterWs, lRoom } from '../domain/checks/testLayouts'
 import { blankLayout } from '../domain/model'
@@ -13,6 +14,7 @@ import { initialEditorState, reducer } from '../state/reducer'
 import { PlanView } from '../views/plan/PlanView'
 import { PrintSheet } from '../views/print/PrintSheet'
 
+beforeAll(() => loadElevation())
 afterEach(cleanup)
 
 async function violations(container: HTMLElement): Promise<string[]> {

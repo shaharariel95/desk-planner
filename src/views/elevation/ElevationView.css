@@ -78,34 +78,34 @@
   stroke-width: 1.2;
 }
 
-.el-face rect {
+.el-face > rect {
   fill: var(--vellum);
   stroke: var(--graphite);
   stroke-width: 0.6;
 }
 
-.el-wall-item rect,
-.el-wall-feature rect,
-.el-monitor-panel rect {
+.el-wall-item > rect,
+.el-wall-feature > rect,
+.el-monitor-panel > rect {
   fill: var(--graphite-soft);
 }
 
-.el-desk-top rect {
+.el-desk-top > rect {
   fill: var(--graphite);
 }
 
-.el-tower rect,
-.el-mini rect,
-.el-under-desk rect {
+.el-tower > rect,
+.el-mini > rect,
+.el-under-desk > rect {
   stroke-dasharray: 2 1.5;
 }
 
-.el-face.flagged-fail rect {
+.el-face.flagged-fail > rect {
   stroke: var(--redline);
   stroke-width: 1.4;
 }
 
-.el-face.flagged-warn rect {
+.el-face.flagged-warn > rect {
   stroke: var(--ochre);
   stroke-width: 1.2;
   stroke-dasharray: 4 2.5;
@@ -123,4 +123,85 @@
 .el-wall-feature .el-label,
 .el-monitor-panel .el-label {
   fill: var(--vellum);
+}
+
+.el-detail {
+  pointer-events: none;
+}
+
+.el-detail * {
+  fill: none;
+  stroke: var(--graphite-soft);
+  stroke-width: 0.4;
+}
+
+.el-monitor-panel .el-detail * {
+  stroke: var(--vellum-raised);
+}
+
+.el-detail .sym-handle,
+.el-detail .sym-neck,
+.el-detail .sym-foot {
+  fill: var(--graphite-soft);
+}
+
+.elevation-drawing[data-detail='fine'] .el-monitor-stand:not(.flagged-fail, .flagged-warn):has(.el-detail) > rect,
+.elevation-drawing[data-detail='fine'] .el-face:not(.flagged-fail, .flagged-warn):has([data-symbol^='plant'], [data-symbol^='floor-fan'], [data-symbol^='chair']) > rect,
+.elevation-drawing[data-detail='fine'] .el-wall-item:not(.flagged-fail, .flagged-warn):has([data-symbol='coat-rack']) > rect {
+  fill: none;
+  stroke: none;
+}
+
+.elevation-drawing[data-detail='fine'] .el-wall-item:has([data-symbol='coat-rack']) .el-label {
+  fill: var(--graphite);
+}
+
+.el-detail .sym-rail,
+.el-detail .sym-lift,
+.el-detail .sym-base,
+.el-detail .sym-back-post,
+.el-detail .sym-bezel,
+.el-detail .sym-pin,
+.el-detail .sym-clip,
+.el-detail .sym-blade {
+  fill: var(--graphite-soft);
+}
+
+.el-detail .sym-solid,
+.el-detail .sym-duvet,
+.el-detail .sym-pillow,
+.el-detail .sym-mount,
+.el-detail .sym-plate,
+.el-detail .sym-leaf,
+.el-detail .sym-pot {
+  fill: var(--vellum-raised);
+}
+
+.el-detail .sym-sky {
+  fill: var(--vellum);
+}
+
+.el-detail .sym-land,
+.el-detail .sym-hole {
+  fill: var(--graphite-soft);
+  stroke: none;
+}
+
+.el-wall-item .el-detail *,
+.el-wall-feature .el-detail * {
+  stroke: var(--vellum-raised);
+}
+
+.el-detail .sym-mount,
+.el-detail .sym-plate {
+  stroke: var(--graphite);
+}
+
+.el-detail .sym-coat {
+  fill: var(--vellum-raised);
+  stroke: var(--graphite);
+}
+
+.elevation-drawing[data-detail='coarse'] .el-detail {
+  display: none;
 }

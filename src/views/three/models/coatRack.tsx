@@ -1,13 +1,8 @@
 import { COLOURS as C } from './colours'
+import { COAT_HOOKS as HOOKS, COATS } from './geometry'
 import { Box, Rounded, type SizeCm } from './parts'
 
-const HOOKS = 5
 const BAR = 12
-const COATS = [
-  { hook: 0, length: 78, color: '#7a5c48' },
-  { hook: 2, length: 66, color: '#2f3e4e' },
-  { hook: 4, length: 84, color: '#5c6650' },
-]
 
 /** Collar, a body that flares toward the hem, and two sleeves, hanging down from y = 0. */
 export function Coat({ width, length, depth, color }: { width: number; length: number; depth: number; color: string }) {

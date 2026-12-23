@@ -2,11 +2,13 @@ import { CoatRack } from './coatRack'
 import { ClosedLaptop, Keyboard, MiniPc, Mouse, OpenLaptop, Tower } from './computers'
 import { DeskTop, FrameLeg, PanelLeg, PedestalLeg, SitStandLeg } from './desk'
 import type { ModelKind } from './modelFor'
-import { MonitorPanel, MonitorStand } from './monitor'
+import { Bed, Bookshelf, DrawerUnit, FloorFan, Nightstand, Plant, Rug, Wardrobe } from './furniture'
+import { MonitorOnArm, MonitorPanel, MonitorStand } from './monitor'
 import type { SizeCm } from './parts'
-import { Chair, Sofa } from './seating'
+import { Armchair, Chair, Sofa } from './seating'
+import { LightSwitch, Picture, Pipe, Radiator, Socket, Tv, WallShelf } from './wallThings'
 
-export function ItemModel({ kind, size }: { kind: ModelKind; size: SizeCm }) {
+export function ItemModel({ kind, size, arm }: { kind: ModelKind; size: SizeCm; arm: { reach: number; drop: number } | null }) {
   switch (kind) {
     case 'desk-top':
       return <DeskTop {...size} />
@@ -42,5 +44,39 @@ export function ItemModel({ kind, size }: { kind: ModelKind; size: SizeCm }) {
       return <Sofa {...size} />
     case 'coat-rack':
       return <CoatRack {...size} />
+    case 'monitor-arm':
+      return <MonitorOnArm {...size} reach={arm?.reach ?? 0} drop={arm?.drop ?? 0} />
+    case 'bed':
+      return <Bed {...size} />
+    case 'wardrobe':
+      return <Wardrobe {...size} />
+    case 'drawer-unit':
+      return <DrawerUnit {...size} />
+    case 'bookshelf':
+      return <Bookshelf {...size} />
+    case 'nightstand':
+      return <Nightstand {...size} />
+    case 'armchair':
+      return <Armchair {...size} />
+    case 'floor-fan':
+      return <FloorFan {...size} />
+    case 'plant':
+      return <Plant {...size} />
+    case 'rug':
+      return <Rug {...size} />
+    case 'picture':
+      return <Picture {...size} />
+    case 'wall-shelf':
+      return <WallShelf {...size} />
+    case 'tv':
+      return <Tv {...size} />
+    case 'socket':
+      return <Socket {...size} />
+    case 'switch':
+      return <LightSwitch {...size} />
+    case 'radiator':
+      return <Radiator {...size} />
+    case 'pipe':
+      return <Pipe {...size} />
   }
 }

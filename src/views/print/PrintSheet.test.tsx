@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { loadElevation } from '../elevation/loadElevation'
 import { runChecks } from '../../domain/checks/runChecks'
 import { demoAfterWs, lRoom } from '../../domain/checks/testLayouts'
 import { blankLayout } from '../../domain/model'
@@ -10,6 +11,7 @@ import { initialEditorState } from '../../state/reducer'
 import { STATUS_WORD } from '../../ui/announceChanges'
 import { PrintSheet } from './PrintSheet'
 
+beforeAll(() => loadElevation())
 afterEach(cleanup)
 
 function renderSheet(layout = demoAfterWs()) {
@@ -86,5 +88,21 @@ describe('PrintSheet detail', () => {
     SVGSVGElement.prototype.getScreenCTM = () => ({ a: 0.5 }) as DOMMatrix
     const { container } = renderSheet()
     expect(container.querySelector('.print-plan svg.plan')!.getAttribute('data-detail')).toBe('fine')
+  })
+})
+
+describe('PrintSheet elevation detail', () => {
+  const original = SVGSVGElement.prototype.getScreenCTM
+
+  afterEach(() => {
+    SVGSVGElement.prototype.getScreenCTM = original
+  })
+
+  it('prints every elevation with its symbols however small the screen draws it', () => {
+    SVGSVGElement.prototype.getScreenCTM = () => ({ a: 0.5 }) as DOMMatrix
+    const { container } = renderSheet()
+    const drawings = [...container.querySelectorAll('.print-elevations svg.elevation-drawing')]
+    expect(drawings.length).toBeGreaterThan(0)
+    expect(drawings.every((d) => d.getAttribute('data-detail') === 'fine')).toBe(true)
   })
 })

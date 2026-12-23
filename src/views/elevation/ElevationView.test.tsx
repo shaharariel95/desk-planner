@@ -5,7 +5,8 @@ import { runChecks } from '../../domain/checks/runChecks'
 import { demoAfterWs, lRoom, patioRoom, testItem } from '../../domain/checks/testLayouts'
 import { blankLayout, type Layout, type Wall } from '../../domain/model'
 import { resolveScene } from '../../domain/scene/resolveScene'
-import { ElevationView } from './ElevationView'
+import { DETAIL_MIN_PX_PER_CM } from '../plan/ItemDetail'
+import { ElevationDrawing, ElevationView } from './ElevationView'
 
 afterEach(cleanup)
 
@@ -66,5 +67,63 @@ describe('ElevationView', () => {
     renderWall(blankLayout(), 'back', onWall)
     fireEvent.click(screen.getByRole('radio', { name: 'Right wall' }))
     expect(onWall).toHaveBeenCalledWith('right')
+  })
+})
+
+describe('elevation symbols', () => {
+  const shelfLayout = (): Layout => ({
+    ...blankLayout(),
+    openings: [],
+    items: [testItem({ id: 'shelf', label: 'Bookshelf', kind: 'bookshelf', x: 50, y: 0, w: 80, d: 30, h: 180 })],
+  })
+
+  it('draws a bookshelf front on its face, between the face and its label', () => {
+    const { container } = renderWall(shelfLayout(), 'back')
+    const face = container.querySelector('g.el-face.el-furniture')!
+    const inner = face.querySelector('svg[data-symbol="bookshelf"]')!
+    expect([inner.getAttribute('x'), inner.getAttribute('y'), inner.getAttribute('width'), inner.getAttribute('height')]).toEqual(['50', '70', '80', '180'])
+    const detail = face.querySelector('.el-detail')!
+    expect(detail.getAttribute('aria-hidden')).toBe('true')
+    expect(face.firstElementChild?.tagName.toLowerCase()).toBe('rect')
+    expect(detail.previousElementSibling).toBe(face.firstElementChild)
+    expect(detail.nextElementSibling?.classList.contains('el-label')).toBe(true)
+  })
+
+  it('draws the same bookshelf as a side profile where its side is in view', () => {
+    const { container } = renderWall(shelfLayout(), 'left')
+    expect(container.querySelector('svg[data-symbol="cabinet-side"]')).not.toBeNull()
+    expect(container.querySelector('svg[data-symbol="bookshelf"]')).toBeNull()
+  })
+
+  it('draws the screens and tower fronts of a workstation seen from behind its user', () => {
+    const { container } = renderWall(demoAfterWs(), 'back')
+    expect(container.querySelectorAll('svg[data-symbol="monitor-panel"]')).toHaveLength(2)
+    expect(container.querySelectorAll('svg[data-symbol="tower"]')).toHaveLength(2)
+    expect(container.querySelector('.el-desk-top .el-detail')).toBeNull()
+  })
+})
+
+describe('elevation detail switch', () => {
+  const original = SVGSVGElement.prototype.getScreenCTM
+
+  afterEach(() => {
+    SVGSVGElement.prototype.getScreenCTM = original
+  })
+
+  function drawingAt(scale: number, detail?: 'auto' | 'always') {
+    SVGSVGElement.prototype.getScreenCTM = () => ({ a: scale }) as DOMMatrix
+    const scene = resolveScene(demoAfterWs())
+    const { container } = render(<ElevationDrawing scene={scene} checks={[]} wall="back" units="cm" detail={detail} />)
+    return container.querySelector('svg.elevation-drawing')!
+  }
+
+  it('is coarse below the threshold and fine at it', () => {
+    expect(drawingAt(0.5).getAttribute('data-detail')).toBe('coarse')
+    cleanup()
+    expect(drawingAt(DETAIL_MIN_PX_PER_CM).getAttribute('data-detail')).toBe('fine')
+  })
+
+  it('is always fine when asked', () => {
+    expect(drawingAt(0.5, 'always').getAttribute('data-detail')).toBe('fine')
   })
 })

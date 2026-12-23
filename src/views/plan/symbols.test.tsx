@@ -2,8 +2,8 @@
 import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Vec2 } from '../../domain/model'
 import { quadCentre, turnedBounds, turnedRect, type Quad } from '../../domain/geometry/shape'
+import { drawnPoints, pathPoints } from '../drawnPoints'
 import { INSET, ItemDetail } from './ItemDetail'
 import { symbolFor, type SymbolName } from './symbolFor'
 
@@ -24,7 +24,25 @@ const ALL_SYMBOLS: SymbolName[] = [
   'wardrobe',
   'armchair',
   'bed',
+  'keyboard',
+  'mouse',
+  'sofa',
+  'plant',
+  'nightstand',
+  'floor-fan',
+  'rug',
+  'tv',
+  'wall-shelf',
+  'coat-rack',
+  'radiator',
+  'pipe',
 ]
+
+function countOf(name: SymbolName, w: number, d: number, selector: string): number {
+  const n = renderIn(<ItemDetail name={name} shape={quadAt(0, 0, w, d, 0)} angle={0} />).querySelectorAll(selector).length
+  cleanup()
+  return n
+}
 
 function renderIn(el: ReactElement): SVGSVGElement {
   const { container } = render(<svg>{el}</svg>)
@@ -39,40 +57,9 @@ function num(el: Element, name: string): number {
   return Number(el.getAttribute(name) ?? 0)
 }
 
-function pathPoints(el: Element): Vec2[] {
-  const d = el.getAttribute('d') ?? ''
-  expect(d).toMatch(/^[MLQCZ\d\s.,-]*$/)
-  const ns = (d.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number)
-  const points: Vec2[] = []
-  for (let i = 0; i + 1 < ns.length; i += 2) {
-    points.push({ x: ns[i]!, y: ns[i + 1]! })
-  }
-  return points
-}
-
-function drawnPoints(svg: Element): Vec2[] {
-  const points: Vec2[] = []
-  for (const el of svg.querySelectorAll('*')) {
-    const tag = el.tagName.toLowerCase()
-    if (tag === 'rect') {
-      points.push({ x: num(el, 'x'), y: num(el, 'y') }, { x: num(el, 'x') + num(el, 'width'), y: num(el, 'y') + num(el, 'height') })
-    } else if (tag === 'line') {
-      points.push({ x: num(el, 'x1'), y: num(el, 'y1') }, { x: num(el, 'x2'), y: num(el, 'y2') })
-    } else if (tag === 'circle') {
-      const r = num(el, 'r')
-      points.push({ x: num(el, 'cx') - r, y: num(el, 'cy') - r }, { x: num(el, 'cx') + r, y: num(el, 'cy') + r })
-    } else if (tag === 'path') {
-      points.push(...pathPoints(el))
-    } else if (tag !== 'g') {
-      throw new Error(`unexpected element ${tag}`)
-    }
-  }
-  return points
-}
-
 describe('symbolFor', () => {
   it('picks workstation parts by role', () => {
-    for (const role of ['desk-top', 'leg', 'tower', 'mini', 'laptop', 'monitor-panel', 'monitor-stand', 'chair', 'under-desk'] as const) {
+    for (const role of ['desk-top', 'leg', 'tower', 'mini', 'laptop', 'monitor-panel', 'monitor-stand', 'chair', 'under-desk', 'keyboard', 'mouse'] as const) {
       expect(symbolFor({ role, kind: null })).toBe(role)
     }
   })
@@ -82,19 +69,32 @@ describe('symbolFor', () => {
     expect(symbolFor({ role: 'furniture', kind: 'drawer-unit' })).toBe('drawer-unit')
     expect(symbolFor({ role: 'furniture', kind: 'wardrobe' })).toBe('wardrobe')
     expect(symbolFor({ role: 'furniture', kind: 'armchair' })).toBe('armchair')
+    expect(symbolFor({ role: 'furniture', kind: 'sofa' })).toBe('sofa')
+    expect(symbolFor({ role: 'furniture', kind: 'plant' })).toBe('plant')
     for (const kind of ['bed-single', 'bed-double', 'bed-queen', 'bed-king'] as const) {
       expect(symbolFor({ role: 'furniture', kind })).toBe('bed')
     }
   })
 
-  it('leaves everything else a plain box', () => {
-    for (const kind of ['nightstand', 'floor-fan', 'plant'] as const) {
-      expect(symbolFor({ role: 'furniture', kind })).toBeNull()
+  it('picks the nightstand, fan, rug and wall items by kind', () => {
+    expect(symbolFor({ role: 'furniture', kind: 'nightstand' })).toBe('nightstand')
+    expect(symbolFor({ role: 'furniture', kind: 'floor-fan' })).toBe('floor-fan')
+    expect(symbolFor({ role: 'rug', kind: 'rug' })).toBe('rug')
+    for (const kind of ['tv', 'wall-shelf', 'coat-rack'] as const) {
+      expect(symbolFor({ role: 'wall-item', kind })).toBe(kind)
     }
-    expect(symbolFor({ role: 'rug', kind: 'rug' })).toBeNull()
-    expect(symbolFor({ role: 'wall-item', kind: 'tv' })).toBeNull()
-    expect(symbolFor({ role: 'wall-item', kind: 'wall-shelf' })).toBeNull()
-    expect(symbolFor({ role: 'wall-feature', kind: null })).toBeNull()
+  })
+
+  it('picks a radiator and a pipe by their feature kind', () => {
+    expect(symbolFor({ role: 'wall-feature', kind: null, feature: { kind: 'radiator', wall: 'back' } })).toBe('radiator')
+    expect(symbolFor({ role: 'wall-feature', kind: null, feature: { kind: 'pipe', wall: 'back' } })).toBe('pipe')
+  })
+
+  it('leaves the flat things on a wall a plain bar', () => {
+    expect(symbolFor({ role: 'wall-item', kind: 'picture' })).toBeNull()
+    for (const kind of ['socket', 'switch', 'other'] as const) {
+      expect(symbolFor({ role: 'wall-feature', kind: null, feature: { kind, wall: 'back' } })).toBeNull()
+    }
   })
 })
 
@@ -158,6 +158,65 @@ describe('ItemDetail', () => {
     expect(renderIn(<ItemDetail name="bed" shape={quadAt(0, 0, 90, 200, 0)} angle={0} />).querySelectorAll('.sym-pillow')).toHaveLength(1)
     cleanup()
     expect(renderIn(<ItemDetail name="bed" shape={quadAt(0, 0, 120, 200, 0)} angle={0} />).querySelectorAll('.sym-pillow')).toHaveLength(2)
+  })
+
+  it('draws books of mixed widths on a bookshelf, not even ticks', () => {
+    const books = [...renderIn(<ItemDetail name="bookshelf" shape={quadAt(0, 0, 80, 30, 0)} angle={0} />).querySelectorAll('.sym-book')]
+    expect(books.length).toBeGreaterThan(5)
+    expect(new Set(books.map((b) => b.getAttribute('width'))).size).toBeGreaterThan(1)
+  })
+
+  it('draws the drawer handle as a bar', () => {
+    expect(renderIn(<ItemDetail name="drawer-unit" shape={quadAt(0, 0, 40, 50, 0)} angle={0} />).querySelector('rect.sym-handle')).not.toBeNull()
+  })
+
+  it('gives a keyboard rows of keys and a mouse a rounded body', () => {
+    expect(renderIn(<ItemDetail name="keyboard" shape={quadAt(0, 0, 44, 14, 0)} angle={0} />).querySelectorAll('.sym-keys line').length).toBeGreaterThanOrEqual(3)
+    cleanup()
+    const body = renderIn(<ItemDetail name="mouse" shape={quadAt(0, 0, 6, 11, 0)} angle={0} />).querySelector('rect.sym-mouse')!
+    expect(num(body, 'rx')).toBeGreaterThan(1)
+  })
+
+  it('gives a sofa the same seat count as its 3D model', () => {
+    expect(renderIn(<ItemDetail name="sofa" shape={quadAt(0, 0, 200, 90, 0)} angle={0} />).querySelectorAll('.sym-cushion')).toHaveLength(3)
+    cleanup()
+    expect(renderIn(<ItemDetail name="sofa" shape={quadAt(0, 0, 150, 90, 0)} angle={0} />).querySelectorAll('.sym-cushion')).toHaveLength(2)
+  })
+
+  it('draws a plant as a pot with leaves', () => {
+    const svg = renderIn(<ItemDetail name="plant" shape={quadAt(0, 0, 40, 40, 0)} angle={0} />)
+    expect(svg.querySelector('circle.sym-pot')).not.toBeNull()
+    expect(svg.querySelectorAll('.sym-leaf').length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('draws a nightstand top with a drawer pull at its front', () => {
+    const pull = renderIn(<ItemDetail name="nightstand" shape={quadAt(0, 0, 45, 40, 0)} angle={0} />).querySelector('.sym-handle')!
+    expect(num(pull, 'cy')).toBeGreaterThan(30)
+  })
+
+  it('draws a fan as a round base with its head tilted to the front', () => {
+    expect(countOf('floor-fan', 40, 40, 'circle.sym-base')).toBe(1)
+    expect(countOf('floor-fan', 40, 40, '.sym-head')).toBe(1)
+  })
+
+  it('draws a rug border with fringe on both short ends', () => {
+    expect(countOf('rug', 160, 230, '.sym-border')).toBe(1)
+    expect(countOf('rug', 160, 230, 'line.sym-fringe')).toBeGreaterThan(20)
+  })
+
+  it('draws a radiator column every 6 cm, the same as its 3D model', () => {
+    expect(countOf('radiator', 100, 10, 'line.sym-column')).toBe(16)
+  })
+
+  it('draws a coat rack with its five hooks and three coats, as the 3D model does', () => {
+    expect(countOf('coat-rack', 90, 30, '.sym-hook')).toBe(5)
+    expect(countOf('coat-rack', 90, 30, '.sym-coat')).toBe(3)
+  })
+
+  it('draws wall shelf brackets at the wall side', () => {
+    const brackets = renderIn(<ItemDetail name="wall-shelf" shape={quadAt(0, 0, 85, 25, 0)} angle={0} />).querySelectorAll('.sym-bracket')
+    expect(brackets).toHaveLength(2)
+    expect(num(brackets[0]!, 'y')).toBeLessThan(5)
   })
 
   it('puts the chair back on the +y side, away from the desk', () => {

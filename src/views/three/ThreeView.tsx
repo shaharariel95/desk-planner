@@ -12,10 +12,11 @@ import { doorLeafPose, stepAngle } from './door'
 import { prefersReducedMotion } from './env'
 import { useCameraPose } from './useCameraPose'
 import { dimensionLabels } from './labels'
-import { floorShape, sceneMeshes, wallPlanes, type MeshSpec, type Tone } from './meshes'
+import { floorShape, openingFrames, sceneMeshes, wallPlanes, type MeshSpec, type Tone } from './meshes'
 import { DoorLeafDetail } from './models/doorLeaf'
 import { ItemModel } from './models/ItemModel'
 import { statusOverlay, STATUS_COLOURS, type ModelKind } from './models/modelFor'
+import { WindowFrame } from './models/windowFrame'
 import { M } from './space'
 
 const GRAPHITE = '#2b3036'
@@ -49,7 +50,7 @@ function ModelMesh({ spec, model }: { spec: MeshSpec; model: ModelKind }) {
   return (
     <>
       <group position={[x, y - spec.size[1] / 2, z]} rotation={[0, spec.modelRotationY, 0]} scale={M}>
-        <ItemModel kind={model} size={spec.sizeCm} />
+        <ItemModel kind={model} size={spec.sizeCm} arm={spec.arm} />
       </group>
       {overlay && (
         <mesh position={spec.position} rotation={[0, spec.rotationY, 0]}>
@@ -115,6 +116,7 @@ interface ThreeViewProps {
 export default function ThreeView({ scene, checks, units, preset, request }: ThreeViewProps) {
   const meshes = useMemo(() => sceneMeshes(scene, checks), [scene, checks])
   const walls = useMemo(() => wallPlanes(scene), [scene])
+  const frames = useMemo(() => openingFrames(scene), [scene])
   const floor = useMemo(() => new Shape(floorShape(scene).map((p) => new Vector2(p.x, p.y))), [scene])
   const pose = useCameraPose(scene, preset, request)
   const doors = useMemo(() => scene.doors.map((d) => ({ door: d, target: sweepSceneDoor(scene, d).maxAngle })), [scene])
@@ -144,6 +146,11 @@ export default function ThreeView({ scene, checks, units, preset, request }: Thr
       {meshes.map((m) => (m.model ? <ModelMesh key={m.id} spec={m} model={m.model} /> : <BoxMesh key={m.id} spec={m} />))}
       {doors.map(({ door, target }) => (
         <DoorLeaf key={door.id} door={door} target={target} />
+      ))}
+      {frames.map((f) => (
+        <group key={f.id} position={f.position} rotation={[0, f.rotationY, 0]} scale={M}>
+          <WindowFrame w={f.sizeCm.w} h={f.sizeCm.h} patio={f.kind === 'patio'} />
+        </group>
       ))}
       {labels.map((l) => (
         <Html key={l.id} position={l.position} center portal={overlay} className="three-label" aria-hidden="true">
