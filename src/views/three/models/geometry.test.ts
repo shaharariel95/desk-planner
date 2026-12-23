@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { keyGrid, panelHoles } from './geometry'
+import { keyGrid, panelHoles, sofaSeats } from './geometry'
+
+describe('sofaSeats', () => {
+  it('splits a sofa into two or three seats', () => {
+    expect(sofaSeats(164)).toBe(3)
+    expect(sofaSeats(160)).toBe(2)
+    expect(sofaSeats(120)).toBe(2)
+  })
+})
 
 describe('keyGrid', () => {
   it('lays out keys with a space bar on the bottom row, inside the board', () => {

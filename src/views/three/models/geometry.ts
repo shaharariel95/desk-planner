@@ -53,3 +53,10 @@ export function panelHoles(depth: number, height: number): { x: number; y: numbe
   }
   return holes
 }
+
+/** Seat width above which a sofa gets a third seat cushion. */
+const THREE_SEATER = 160
+
+export function sofaSeats(innerWidth: number): number {
+  return innerWidth > THREE_SEATER ? 3 : 2
+}

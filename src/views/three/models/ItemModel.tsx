@@ -1,17 +1,12 @@
+import { CoatRack } from './coatRack'
 import { ClosedLaptop, Keyboard, MiniPc, Mouse, OpenLaptop, Tower } from './computers'
 import { DeskTop, FrameLeg, PanelLeg, PedestalLeg, SitStandLeg } from './desk'
-import { MonitorPanel, MonitorStand } from './monitor'
 import type { ModelKind } from './modelFor'
-import { PlainBox, type SizeCm } from './parts'
+import { MonitorPanel, MonitorStand } from './monitor'
+import type { SizeCm } from './parts'
+import { Chair, Sofa } from './seating'
 
-interface ItemModelProps {
-  kind: ModelKind
-  size: SizeCm
-  /** The colour of the plain box drawn for a kind with no model yet. */
-  color: string
-}
-
-export function ItemModel({ kind, size, color }: ItemModelProps) {
+export function ItemModel({ kind, size }: { kind: ModelKind; size: SizeCm }) {
   switch (kind) {
     case 'desk-top':
       return <DeskTop {...size} />
@@ -41,7 +36,11 @@ export function ItemModel({ kind, size, color }: ItemModelProps) {
       return <Keyboard {...size} />
     case 'mouse':
       return <Mouse {...size} />
-    default:
-      return <PlainBox size={size} color={color} />
+    case 'chair':
+      return <Chair {...size} />
+    case 'sofa':
+      return <Sofa {...size} />
+    case 'coat-rack':
+      return <CoatRack {...size} />
   }
 }

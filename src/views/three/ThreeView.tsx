@@ -13,6 +13,7 @@ import { prefersReducedMotion } from './env'
 import { useCameraPose } from './useCameraPose'
 import { dimensionLabels } from './labels'
 import { floorShape, sceneMeshes, wallPlanes, type MeshSpec, type Tone } from './meshes'
+import { DoorLeafDetail } from './models/doorLeaf'
 import { ItemModel } from './models/ItemModel'
 import { statusOverlay, STATUS_COLOURS, type ModelKind } from './models/modelFor'
 import { M } from './space'
@@ -48,7 +49,7 @@ function ModelMesh({ spec, model }: { spec: MeshSpec; model: ModelKind }) {
   return (
     <>
       <group position={[x, y - spec.size[1] / 2, z]} rotation={[0, spec.modelRotationY, 0]} scale={M}>
-        <ItemModel kind={model} size={spec.sizeCm} color={TONE_COLOURS[spec.tone]} />
+        <ItemModel kind={model} size={spec.sizeCm} />
       </group>
       {overlay && (
         <mesh position={spec.position} rotation={[0, spec.rotationY, 0]}>
@@ -95,11 +96,9 @@ function DoorLeaf({ door, target }: { door: SceneDoor; target: number }) {
   })
   return (
     <group ref={group} position={pose.hinge} rotation={[0, pose.rotationY, 0]}>
-      <mesh position={[pose.width / 2, pose.height / 2, 0]}>
-        <boxGeometry args={[pose.width, pose.height, DOOR_THICKNESS]} />
-        <meshStandardMaterial color="#e8e3d6" />
-        <Edges color={GRAPHITE} />
-      </mesh>
+      <group scale={M}>
+        <DoorLeafDetail w={pose.width / M} h={pose.height / M} t={DOOR_THICKNESS / M} />
+      </group>
     </group>
   )
 }

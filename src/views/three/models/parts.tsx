@@ -43,8 +43,3 @@ export function Cyl({ r, h, at, color, rot = [0, 0, 0], seg = 24 }: { r: number;
     </mesh>
   )
 }
-
-/** The box itself, for a kind with no model of its own. */
-export function PlainBox({ size, color }: { size: SizeCm; color: string }) {
-  return <Box size={[size.w, size.h, size.d]} at={[0, size.h / 2, 0]} color={color} />
-}
