@@ -32,8 +32,15 @@
   background: rgb(0 0 0 / 0.35);
 }
 
-.share-dialog input {
+.share-dialog input,
+.share-dialog textarea {
   width: 100%;
+}
+
+.share-dialog textarea {
+  height: 10rem;
+  font: inherit;
+  font-size: 0.8rem;
 }
 
 .preset-list {

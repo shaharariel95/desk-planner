@@ -278,7 +278,13 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
         </div>
         <Panel state={state} checks={checks} dispatch={dispatch} sheet={phone ? { open: sheetOpen, onToggle: () => setSheetOpen(!sheetOpen) } : undefined} />
       </main>
-      {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
+      {sharing && (
+        <ShareDialog
+          url={shareUrl}
+          brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin))}
+          onClose={() => setSharing(false)}
+        />
+      )}
       {choosingPlan && (
         <NewPlanDialog
           onClose={() => setChoosingPlan(false)}
