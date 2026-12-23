@@ -16,6 +16,12 @@ function storage(): Pick<Storage, 'getItem'> {
 
 const hash = window.location.hash
 
+window.addEventListener('hashchange', () => {
+  if (hasPlanLink(window.location.hash)) {
+    window.location.reload()
+  }
+})
+
 void loadInitial({ hash, storage: storage() }).then(({ state, notice, holdAutosave, firstVisit }) => {
   if (hasPlanLink(hash)) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
