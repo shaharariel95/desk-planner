@@ -40,6 +40,20 @@ describe('serializeSvg', () => {
     expect(svg.getAttribute('class')).toBe('plan')
   })
 
+  it('shows plan symbols in the drawing even when the screen hides them', () => {
+    const svg = planSvg()
+    for (const el of svg.querySelectorAll<SVGGElement>('[data-export-show]')) {
+      el.style.display = 'none'
+    }
+    const text = serializeSvg(svg)
+    const shown = text.match(/<g [^>]*data-export-show[^>]*>/g) ?? []
+    expect(shown.length).toBeGreaterThan(3)
+    expect(text).toContain('data-symbol="desk-top"')
+    for (const tag of shown) {
+      expect(tag).not.toMatch(/display:\s*none/)
+    }
+  })
+
   it('keeps the title and description', () => {
     const text = serializeSvg(planSvg())
     expect(text).toMatch(/<title[^>]*>Plan view of the room, 274 by 300 cm<\/title>/)
