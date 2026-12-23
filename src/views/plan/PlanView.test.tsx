@@ -640,7 +640,7 @@ describe('detail switch', () => {
   })
 
   it('marks the plan coarse below the threshold', () => {
-    expect(renderAt(0.7).getAttribute('data-detail')).toBe('coarse')
+    expect(renderAt(0.5).getAttribute('data-detail')).toBe('coarse')
   })
 
   it('marks the plan fine at and above the threshold', () => {

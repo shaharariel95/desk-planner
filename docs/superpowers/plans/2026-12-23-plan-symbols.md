@@ -181,7 +181,7 @@ Monitor panel is filled graphite: give `.plan .plan-detail [data-symbol='monitor
 - Test: `src/views/plan/PlanView.test.tsx`, `src/views/print/PrintSheet.test.tsx`
 
 **Interfaces:**
-- Produces: `export const DETAIL_MIN_PX_PER_CM = 0.9` in `ItemDetail.tsx` (start value; Task 5 may tune it); `PlanView` prop `detail?: 'auto' | 'always'` (default `'auto'`).
+- Produces: `export const DETAIL_MIN_PX_PER_CM = 0.9` in `ItemDetail.tsx` (start value; Task 5 tuned it to 0.6); `PlanView` prop `detail?: 'auto' | 'always'` (default `'auto'`).
 
 - [ ] **Step 1: Failing tests** (`describe('detail switch')`), each stubbing `SVGSVGElement.prototype.getScreenCTM` to return `{ a: scale } as DOMMatrix` and restoring the file's `() => null` stub after:
   - `'marks the plan coarse below the threshold'`: scale 0.7 → root `svg.plan` has `data-detail="coarse"`.

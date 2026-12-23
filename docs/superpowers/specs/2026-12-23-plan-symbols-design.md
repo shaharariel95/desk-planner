@@ -93,7 +93,9 @@ Bed width rule: `bed-single` defaults are under 120 cm, the others above. The ru
 
 The plan fits its panel; there's no zoom. `useScreenScale` (`src/views/plan/useScreenScale.ts`) gives screen px per cm, and 1 in jsdom. The brief puts desktop at about 1.2 px/cm for a 420 cm room and a phone at about 0.7.
 
-I'll pick the threshold by eye in the browser, starting near 0.9 px/cm: at 0.7 px/cm a 3 cm laptop key row is 2 px and tower vents merge into a grey smear, while at 1.2 the shapes are crisp. I'll report the value and screenshots of both sides.
+Chosen by eye: **0.6 px/cm** (`DETAIL_MIN_PX_PER_CM`). Measured, the small office is 1.21 px/cm at 1024 px wide, and the bedroom office is 0.98 at 1024, 0.72 at 360 and 0.63 at 320.
+- At 0.72 and 0.63 the bed pillows, chair back and wardrobe rail still read clearly, and phones draw them at 2–3 device pixels per CSS px. Only the small parts under the desk (tower vents, leg crosses) blur to grey, which is faint rather than noisy.
+- So phones keep the detail for ordinary rooms. It hides when a big room is squeezed onto a phone (about a 5 m room at 360 px).
 
 Mechanism: the detail is always in the DOM. The plan's root `<svg>` gets a `data-detail="coarse"` attribute below the threshold, and CSS hides `.plan-detail` there. Hiding with CSS rather than not rendering it is what lets export include it:
 

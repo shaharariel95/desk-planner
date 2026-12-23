@@ -6,7 +6,7 @@ import type { SymbolName } from './symbolFor'
 export const INSET = 1
 export const MIN_DETAIL_CM = 4
 /** Below this many screen px per cm the symbols smear, so the plan hides them. */
-export const DETAIL_MIN_PX_PER_CM = 0.9
+export const DETAIL_MIN_PX_PER_CM = 0.6
 const TWO_PILLOWS_FROM = 120
 const OPEN_LAPTOP_MIN_W = 10
 
