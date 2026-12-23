@@ -21,6 +21,75 @@ The whole app runs in the browser. There is no account and no server-side data.
 - Drag things on the plan, or select them and use the arrow keys. Shift moves 10 cm at a time and R turns furniture. Doors, windows and wall things slide along their wall.
 - Save the plan as a file, export it as SVG or PNG, or share it as a link that carries the whole plan.
 
+## Room links for AI assistants
+
+An assistant can design a room for someone by writing a short JSON room spec and giving them a link:
+`https://desk.shaharariel.dev/#r=` followed by the spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`).
+The link opens the room straight away, with every check run on it. It doesn't replace a plan the person saved until they change the room.
+If something in the spec is wrong, the app opens their saved plan instead and names the first problem, such as `items[2] (plant): 'bed' matches 2 things; give them ids and use one`.
+
+People can also press Share, then "Copy for AI", to paste their current room into a chat: it gives the room as a spec, plus every check that isn't passing, with its value and limit.
+
+### The room
+
+- `units`: `"cm"` (the default) or `"in"`. Every length in the spec uses it. Monitor sizes are always diagonal inches.
+- `room`: `{ "width": 400, "depth": 300, "height": 250 }` for a rectangle. Its walls are `back` (along the top, y = 0), `right`, `front` and `left`.
+- Or `room`: `{ "corners": [[0,0],[300,0],[300,200],[0,200]], "names": ["Window wall"] }` for any shape: corners clockwise seen from above, x to the right, y into the room. Wall n runs from corner n to the next one and is called "Wall n" unless named. A wall can be referred to by its name, by its name without " wall" (`"window"`), or as `"Wall 3"`.
+- `height` defaults to 250 cm.
+
+### Placing things
+
+Positions along a wall run clockwise seen from above: the back wall left to right, the right wall back to front, the front wall right to left, the left wall front to back. Seen from inside the room, every wall runs from its left end to its right end.
+
+Every door, window and item takes one of these:
+
+- `"wall": "back", "at": 50`: against a wall, with its near edge 50 from the wall's start. `at` can also be `"start"`, `"center"` (the default) or `"end"`. Floor items face into the room. `gap` keeps a floor item that far off the wall.
+- `"beside": "bed", "side": "left"`: along the same wall, next to something placed already, on its left or right (the default) as you face the wall. `gap` is the space between them.
+- `"under": "window-1"`: centred under something on a wall, such as a window or a picture, against the same wall.
+- `"opposite": "tv"`: against the facing wall, centred across from it.
+- `"above": "bed"`: wall items only, centred above something, 30 above its top unless `gap` or `z` says otherwise.
+- `"x": 200, "y": 150, "rotation": 90`: loose in the room by its centre, turned clockwise in degrees (0 faces the front wall).
+
+References can be an `id` you gave, or a kind when there's only one of it (`"bed"`, `"desk"`, `"window"`). They can point at things listed later in the spec.
+
+### What goes in it
+
+- `doors`: `{ wall, at, width: 80, height: 200, hinge: "start" | "end", swing: "in" | "out" }`. The hinge side is the end of the door nearer the wall's start or end.
+- `windows`: `{ wall, at, width: 100, height: 120, sill: 90 }`.
+- `doorways` (openings with no door) and `patios` (sliding doors, `opens: "start" | "end"`).
+- `features`: `{ kind: "socket" | "switch" | "radiator" | "pipe", wall, at, width, height, z }`. A pipe runs to the ceiling.
+- `items`: `{ kind, id, label, w, d, h, ... }` plus a position. `w` is the width along its front, `d` the depth and `h` the height. Wall items hang with their bottom edge at `z` (150, or 80 for a coat rack).
+  - Floor kinds, with default sizes (w × d × h, cm): `bed-single` 90×200×50, `bed-double` 140×200×50, `bed-queen` 160×200×50, `bed-king` 180×200×50, `wardrobe` 100×60×200, `drawer-unit` 40×50×60, `bookshelf` 80×30×180, `nightstand` 45×40×55, `floor-fan` 40×40×110, `armchair` 80×85×90, `sofa` 200×90×85, `plant` 40×40×100, `rug` 160×230×1.
+  - Wall kinds: `picture` 60×3×40, `wall-shelf` 80×25×3, `tv` 123×7×71, `coat-rack` 90×30×100.
+  - Plain names work too: "bed", "double bed", "couch", "bedside table", "dresser", "bookcase", "shelf", "TV", "fan".
+- `desks`: `{ id, label, width: 140, depth: 70, height: 74, standing, monitors, computers, chair }` plus a position. The desk's back goes against the wall.
+  - `standing: true` makes it a sit-stand desk (65 to 125 cm).
+  - `monitors`: up to four, each a size in inches (`27` picks a matching catalogue model), a catalogue id such as `"dell-u2724d"` or `"asus-pa248qv"`, or `{ "size": 32, "arm": true, "portrait": false }`.
+  - `computers`: up to four of `"tower"`, `"mini"` and `"laptop"`.
+  - `chair: false` leaves out the chair, which is there by default.
+
+Anything the spec doesn't mention gets the app's defaults, and fields the app doesn't know are ignored.
+
+### Example
+
+```json
+{
+  "name": "Bedroom office",
+  "room": { "width": 360, "depth": 320 },
+  "doors": [{ "wall": "front", "at": "end", "hinge": "end" }],
+  "windows": [{ "id": "win", "wall": "back", "width": 120 }],
+  "items": [
+    { "id": "bed", "kind": "double bed", "wall": "left", "at": 100 },
+    { "kind": "nightstand", "beside": "bed", "side": "right" },
+    { "kind": "picture", "above": "bed" },
+    { "kind": "wardrobe", "wall": "right", "at": "end" }
+  ],
+  "desks": [{ "under": "win", "monitors": [27], "computers": ["tower"] }]
+}
+```
+
+As a link: [open this room](https://desk.shaharariel.dev/#r=%7B%22name%22%3A%22Bedroom%20office%22%2C%22room%22%3A%7B%22width%22%3A360%2C%22depth%22%3A320%7D%2C%22doors%22%3A%5B%7B%22wall%22%3A%22front%22%2C%22at%22%3A%22end%22%2C%22hinge%22%3A%22end%22%7D%5D%2C%22windows%22%3A%5B%7B%22id%22%3A%22win%22%2C%22wall%22%3A%22back%22%2C%22width%22%3A120%7D%5D%2C%22items%22%3A%5B%7B%22id%22%3A%22bed%22%2C%22kind%22%3A%22double%20bed%22%2C%22wall%22%3A%22left%22%2C%22at%22%3A100%7D%2C%7B%22kind%22%3A%22nightstand%22%2C%22beside%22%3A%22bed%22%2C%22side%22%3A%22right%22%7D%2C%7B%22kind%22%3A%22picture%22%2C%22above%22%3A%22bed%22%7D%2C%7B%22kind%22%3A%22wardrobe%22%2C%22wall%22%3A%22right%22%2C%22at%22%3A%22end%22%7D%5D%2C%22desks%22%3A%5B%7B%22under%22%3A%22win%22%2C%22monitors%22%3A%5B27%5D%2C%22computers%22%3A%5B%22tower%22%5D%7D%5D%7D)
+
 ## Links
 
 - [Desk Planner](https://desk.shaharariel.dev/): the app

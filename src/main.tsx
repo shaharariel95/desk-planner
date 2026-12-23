@@ -2,8 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { loadInitial } from './state/persistence'
-import { tokenFromHash } from './state/shareLink'
+import { hasPlanLink, loadInitial } from './state/persistence'
 import { CrashFallback } from './ui/CrashFallback'
 import { ErrorBoundary } from './views/three/ErrorBoundary'
 
@@ -17,8 +16,14 @@ function storage(): Pick<Storage, 'getItem'> {
 
 const hash = window.location.hash
 
+window.addEventListener('hashchange', () => {
+  if (hasPlanLink(window.location.hash)) {
+    window.location.reload()
+  }
+})
+
 void loadInitial({ hash, storage: storage() }).then(({ state, notice, holdAutosave, firstVisit }) => {
-  if (tokenFromHash(hash) !== null) {
+  if (hasPlanLink(hash)) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }
   createRoot(document.getElementById('root')!).render(
