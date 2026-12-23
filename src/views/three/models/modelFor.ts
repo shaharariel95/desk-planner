@@ -43,7 +43,7 @@ export function modelFor(scene: Scene, b: SceneBox): ModelKind | null {
     case 'leg':
       return legModel(scene, b)
     case 'laptop':
-      return b.box.h <= OPEN_LAPTOP.h ? 'laptop-open' : 'laptop-closed'
+      return b.box.z > 0 && b.box.h <= OPEN_LAPTOP.h ? 'laptop-open' : 'laptop-closed'
     case 'desk-top':
     case 'tower':
     case 'mini':

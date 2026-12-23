@@ -169,28 +169,31 @@ export function layoutWorkstation(ws: Workstation): Layout {
   const placed = placeMonitors(ws, topZ)
   parts.push(...placed.parts)
 
-  const centre = chairCentre(ws, placed.monitors)
+  const seat = ws.chair ? clearOfWing(ws, chairCentre(ws, placed.monitors), ws.chair.w) : chairCentre(ws, placed.monitors)
   const alongDesk = (x: number, w: number): number => Math.min(Math.max(0, x), Math.max(0, desk.width - w))
+  const onDesk = parts.filter((p) => p.box.z === topZ && (p.role === 'laptop' || p.role === 'tower' || p.role === 'mini'))
+  const mouseAt = (x: number, y: number, m: { w: number; d: number; h: number }): Box3 => {
+    const inTheWay = onDesk.filter((p) => p.box.x + p.box.w > x && p.box.y < y + m.d && y < p.box.y + p.box.d)
+    const stop = Math.min(desk.width, ...inTheWay.map((p) => p.box.x))
+    return box(Math.max(0, Math.min(alongDesk(x, m.w), stop - m.w)), y, topZ, m.w, m.d, m.h)
+  }
   if (ws.keyboard) {
     const kb = ws.keyboard
-    const kx = alongDesk(centre - kb.w / 2, kb.w)
+    const kx = alongDesk(seat - kb.w / 2, kb.w)
     const ky = Math.max(0, desk.depth - KEYBOARD_EDGE_GAP - kb.d)
     parts.push({ id: `${ws.id}:keyboard`, sourceId: ws.id, role: 'keyboard', label: 'Keyboard', box: box(kx, ky, topZ, kb.w, kb.d, kb.h) })
     if (ws.mouse) {
       const m = ws.mouse
-      const my = ky + (kb.d - m.d) / 2
-      parts.push({ id: `${ws.id}:mouse`, sourceId: ws.id, role: 'mouse', label: 'Mouse', box: box(alongDesk(kx + kb.w + MOUSE_GAP, m.w), my, topZ, m.w, m.d, m.h) })
+      parts.push({ id: `${ws.id}:mouse`, sourceId: ws.id, role: 'mouse', label: 'Mouse', box: mouseAt(kx + kb.w + MOUSE_GAP, ky + (kb.d - m.d) / 2, m) })
     }
   } else if (ws.mouse) {
     const m = ws.mouse
-    const my = Math.max(0, desk.depth - KEYBOARD_EDGE_GAP - m.d)
-    parts.push({ id: `${ws.id}:mouse`, sourceId: ws.id, role: 'mouse', label: 'Mouse', box: box(alongDesk(centre + MOUSE_GAP, m.w), my, topZ, m.w, m.d, m.h) })
+    parts.push({ id: `${ws.id}:mouse`, sourceId: ws.id, role: 'mouse', label: 'Mouse', box: mouseAt(seat + MOUSE_GAP, Math.max(0, desk.depth - KEYBOARD_EDGE_GAP - m.d), m) })
   }
 
   let chair: Box3 | null = null
   if (ws.chair) {
-    const cx = clearOfWing(ws, centre, ws.chair.w)
-    chair = box(cx - ws.chair.w / 2, desk.depth + CHAIR_GAP, 0, ws.chair.w, ws.chair.d, ws.chair.seatHeight)
+    chair = box(seat - ws.chair.w / 2, desk.depth + CHAIR_GAP, 0, ws.chair.w, ws.chair.d, ws.chair.seatHeight)
     parts.push({ id: `${ws.id}:chair`, sourceId: ws.id, role: 'chair', label: 'Chair', box: chair })
   }
 

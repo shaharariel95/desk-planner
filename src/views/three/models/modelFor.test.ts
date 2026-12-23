@@ -51,6 +51,8 @@ describe('modelFor', () => {
       resolveScene({ ...blankLayout(), openings: [], workstations: [testWorkstation({ computers: [{ ...laptop, laptopMode }] })] })
     expect(modelsOf(sceneOf('open'))['lap']).toBe('laptop-open')
     expect(modelsOf(sceneOf('closed-vertical'))['lap']).toBe('laptop-closed')
+    const under = resolveScene({ ...blankLayout(), openings: [], workstations: [testWorkstation({ computers: [{ ...laptop, place: 'under-left', laptopMode: 'closed-vertical' }] })] })
+    expect(modelsOf(under)['lap']).toBe('laptop-closed')
   })
 
   it('turns the chair to face the desk', () => {
