@@ -88,3 +88,19 @@ describe('PrintSheet detail', () => {
     expect(container.querySelector('.print-plan svg.plan')!.getAttribute('data-detail')).toBe('fine')
   })
 })
+
+describe('PrintSheet elevation detail', () => {
+  const original = SVGSVGElement.prototype.getScreenCTM
+
+  afterEach(() => {
+    SVGSVGElement.prototype.getScreenCTM = original
+  })
+
+  it('prints every elevation with its symbols however small the screen draws it', () => {
+    SVGSVGElement.prototype.getScreenCTM = () => ({ a: 0.5 }) as DOMMatrix
+    const { container } = renderSheet()
+    const drawings = [...container.querySelectorAll('.print-elevations svg.elevation-drawing')]
+    expect(drawings.length).toBeGreaterThan(0)
+    expect(drawings.every((d) => d.getAttribute('data-detail') === 'fine')).toBe(true)
+  })
+})

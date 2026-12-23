@@ -1,15 +1,19 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import type { CheckResult } from '../../domain/checks/types'
 import { describeElevation } from '../../domain/describe'
 import { elevationOf, wallPanels, type ElevationOpening } from '../../domain/elevation'
 import type { Vec2, Wall } from '../../domain/model'
 import type { Scene } from '../../domain/scene/types'
 import { formatLength, type Units } from '../../domain/units'
-import { roomWalls, wallName } from '../../domain/walls'
+import { roomWalls, wallFrame, wallName } from '../../domain/walls'
 import { Dimension } from '../Dimension'
 import { ELEVATION_MARGIN } from '../margins'
 import type { DimLine } from '../plan/dimensions'
+import { DETAIL_MIN_PX_PER_CM } from '../plan/ItemDetail'
+import { useScreenScale } from '../plan/useScreenScale'
 import { partStatus, worstStatusById } from '../status'
+import { elevationSymbolFor } from './elevationSymbolFor'
+import { FaceDetail } from './FaceDetail'
 import './ElevationView.css'
 
 const MARGIN = ELEVATION_MARGIN
@@ -65,10 +69,16 @@ interface ElevationDrawingProps {
   wall: Wall
   units: Units
   size?: { width: string; height: string }
+  /** 'always' draws face symbols however small the drawing is on screen (print). */
+  detail?: 'auto' | 'always'
 }
 
-export function ElevationDrawing({ scene, checks, wall, units, size }: ElevationDrawingProps) {
+export function ElevationDrawing({ scene, checks, wall, units, size, detail = 'auto' }: ElevationDrawingProps) {
   const id = useId()
+  const facesRef = useRef<SVGGElement | null>(null)
+  const pxPerCm = useScreenScale(facesRef)
+  const fine = detail === 'always' || pxPerCm >= DETAIL_MIN_PX_PER_CM
+  const inward = wallFrame(scene.room, wall).inward
   const e = elevationOf(scene, wall)
   const status = worstStatusById(checks)
   const workstationIds = new Set(scene.workstations.map((ws) => ws.id))
@@ -85,6 +95,7 @@ export function ElevationDrawing({ scene, checks, wall, units, size }: Elevation
       className="elevation-drawing"
       viewBox={`${-MARGIN} ${-MARGIN / 2} ${e.length + MARGIN * 1.5} ${H + MARGIN * 1.5}`}
       style={size}
+      data-detail={fine ? 'fine' : 'coarse'}
       role="img"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-desc`}
@@ -105,19 +116,24 @@ export function ElevationDrawing({ scene, checks, wall, units, size }: Elevation
           {o.kind === 'patio' && <line x1={o.u + o.w / 2} y1={svgY(o.h)} x2={o.u + o.w / 2} y2={svgY(0)} className="el-mullion" />}
         </g>
       ))}
-      {e.faces.map((f) => {
-        const flagged = partStatus(status, workstationIds, f)
-        return (
-          <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`}>
-            <rect x={f.u} y={svgY(f.z + f.h)} width={f.w} height={f.h} />
-            {labelFits(f.label, f.w, f.h) && (
-              <text x={f.u + f.w / 2} y={svgY(f.z + f.h / 2)} className="el-label">
-                {f.label}
-              </text>
-            )}
-          </g>
-        )
-      })}
+      <g ref={facesRef}>
+        {e.faces.map((f) => {
+          const flagged = partStatus(status, workstationIds, f)
+          const box = scene.boxes.find((b) => b.id === f.id)
+          const symbol = box ? elevationSymbolFor(box, inward, f.w) : null
+          return (
+            <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`}>
+              <rect x={f.u} y={svgY(f.z + f.h)} width={f.w} height={f.h} />
+              {symbol && <FaceDetail name={symbol} x={f.u} y={svgY(f.z + f.h)} w={f.w} h={f.h} />}
+              {labelFits(f.label, f.w, f.h) && (
+                <text x={f.u + f.w / 2} y={svgY(f.z + f.h / 2)} className="el-label">
+                  {f.label}
+                </text>
+              )}
+            </g>
+          )
+        })}
+      </g>
       <line x1={-8} y1={H} x2={e.length + 8} y2={H} className="el-floor" />
       {dims.map((l, i) => (
         <Dimension key={i} line={l} units={units} />

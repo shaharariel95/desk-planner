@@ -97,7 +97,7 @@ export function PrintSheet({ scene, checks, units, layout }: PrintSheetProps) {
         <div className="print-elevations">
           {elevations.map((e) => (
             <figure key={e.wall}>
-              <ElevationDrawing scene={scene} checks={checks} wall={e.wall} units={units} size={sizeAt(e.cm, elevationScale.scale)} />
+              <ElevationDrawing scene={scene} checks={checks} wall={e.wall} units={units} size={sizeAt(e.cm, elevationScale.scale)} detail="always" />
               <figcaption aria-hidden="true">{wallName(scene.room, e.wall)}</figcaption>
             </figure>
           ))}

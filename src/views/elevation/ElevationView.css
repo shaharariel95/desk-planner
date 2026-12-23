@@ -78,34 +78,34 @@
   stroke-width: 1.2;
 }
 
-.el-face rect {
+.el-face > rect {
   fill: var(--vellum);
   stroke: var(--graphite);
   stroke-width: 0.6;
 }
 
-.el-wall-item rect,
-.el-wall-feature rect,
-.el-monitor-panel rect {
+.el-wall-item > rect,
+.el-wall-feature > rect,
+.el-monitor-panel > rect {
   fill: var(--graphite-soft);
 }
 
-.el-desk-top rect {
+.el-desk-top > rect {
   fill: var(--graphite);
 }
 
-.el-tower rect,
-.el-mini rect,
-.el-under-desk rect {
+.el-tower > rect,
+.el-mini > rect,
+.el-under-desk > rect {
   stroke-dasharray: 2 1.5;
 }
 
-.el-face.flagged-fail rect {
+.el-face.flagged-fail > rect {
   stroke: var(--redline);
   stroke-width: 1.4;
 }
 
-.el-face.flagged-warn rect {
+.el-face.flagged-warn > rect {
   stroke: var(--ochre);
   stroke-width: 1.2;
   stroke-dasharray: 4 2.5;
@@ -123,4 +123,22 @@
 .el-wall-feature .el-label,
 .el-monitor-panel .el-label {
   fill: var(--vellum);
+}
+
+.el-detail {
+  pointer-events: none;
+}
+
+.el-detail * {
+  fill: none;
+  stroke: var(--graphite-soft);
+  stroke-width: 0.4;
+}
+
+.el-monitor-panel .el-detail * {
+  stroke: var(--vellum-raised);
+}
+
+.elevation-drawing[data-detail='coarse'] .el-detail {
+  display: none;
 }
