@@ -207,6 +207,17 @@ describe('accessibility', () => {
     expect(await violations(container)).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: 'Copy link' }))
     expect(await within(dialog).findByText('Select the link and copy it.')).toBeTruthy()
+    expect(within(dialog).queryByRole('button', { name: 'Copy for AI' })).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens Use with AI, which copies the room for an AI or shows it to copy by hand', async () => {
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Use with AI' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Use with AI' })
+    expect(within(dialog).getByRole('link', { name: 'llms.txt' }).getAttribute('href')).toBe('/llms.txt')
+    expect(await violations(container)).toEqual([])
     const copied: string[] = []
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void copied.push(t) } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Copy for AI' }))

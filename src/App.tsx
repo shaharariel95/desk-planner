@@ -19,6 +19,7 @@ import { PHONE_QUERY, useMediaQuery } from './ui/useMediaQuery'
 import { NewPlanDialog } from './ui/NewPlanDialog'
 import { InsertRail } from './ui/insert/InsertRail'
 import { Panel } from './ui/Panel'
+import { AiDialog } from './ui/AiDialog'
 import { ShareDialog } from './ui/ShareDialog'
 import { StatusMessage } from './ui/StatusMessage'
 import { TitleBlock } from './ui/TitleBlock'
@@ -47,6 +48,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
   const [notice, setNotice] = useState<string | null>(initialNotice)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [usingAi, setUsingAi] = useState(false)
   const [choosingPlan, setChoosingPlan] = useState(false)
   const [onboarding, setOnboarding] = useState(firstVisit)
   const phone = useMediaQuery(PHONE_QUERY)
@@ -240,6 +242,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
           onRedo={redo}
           onNewPlan={() => setChoosingPlan(true)}
           onShare={share}
+          onUseAi={() => setUsingAi(true)}
           onSaveFile={saveFile}
           onOpenFile={(file) => void openFile(file)}
           canExport={view !== '3d'}
@@ -278,12 +281,9 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
         </div>
         <Panel state={state} checks={checks} dispatch={dispatch} sheet={phone ? { open: sheetOpen, onToggle: () => setSheetOpen(!sheetOpen) } : undefined} />
       </main>
-      {sharing && (
-        <ShareDialog
-          url={shareUrl}
-          brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin))}
-          onClose={() => setSharing(false)}
-        />
+      {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
+      {usingAi && (
+        <AiDialog brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin))} onClose={() => setUsingAi(false)} />
       )}
       {choosingPlan && (
         <NewPlanDialog

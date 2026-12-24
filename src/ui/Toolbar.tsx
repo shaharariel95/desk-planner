@@ -7,6 +7,7 @@ interface ToolbarProps {
   onRedo: () => void
   onNewPlan: () => void
   onShare: () => void
+  onUseAi: () => void
   onSaveFile: () => void
   onOpenFile: (file: File) => void
   canExport: boolean
@@ -30,6 +31,7 @@ export function Toolbar({
   onRedo,
   onNewPlan,
   onShare,
+  onUseAi,
   onSaveFile,
   onOpenFile,
   canExport,
@@ -95,6 +97,11 @@ export function Toolbar({
       </button>
     </>
   )
+  const useAi = (
+    <button type="button" className="quiet" onClick={onUseAi}>
+      Use with AI
+    </button>
+  )
   const closeMenu = (): void => {
     setMoreOpen(false)
     moreButton.current?.focus()
@@ -121,6 +128,7 @@ export function Toolbar({
           {rest}
         </div>
       )}
+      {!compact && useAi}
       <button type="button" className="primary" onClick={onShare}>
         Share
       </button>
@@ -153,6 +161,7 @@ export function Toolbar({
             >
               {newPlan}
               {rest}
+              {useAi}
             </div>
           )}
         </>
