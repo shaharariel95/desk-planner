@@ -15,7 +15,8 @@ export function aiBrief(layout: Layout, checks: CheckResult[], origin: string): 
   return [
     `This is a room plan from Desk Planner (${origin}), as a room spec in centimetres.`,
     `The spec format is described at ${origin}/llms.txt.`,
-    `To send back a changed room, give a link: ${origin}/#r= followed by the spec JSON, URL-encoded.`,
+    'To send back a changed room, give the whole changed spec as one JSON code block: I paste it into "Use with AI" in the app.',
+    `For a small room you can also give a link, ${origin}/#r= followed by the spec JSON, URL-encoded.`,
     'Desk details the spec has no field for (leg style, monitor spacing, computer names) go back to their defaults.',
     '',
     '```json',

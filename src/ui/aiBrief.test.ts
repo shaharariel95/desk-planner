@@ -27,6 +27,8 @@ describe('the brief copied for an AI', () => {
   const text = aiBrief(layout(), [fail, pass], 'https://desk.example')
 
   it('says how to send a room back and where the format is described', () => {
+    expect(text).toContain('give the whole changed spec as one JSON code block')
+    expect(text).toContain('"Use with AI"')
     expect(text).toContain('https://desk.example/#r=')
     expect(text).toContain('https://desk.example/llms.txt')
   })

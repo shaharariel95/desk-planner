@@ -45,6 +45,13 @@ describe('room links', () => {
     expect(roomZipFromHash('#r=abc')).toBeNull()
   })
 
+  it('opens a #z= token made by the Python recipe in llms.txt', async () => {
+    const token = 'q1bKS8xNVbJSUAqoVCjKz89V0lFQAtNWCtVK5ZkpJRlAlrGBAVA4JbUAzDOyMKgFcjNLUnOLgdzoaqXszLwUkBlJqSkg_eWJOTkgbk5qWolSbWwtAA'
+    const r = await decodeZippedRoomLink(token)
+    expect(r.ok && r.state.layout.name).toBe('Py room')
+    expect(doc).toContain('zlib.compress(data, 9, wbits=-15)')
+  })
+
   it('reads a pasted room: plain JSON, a fenced JSON block, or a whole link', async () => {
     const json = JSON.stringify(spec, null, 2)
     const pasted = [
