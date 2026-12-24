@@ -4,7 +4,9 @@
 
 The whole app runs in the browser. There is no account and no server-side data.
 
-## What it does
+AI assistants can give someone a room by writing a short JSON spec into a link: see "Room links for AI assistants" below.
+
+### What it does
 
 - Draws the room to scale as a top-down plan, as an elevation of each wall and in 3D. Rooms can have any number of straight walls at any angle.
 - Plans a desk setup in detail: the desk, its monitors and arms, computers under or on the desk, and the chair.
@@ -13,7 +15,7 @@ The whole app runs in the browser. There is no account and no server-side data.
 - Compares two layouts and lists what changed.
 - The page includes a "Layout as text" section that lists the same information as the drawing, in plain sentences.
 
-## Using it
+### Using it
 
 - Start from the setup wizard, a blank room, or one of the example plans (two small offices, a bedroom office and an L-shaped study).
 - Turn on "Edit room shape" to drag corners or whole walls, add corners, or set each wall's length and angle.
@@ -21,7 +23,7 @@ The whole app runs in the browser. There is no account and no server-side data.
 - Drag things on the plan, or select them and use the arrow keys. Shift moves 10 cm at a time and R turns furniture. Doors, windows and wall things slide along their wall.
 - Save the plan as a file, export it as SVG or PNG, or share it as a link that carries the whole plan.
 
-## Room links for AI assistants
+### Room links for AI assistants
 
 An assistant can design a room for someone by writing a short JSON room spec and giving them a link:
 `https://desk.shaharariel.dev/#r=` followed by the spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`).
@@ -30,14 +32,14 @@ If something in the spec is wrong, the app opens their saved plan instead and na
 
 People can also press Share, then "Copy for AI", to paste their current room into a chat: it gives the room as a spec, plus every check that isn't passing, with its value and limit.
 
-### The room
+#### The room
 
 - `units`: `"cm"` (the default) or `"in"`. Every length in the spec uses it. Monitor sizes are always diagonal inches.
 - `room`: `{ "width": 400, "depth": 300, "height": 250 }` for a rectangle. Its walls are `back` (along the top, y = 0), `right`, `front` and `left`.
 - Or `room`: `{ "corners": [[0,0],[300,0],[300,200],[0,200]], "names": ["Window wall"] }` for any shape: corners clockwise seen from above, x to the right, y into the room. Wall n runs from corner n to the next one and is called "Wall n" unless named. A wall can be referred to by its name, by its name without " wall" (`"window"`), or as `"Wall 3"`.
 - `height` defaults to 250 cm.
 
-### Placing things
+#### Placing things
 
 Positions along a wall run clockwise seen from above: the back wall left to right, the right wall back to front, the front wall right to left, the left wall front to back. Seen from inside the room, every wall runs from its left end to its right end.
 
@@ -52,7 +54,7 @@ Every door, window and item takes one of these:
 
 References can be an `id` you gave, or a kind when there's only one of it (`"bed"`, `"desk"`, `"window"`). They can point at things listed later in the spec.
 
-### What goes in it
+#### What goes in it
 
 - `doors`: `{ wall, at, width: 80, height: 200, hinge: "start" | "end", swing: "in" | "out" }`. The hinge side is the end of the door nearer the wall's start or end.
 - `windows`: `{ wall, at, width: 100, height: 120, sill: 90 }`.
@@ -70,7 +72,7 @@ References can be an `id` you gave, or a kind when there's only one of it (`"bed
 
 Anything the spec doesn't mention gets the app's defaults, and fields the app doesn't know are ignored.
 
-### Example
+#### Example
 
 ```json
 {

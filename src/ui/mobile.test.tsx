@@ -57,7 +57,7 @@ describe('on a phone', () => {
     expect(more.getAttribute('aria-haspopup')).toBe('true')
     fireEvent.click(more)
     expect(more.getAttribute('aria-expanded')).toBe('true')
-    for (const name of ['New plan', 'Save file', 'Export SVG', 'Export PNG', 'Print']) {
+    for (const name of ['New plan', 'Save file', 'Export SVG', 'Export PNG', 'Print', 'Use with AI']) {
       expect(within(toolbar).getByRole('button', { name })).toBeTruthy()
     }
     expect(within(toolbar).getByLabelText('Open file')).toBeTruthy()
@@ -98,6 +98,7 @@ describe('on a phone', () => {
     expect(within(file).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save file', 'Export SVG', 'Export PNG', 'Print'])
     expect(within(file).getByLabelText('Open file')).toBeTruthy()
     expect(within(toolbar).getByRole('button', { name: 'Share' }).classList.contains('primary')).toBe(true)
+    expect(within(toolbar).getByRole('button', { name: 'Use with AI' }).nextElementSibling?.textContent).toBe('Share')
   })
 
   it('keeps the history pair and Share outside More on phones', () => {
