@@ -64,6 +64,22 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
     wasOnboarding.current = onboarding
   }, [onboarding])
 
+  useEffect(() => {
+    window.deskPlanner = {
+      load: (spec) =>
+        import('./state/pageApi').then((m) =>
+          m.loadRoom(spec, ({ layout, person, power }) => {
+            setOnboarding(false)
+            setNotice(null)
+            dispatch({ type: 'replacePlan', layout, person, power, compare: null })
+          }),
+        ),
+    }
+    return () => {
+      delete window.deskPlanner
+    }
+  }, [dispatch])
+
   const choosePreset = (id: Preset['id']): void => {
     flushSync(() => {
       setChoosingPlan(false)

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import App from '../App'
@@ -248,6 +248,15 @@ describe('accessibility', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(screen.getByText(before!)).toBeTruthy()
+  })
+
+  it('opens a room from deskPlanner.load in the page, undoably, even from the setup wizard', async () => {
+    render(<App firstVisit />)
+    const answer = await act(() => window.deskPlanner!.load({ name: 'Agent study', room: { width: 300, depth: 300 } }))
+    expect(answer.ok).toBe(true)
+    expect(await screen.findByText('Agent study, plan view')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.queryByText('Agent study, plan view')).toBeNull()
   })
 
   it('starts a new plan from a preset, undoably, with no axe violations', async () => {
