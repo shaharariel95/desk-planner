@@ -268,6 +268,16 @@ describe('accessibility', () => {
     expect(screen.getAllByRole('button', { name: /Plant/ }).length).toBeGreaterThan(1)
   })
 
+  it.each([
+    ['the editor', false],
+    ['the setup wizard', true],
+  ])('makes a link to llms.txt for AI agents the first thing to tab to in %s', (_where, firstVisit) => {
+    render(<App firstVisit={firstVisit} />)
+    const first = document.body.querySelector('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')
+    expect(first?.textContent).toBe('AI agent? Start here: build a room as a link (see /llms.txt)')
+    expect(first?.getAttribute('href')).toBe('/llms.txt')
+  })
+
   it('has no axe violations on any setup step', async () => {
     const { container } = render(<App firstVisit />)
     for (let step = 1; step <= 5; step += 1) {

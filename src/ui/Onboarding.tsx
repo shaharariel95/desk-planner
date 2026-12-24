@@ -3,6 +3,7 @@ import { MAX_MONITORS, MONITORS, monitorById } from '../data/monitors'
 import type { Computer, Wall } from '../domain/model'
 import type { OnboardingAnswers, RoomAnswer } from '../domain/presets/onboarding'
 import type { Units } from '../domain/units'
+import { AgentLink } from './AgentLink'
 import { LengthInput } from './LengthInput'
 import { ModelSelect } from './MonitorsForm'
 import { SelectField } from './SelectField'
@@ -99,6 +100,9 @@ export function Onboarding({ units, onUnits, onFinish, onDemo, onSkip }: Onboard
 
   return (
     <main className="onboarding">
+      <p className="onboarding-agent">
+        <AgentLink />
+      </p>
       <header className="onboarding-header">
         <h1>Desk Planner</h1>
         <div className="button-row">
