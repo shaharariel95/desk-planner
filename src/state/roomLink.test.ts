@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import doc from '../../public/llms.txt?raw'
+import template from '../../llms.txt?raw'
 import { decodeRoomLink, decodeZippedRoomLink, readPastedRoom, roomLinkHash, zippedRoomLinkHash } from './roomLink'
 import { roomSpecFromHash, roomZipFromHash } from './shareLink'
+
+const doc = template.replaceAll('%VITE_SITE_URL%', String(import.meta.env.VITE_SITE_URL))
 
 const spec = { name: 'Study', room: { width: 300, depth: 280 }, items: [{ kind: 'bed', wall: 'left' }] }
 

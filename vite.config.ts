@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 export function readHeaders(): Record<string, string> {
   const headers: Record<string, string> = {}
@@ -21,8 +21,38 @@ export function readHeaders(): Record<string, string> {
   return headers
 }
 
+const SITE_URL = '%VITE_SITE_URL%'
+
+/** llms.txt with the site address from `.env` in place of every `%VITE_SITE_URL%`. */
+export function renderLlms(siteUrl: string): string {
+  if (siteUrl === '') {
+    throw new Error('Set VITE_SITE_URL in .env to the address the site is served from.')
+  }
+  return readFileSync(new URL('./llms.txt', import.meta.url), 'utf8').replaceAll(SITE_URL, siteUrl)
+}
+
+/** Serves llms.txt in dev and writes it into the build, since files in public/ are copied untouched. */
+function llmsTxt(): Plugin {
+  let siteUrl = ''
+  return {
+    name: 'llms-txt',
+    configResolved(config) {
+      siteUrl = config.env.VITE_SITE_URL ?? ''
+    },
+    configureServer(server) {
+      server.middlewares.use('/llms.txt', (_req, res) => {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+        res.end(renderLlms(siteUrl))
+      })
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: renderLlms(siteUrl) })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), llmsTxt()],
   preview: { headers: readHeaders() },
 })

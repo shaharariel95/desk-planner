@@ -1,6 +1,30 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { loadEnv } from 'vite'
 import { describe, expect, it } from 'vitest'
-import { readHeaders } from './vite.config.ts'
+import { readHeaders, renderLlms } from './vite.config.ts'
+
+describe('the site address', () => {
+  const siteUrl = loadEnv('production', process.cwd(), 'VITE_').VITE_SITE_URL
+
+  it('is one setting, which fills in llms.txt with full addresses', () => {
+    expect(siteUrl).toBe('https://desk.shaharariel.dev')
+    const llms = renderLlms(siteUrl!)
+    expect(llms).not.toContain('%VITE_SITE_URL%')
+    expect(llms).toContain('https://desk.shaharariel.dev/#z=')
+    expect(llms).toContain('](https://desk.shaharariel.dev/#r=')
+    expect(existsSync('public/llms.txt')).toBe(false)
+  })
+
+  it('fills in the hidden text in index.html too', () => {
+    const html = readFileSync('index.html', 'utf8')
+    expect(html).toContain('%VITE_SITE_URL%/llms.txt')
+    expect(html).not.toContain('desk.shaharariel.dev')
+  })
+
+  it('refuses to build llms.txt without an address', () => {
+    expect(() => renderLlms('')).toThrow('VITE_SITE_URL')
+  })
+})
 
 function directives(csp: string): Map<string, string[]> {
   return new Map(

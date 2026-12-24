@@ -26,13 +26,13 @@ AI assistants can give someone a room by writing a short JSON spec into a link: 
 ### Room links for AI assistants
 
 An assistant can design a room for someone by writing a short JSON room spec and giving them a link:
-`https://desk.shaharariel.dev/#r=` followed by the spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`).
+`%VITE_SITE_URL%/#r=` followed by the spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`).
 The link opens the room straight away, with every check run on it. It doesn't replace a plan the person saved until they change the room.
 If something in the spec is wrong, the app opens their saved plan instead and names the first problem, such as `items[2] (plant): 'bed' matches 2 things; give them ids and use one`.
 
 Always give a link: it is the best way back for any room, small or big, because the person only has to click it. Choose it in this order:
 
-1. If you can run code, give a compressed link: `https://desk.shaharariel.dev/#z=` followed by the spec JSON compressed with raw DEFLATE (no zlib header) and written in URL-safe base64 without padding. "Making a compressed link" below has code to run as it is. It is about a ninth of the length of a `#r=` link.
+1. If you can run code, give a compressed link: `%VITE_SITE_URL%/#z=` followed by the spec JSON compressed with raw DEFLATE (no zlib header) and written in URL-safe base64 without padding. "Making a compressed link" below has code to run as it is. It is about a ninth of the length of a `#r=` link.
 2. Otherwise, give a `#r=` link as above.
 3. Only if that link would be very long (more than about 1,500 characters, where it is easy to get a character wrong and some chats cut it off), also give the spec as a JSON code block and tell the person they can paste it into "Use with AI", under "Open its answer", if the link doesn't open. Pasting has no length limit.
 
@@ -96,7 +96,7 @@ Anything the spec doesn't mention gets the app's defaults, and fields the app do
 }
 ```
 
-As a link: [open this room](https://desk.shaharariel.dev/#r=%7B%22name%22%3A%22Bedroom%20office%22%2C%22room%22%3A%7B%22width%22%3A360%2C%22depth%22%3A320%7D%2C%22doors%22%3A%5B%7B%22wall%22%3A%22front%22%2C%22at%22%3A%22end%22%2C%22hinge%22%3A%22end%22%7D%5D%2C%22windows%22%3A%5B%7B%22id%22%3A%22win%22%2C%22wall%22%3A%22back%22%2C%22width%22%3A120%7D%5D%2C%22items%22%3A%5B%7B%22id%22%3A%22bed%22%2C%22kind%22%3A%22double%20bed%22%2C%22wall%22%3A%22left%22%2C%22at%22%3A100%7D%2C%7B%22kind%22%3A%22nightstand%22%2C%22beside%22%3A%22bed%22%2C%22side%22%3A%22right%22%7D%2C%7B%22kind%22%3A%22picture%22%2C%22above%22%3A%22bed%22%7D%2C%7B%22kind%22%3A%22wardrobe%22%2C%22wall%22%3A%22right%22%2C%22at%22%3A%22end%22%7D%5D%2C%22desks%22%3A%5B%7B%22under%22%3A%22win%22%2C%22monitors%22%3A%5B27%5D%2C%22computers%22%3A%5B%22tower%22%5D%7D%5D%7D)
+As a link: [open this room](%VITE_SITE_URL%/#r=%7B%22name%22%3A%22Bedroom%20office%22%2C%22room%22%3A%7B%22width%22%3A360%2C%22depth%22%3A320%7D%2C%22doors%22%3A%5B%7B%22wall%22%3A%22front%22%2C%22at%22%3A%22end%22%2C%22hinge%22%3A%22end%22%7D%5D%2C%22windows%22%3A%5B%7B%22id%22%3A%22win%22%2C%22wall%22%3A%22back%22%2C%22width%22%3A120%7D%5D%2C%22items%22%3A%5B%7B%22id%22%3A%22bed%22%2C%22kind%22%3A%22double%20bed%22%2C%22wall%22%3A%22left%22%2C%22at%22%3A100%7D%2C%7B%22kind%22%3A%22nightstand%22%2C%22beside%22%3A%22bed%22%2C%22side%22%3A%22right%22%7D%2C%7B%22kind%22%3A%22picture%22%2C%22above%22%3A%22bed%22%7D%2C%7B%22kind%22%3A%22wardrobe%22%2C%22wall%22%3A%22right%22%2C%22at%22%3A%22end%22%7D%5D%2C%22desks%22%3A%5B%7B%22under%22%3A%22win%22%2C%22monitors%22%3A%5B27%5D%2C%22computers%22%3A%5B%22tower%22%5D%7D%5D%7D)
 
 #### Making a compressed link
 
@@ -109,7 +109,7 @@ spec = {"name": "Study", "room": {"width": 300, "depth": 280}, "items": [{"kind"
 
 data = json.dumps(spec, separators=(",", ":")).encode()
 token = base64.urlsafe_b64encode(zlib.compress(data, 9, wbits=-15)).rstrip(b"=").decode()
-print("https://desk.shaharariel.dev/#z=" + token)
+print("%VITE_SITE_URL%/#z=" + token)
 ```
 
 In JavaScript (a browser, Node 18 or later, or Deno):
@@ -120,10 +120,10 @@ const spec = { name: 'Study', room: { width: 300, depth: 280 }, items: [{ kind: 
 const bytes = new TextEncoder().encode(JSON.stringify(spec))
 const zipped = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
 const token = btoa(Array.from(zipped, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-console.log('https://desk.shaharariel.dev/#z=' + token)
+console.log('%VITE_SITE_URL%/#z=' + token)
 ```
 
 ## Links
 
-- [Desk Planner](https://desk.shaharariel.dev/): the app
+- [Desk Planner](%VITE_SITE_URL%/): the app
 - [Source code](https://github.com/shaharariel95/desk-planner): the repository
