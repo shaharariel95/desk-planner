@@ -35,21 +35,31 @@ function segmentsDistance(a: Vec2, b: Vec2, c: Vec2, d: Vec2): number {
 
 /** 3–24 corners, clockwise, every wall at least MIN_WALL long, and no wall touching another except its neighbours. */
 export function isValidRoom(room: Room): boolean {
+  return roomProblem(room) === null
+}
+
+/** What makes the room's shape invalid, naming the walls, or null when it is valid. */
+export function roomProblem(room: Room): string | null {
   const ps = roomPolygon(room)
   const n = ps.length
-  if (n < 3 || n > MAX_CORNERS || polygonArea(ps) <= 0) {
-    return false
+  if (n < 3 || n > MAX_CORNERS) {
+    return `a room needs 3 to ${MAX_CORNERS} corners, not ${n}`
   }
+  const name = (i: number): string => room.corners[i % n]!.name
   const es = edges(ps)
-  if (es.some(([a, b]) => Math.hypot(b.x - a.x, b.y - a.y) < MIN_WALL)) {
-    return false
+  for (let i = 0; i < n; i++) {
+    const [a, b] = es[i]!
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    if (length < MIN_WALL) {
+      return `${name(i)} is ${Math.round(length * 10) / 10} cm long; every wall must be at least ${MIN_WALL} cm`
+    }
   }
   for (let i = 0; i < n; i++) {
     const [a, b] = es[i]!
     const [, c] = es[(i + 1) % n]!
     const folded = Math.abs(cross(a, b, c)) <= EPS && (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0
     if (folded) {
-      return false
+      return `${name(i + 1)} doubles back along ${name(i)}`
     }
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) {
@@ -57,11 +67,14 @@ export function isValidRoom(room: Room): boolean {
       }
       const [p, q] = es[j]!
       if (segmentsDistance(a, b, p, q) <= EPS) {
-        return false
+        return `${name(i)} crosses or touches ${name(j)}`
       }
     }
   }
-  return true
+  if (polygonArea(ps) <= 0) {
+    return 'the corners run anticlockwise; list them clockwise, seen from above with x along the back wall and y into the room'
+  }
+  return null
 }
 
 export function pointPolygonDistance(p: Vec2, ps: readonly Vec2[]): number {
@@ -114,8 +127,17 @@ export function quadOutsideRoom(q: Quad, room: Room): number {
 
 /** Distance along `dir` (a unit vector) from `p` to the nearest wall it walks into from inside, or Infinity. */
 export function rayToWalls(room: Room, p: Vec2, dir: Vec2): number {
-  let best = Infinity
-  for (const [a, b] of edges(roomPolygon(room))) {
+  return hitAhead(room, p, dir)?.distance ?? Infinity
+}
+
+/** The index of the wall that `dir` (a unit vector) from `p` walks into first, or null. */
+export function wallAhead(room: Room, p: Vec2, dir: Vec2): number | null {
+  return hitAhead(room, p, dir)?.index ?? null
+}
+
+function hitAhead(room: Room, p: Vec2, dir: Vec2): { distance: number; index: number } | null {
+  let best: { distance: number; index: number } | null = null
+  for (const [index, [a, b]] of edges(roomPolygon(room)).entries()) {
     const e = { x: b.x - a.x, y: b.y - a.y }
     const denom = dir.x * e.y - dir.y * e.x
     const towardWall = dir.y * e.x - dir.x * e.y < 0
@@ -124,8 +146,9 @@ export function rayToWalls(room: Room, p: Vec2, dir: Vec2): number {
     }
     const t = ((a.x - p.x) * e.y - (a.y - p.y) * e.x) / denom
     const u = ((a.x - p.x) * dir.y - (a.y - p.y) * dir.x) / denom
-    if (t >= -EPS && u >= -EPS && u <= 1 + EPS) {
-      best = Math.min(best, Math.max(0, t))
+    const distance = Math.max(0, t)
+    if (t >= -EPS && u >= -EPS && u <= 1 + EPS && (best === null || distance < best.distance)) {
+      best = { distance, index }
     }
   }
   return best

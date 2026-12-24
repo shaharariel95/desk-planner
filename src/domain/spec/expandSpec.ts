@@ -2,6 +2,7 @@ import { templateFor, wallItemZ } from '../../data/furniture'
 import { CUSTOM_MONITOR, MONITORS } from '../../data/monitors'
 import { COMPUTER_DEFAULTS, FEATURE_DEFAULTS, OPENING_DEFAULTS } from '../../data/wallThings'
 import { defaultWorkstation } from '../../data/workstation'
+import { roomProblem } from '../geometry/polygon'
 import { turnedBounds } from '../geometry/shape'
 import type { Computer, FurnitureItem, FurnitureKind, Layout, Monitor, Opening, Room, Rotation, Vec2, Wall, WallFeature, Workstation } from '../model'
 import { workstationSize } from '../workstation'
@@ -474,6 +475,10 @@ export function expandSpec(input: unknown): ExpandResult {
   try {
     const spec = toCentimetres(parsed.data)
     const room = roomOf(spec)
+    const problem = roomProblem(room)
+    if (problem !== null) {
+      fail(`room.corners: ${problem}`)
+    }
     const findWall = wallFinder(room)
     const names = namesOf(spec)
     const registry = new Registry([...names.values()])
