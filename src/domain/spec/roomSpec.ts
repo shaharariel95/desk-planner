@@ -4,7 +4,7 @@ import type { FurnitureKind } from '../model'
 // Must run before any schema is built: zod probes `new Function` then, which the CSP (no unsafe-eval) reports.
 z.config({ jitless: true })
 
-/** The version of the short room spec that AIs write; see public/llms.txt. */
+/** The version of the short room spec that AIs write; see llms.txt at the repository root. */
 export const SPEC_VERSION = 1
 
 const length = z.number().finite()
