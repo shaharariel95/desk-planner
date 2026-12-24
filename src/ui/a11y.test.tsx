@@ -232,6 +232,24 @@ describe('accessibility', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('opens a room pasted from an AI, undoably, and says what is wrong with a bad one', async () => {
+    const { container } = render(<App />)
+    const before = screen.getByText(/, plan view$/).textContent
+    fireEvent.click(screen.getByRole('button', { name: 'Use with AI' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Use with AI' })
+    const box = within(dialog).getByLabelText('Room from an AI')
+    fireEvent.change(box, { target: { value: '{"room":{"width":300,"depth":300},"items":[{"kind":"lamp","x":1,"y":1}]}' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Open room' }))
+    expect(await within(dialog).findByText("That room couldn't be opened: items[0]: unknown kind 'lamp'.")).toBeTruthy()
+    expect(await violations(container)).toEqual([])
+    fireEvent.change(box, { target: { value: 'Here it is:\n```json\n{"name":"Pasted study","room":{"width":300,"depth":300}}\n```' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Open room' }))
+    expect(await screen.findByText('Pasted study, plan view')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByText(before!)).toBeTruthy()
+  })
+
   it('starts a new plan from a preset, undoably, with no axe violations', async () => {
     const { container } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Plant' }))

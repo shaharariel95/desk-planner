@@ -1,18 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import type { PersistedState } from '../domain/schema'
 
 interface AiDialogProps {
   /** The room, its spec and its check results as text for an AI chat. */
   brief: () => Promise<string>
+  /** Opens a room pasted from an AI in place of the current plan. */
+  onOpen: (state: PersistedState) => void
   onClose: () => void
 }
 
-export function AiDialog({ brief, onClose }: AiDialogProps) {
+export function AiDialog({ brief, onOpen, onClose }: AiDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const textField = useRef<HTMLTextAreaElement>(null)
   const titleId = useId()
   const textId = useId()
   const [text, setText] = useState<string | null>(null)
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const pasteId = useId()
+  const [pasted, setPasted] = useState('')
+  const [pasteError, setPasteError] = useState<string | null>(null)
 
   useEffect(() => {
     const el = dialog.current
@@ -41,6 +47,17 @@ export function AiDialog({ brief, onClose }: AiDialogProps) {
     }
   }
 
+  const openPasted = async (): Promise<void> => {
+    const { readPastedRoom } = await import('../state/roomLink')
+    const room = await readPastedRoom(pasted)
+    if (!room.ok) {
+      setPasteError(room.reason)
+      return
+    }
+    onOpen(room.state)
+    onClose()
+  }
+
   return (
     <dialog ref={dialog} className="share-dialog" aria-labelledby={titleId} onClose={onClose}>
       <h2 id={titleId}>Use with AI</h2>
@@ -64,6 +81,20 @@ export function AiDialog({ brief, onClose }: AiDialogProps) {
       <div className="button-row">
         <button type="button" className="primary" onClick={() => void copyBrief()}>
           Copy for AI
+        </button>
+      </div>
+      <h3>Open its answer</h3>
+      <p className="hint">If the AI answers with a room spec rather than a link, or its link is too long to click, paste its answer here. This replaces the plan you see, and Undo brings it back.</p>
+      <div className="field">
+        <label htmlFor={pasteId}>Room from an AI</label>
+        <textarea id={pasteId} value={pasted} onChange={(e) => setPasted(e.currentTarget.value)} />
+      </div>
+      <p role="status" className="hint">
+        {pasteError !== null && `That room couldn't be opened: ${pasteError}.`}
+      </p>
+      <div className="button-row">
+        <button type="button" onClick={() => void openPasted()}>
+          Open room
         </button>
         <button type="button" className="quiet" onClick={onClose}>
           Close
