@@ -38,6 +38,8 @@ Always give a link: it is the best way back for any room, small or big, because 
 
 People can press "Use with AI", then "Copy for AI", to paste their current room into a chat: it gives the room as a spec, plus every check that isn't passing, with its value and limit.
 
+If you are working in the page and can run JavaScript there, call `await window.deskPlanner.load(spec)` to try a room without making a link. The spec can be an object, JSON text or a room link. It opens the room on screen as an ordinary change, which Undo takes back, and answers `{ ok: true, name, checks }`. Each check has `id`, `title`, `status` (`pass`, `warn` or `fail`), `value` in its `unit`, `threshold`, `message` and `involves`, the same checks the panel shows. If something in the spec is wrong it answers `{ ok: false, error }` with the same reason a link would give, and changes nothing. Adjust and call it again as often as you need. When the room is done, still give the person a link, unless they are looking at this same page.
+
 #### The room
 
 - `units`: `"cm"` (the default) or `"in"`. Every length in the spec uses it. Monitor sizes are always diagonal inches.
