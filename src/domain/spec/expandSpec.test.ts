@@ -235,6 +235,16 @@ describe('expandSpec: forgiving input', () => {
 describe('expandSpec: errors say what to change', () => {
   it.each([
     [{}, 'room: '],
+    [
+      { room: { corners: [[0, 0], [300, 0], [300, 200], [290, 200], [290, 300], [0, 300]] } },
+      'room.corners: Wall 3 is 10 cm long; every wall must be at least 20 cm',
+    ],
+    [
+      { room: { corners: [[0, 0], [0, 300], [300, 300], [300, 0]] } },
+      'room.corners: the corners run anticlockwise; list them clockwise, seen from above with x along the back wall and y into the room',
+    ],
+    [{ room: { corners: [[0, 0], [100, 100], [100, 0], [0, 100]] } }, 'room.corners: Wall 1 crosses or touches Wall 3'],
+    [{ room: { corners: [[0, 0], [200, 0], [100, 0], [100, 100]] } }, 'room.corners: Wall 2 doubles back along Wall 1'],
     [{ room, items: [{ kind: 'lamp', x: 1, y: 1 }] }, "items[0]: unknown kind 'lamp'"],
     [{ room, doors: [{ wall: 'north' }] }, "doors[0]: no wall 'north' in this room (walls: back, right, front, left)"],
     [{ room, items: [{ kind: 'sofa' }] }, 'items[0] (sofa): say where it goes'],

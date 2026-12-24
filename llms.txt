@@ -44,7 +44,7 @@ If you are working in the page and can run JavaScript there, call `await window.
 
 - `units`: `"cm"` (the default) or `"in"`. Every length in the spec uses it. Monitor sizes are always diagonal inches.
 - `room`: `{ "width": 400, "depth": 300, "height": 250 }` for a rectangle. Its walls are `back` (along the top, y = 0), `right`, `front` and `left`.
-- Or `room`: `{ "corners": [[0,0],[300,0],[300,200],[0,200]], "names": ["Window wall"] }` for any shape: corners clockwise seen from above, x to the right, y into the room. Wall n runs from corner n to the next one and is called "Wall n" unless named. A wall can be referred to by its name, by its name without " wall" (`"window"`), or as `"Wall 3"`.
+- Or `room`: `{ "corners": [[0,0],[300,0],[300,200],[0,200]], "names": ["Window wall"] }` for any shape: corners clockwise seen from above, x to the right, y into the room, up to 24 of them. Every wall must be at least 20 cm long, and walls can't cross or touch. Wall n runs from corner n to the next one and is called "Wall n" unless named. A wall can be referred to by its name, by its name without " wall" (`"window"`), or as `"Wall 3"`.
 - `height` defaults to 250 cm.
 
 #### Placing things
