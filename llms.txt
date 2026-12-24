@@ -70,8 +70,9 @@ References can be an `id` you gave, or a kind when there's only one of it (`"bed
   - Floor kinds, with default sizes (w × d × h, cm): `bed-single` 90×200×50, `bed-double` 140×200×50, `bed-queen` 160×200×50, `bed-king` 180×200×50, `wardrobe` 100×60×200, `drawer-unit` 40×50×60, `bookshelf` 80×30×180, `nightstand` 45×40×55, `floor-fan` 40×40×110, `armchair` 80×85×90, `sofa` 200×90×85, `plant` 40×40×100, `rug` 160×230×1.
   - Wall kinds: `picture` 60×3×40, `wall-shelf` 80×25×3, `tv` 123×7×71, `coat-rack` 90×30×100.
   - Plain names work too: "bed", "double bed", "couch", "bedside table", "dresser", "bookcase", "shelf", "TV", "fan".
-- `desks`: `{ id, label, width: 140, depth: 70, height: 74, standing, monitors, computers, chair }` plus a position. The desk's back goes against the wall.
-  - `standing: true` makes it a sit-stand desk (65 to 125 cm).
+- `desks`: `{ id, label, width: 140, depth: 70, height: 74, material: "chipboard", standing, monitors, computers, chair }` plus a position. The desk's back goes against the wall.
+  - `material`: `"chipboard"`, `"plywood"` or `"steel-frame"`. The desk top load check uses it: a stronger top carries more weight over a longer span.
+  - `standing: true` makes it a sit-stand desk (65 to 125 cm). Give its own range with `standing: { "lowest": 60, "highest": 125 }`; either can be left out. The knee clearance and monitor height checks use the lowest height.
   - `monitors`: up to four, each a size in inches (`27` picks a matching catalogue model), a catalogue id such as `"dell-u2724d"` or `"asus-pa248qv"`, or `{ "size": 32, "arm": true, "portrait": false }`.
   - `computers`: up to four of `"tower"`, `"mini"` and `"laptop"`.
   - `chair: false` leaves out the chair, which is there by default.

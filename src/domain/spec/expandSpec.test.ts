@@ -190,6 +190,17 @@ describe('expandSpec: desks', () => {
     expect(ws.chair).toBeNull()
     expect(ws.placement.rotation).toBe(90)
   })
+
+  it('takes the desk material and a standing desk range', () => {
+    const ws = layoutOf({ room, desks: [{ wall: 'back', material: 'plywood', standing: { lowest: 60 } }] }).workstations[0]!
+    expect(ws.desk.material).toBe('plywood')
+    expect(ws.desk.height).toEqual({ min: 60, max: 125 })
+    expect(ws.desk.legs.type).toBe('sitstand')
+    expect(layoutOf({ room, desks: [{ wall: 'back', standing: { lowest: 70, highest: 120 } }] }).workstations[0]!.desk.height).toEqual({ min: 70, max: 120 })
+    expect(layoutOf({ units: 'in', room: { width: 120, depth: 120 }, desks: [{ wall: 'back', standing: { lowest: 24 } }] }).workstations[0]!.desk.height).toEqual({ min: 61, max: 125 })
+    expect(errorOf({ room, desks: [{ wall: 'back', standing: { lowest: 130 } }] })).toBe("desks[0]: the standing desk's lowest height (130) must be below its highest (125)")
+    expect(errorOf({ room, desks: [{ wall: 'back', material: 'oak' }] })).toContain('desks[0].material')
+  })
 })
 
 describe('expandSpec: forgiving input', () => {
