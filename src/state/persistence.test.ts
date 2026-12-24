@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { demoAfterWs, demoBeforeWs } from '../domain/checks/testLayouts'
 import { SCHEMA_VERSION, toPersisted } from '../domain/schema'
-import { fileName, loadInitial, parseFile, STORAGE_KEY, toEditorState } from './persistence'
+import { fileName, hasPlanLink, loadInitial, parseFile, STORAGE_KEY, toEditorState } from './persistence'
 import { initialEditorState } from './reducer'
-import { roomLinkHash } from './roomLink'
+import { roomLinkHash, zippedRoomLinkHash } from './roomLink'
 import { encodeShare, shareHash } from './shareLink'
 
 function storageWith(value: string | null) {
@@ -45,6 +45,15 @@ describe('loading the first plan', () => {
     expect(result.notice).toBe("This shared plan won't replace your saved plan until you change it.")
     expect(result.holdAutosave).toBe(true)
     expect(result.firstVisit).toBe(false)
+  })
+
+  it('opens a compressed room link and counts it as a plan link', async () => {
+    const hash = await zippedRoomLinkHash({ name: 'Zipped', room: { width: 300, depth: 280 } })
+    const result = await loadInitial({ hash, storage: storageWith(null) })
+    expect(result.state.layout.name).toBe('Zipped')
+    expect(hasPlanLink(hash)).toBe(true)
+    const broken = await loadInitial({ hash: '#z=AAAA', storage: storageWith(JSON.stringify(saved)) })
+    expect(broken.notice).toBe("This room link couldn't be opened (the link is cut off or garbled), so your last saved plan is shown.")
   })
 
   it('names what is wrong with a broken room link', async () => {

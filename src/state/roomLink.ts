@@ -2,13 +2,19 @@ import { defaultPerson, defaultPower } from '../data/workstation'
 import { parsePersisted, SCHEMA_VERSION, type PersistedState } from '../domain/schema'
 import { expandSpec } from '../domain/spec/expandSpec'
 
-import { ROOM_HASH_PREFIX } from './shareLink'
+import { ROOM_HASH_PREFIX, ROOM_ZIP_PREFIX, roomSpecFromHash, roomZipFromHash, unzipText, zipText } from './shareLink'
 
 export type RoomLinkResult = { ok: true; state: PersistedState } | { ok: false; reason: string }
+
+const GARBLED: RoomLinkResult = { ok: false, reason: 'the link is cut off or garbled' }
 
 /** A room link: the short room spec as plain JSON, so an AI can write one without any tools. */
 export function roomLinkHash(spec: unknown): string {
   return ROOM_HASH_PREFIX + encodeURIComponent(JSON.stringify(spec))
+}
+
+export async function zippedRoomLinkHash(spec: unknown): Promise<string> {
+  return ROOM_ZIP_PREFIX + (await zipText(JSON.stringify(spec)))
 }
 
 export function decodeRoomLink(text: string): RoomLinkResult {
@@ -16,8 +22,32 @@ export function decodeRoomLink(text: string): RoomLinkResult {
   try {
     json = decodeURIComponent(text)
   } catch {
-    return { ok: false, reason: 'the link is cut off or garbled' }
+    return GARBLED
   }
+  return roomFromJson(json)
+}
+
+export async function decodeZippedRoomLink(token: string): Promise<RoomLinkResult> {
+  const json = await unzipText(token)
+  return json === null ? GARBLED : roomFromJson(json)
+}
+
+/** A room someone pasted from an AI chat: the spec, perhaps in a ```json block among other text, or a whole room link. */
+export async function readPastedRoom(text: string): Promise<RoomLinkResult> {
+  const trimmed = text.trim()
+  if (trimmed === '') {
+    return { ok: false, reason: 'paste a room spec or a room link first' }
+  }
+  const hash = /#[rz]=\S+/.exec(trimmed)?.[0]
+  if (hash) {
+    const zipped = roomZipFromHash(hash)
+    return zipped === null ? decodeRoomLink(roomSpecFromHash(hash)!) : decodeZippedRoomLink(zipped)
+  }
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(trimmed)?.[1]
+  return roomFromJson(fenced ?? trimmed)
+}
+
+function roomFromJson(json: string): RoomLinkResult {
   let data: unknown
   try {
     data = JSON.parse(json)

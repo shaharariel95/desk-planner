@@ -23,19 +23,36 @@ function fromBase64Url(token: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0))
 }
 
+/** Text deflated and written in URL-safe base64, as share links and compressed room links carry it. */
+export async function zipText(text: string): Promise<string> {
+  return toBase64Url(await pipe(new TextEncoder().encode(text), new CompressionStream('deflate-raw')))
+}
+
+/** The text in a `zipText` token, or null when it isn't one. */
+export async function unzipText(token: string): Promise<string | null> {
+  if (!TOKEN.test(token)) {
+    return null
+  }
+  try {
+    const bytes = await pipe(fromBase64Url(token), new DecompressionStream('deflate-raw'))
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return null
+  }
+}
+
 export async function encodeShare(state: PersistedState): Promise<string> {
-  const json = new TextEncoder().encode(JSON.stringify(state))
-  return toBase64Url(await pipe(json, new CompressionStream('deflate-raw')))
+  return zipText(JSON.stringify(state))
 }
 
 export async function decodeShare(token: string): Promise<ShareResult> {
-  if (!TOKEN.test(token)) {
+  const text = await unzipText(token)
+  if (text === null) {
     return { ok: false, reason: 'unreadable' }
   }
   let data: unknown
   try {
-    const bytes = await pipe(fromBase64Url(token), new DecompressionStream('deflate-raw'))
-    data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    data = JSON.parse(text)
   } catch {
     return { ok: false, reason: 'unreadable' }
   }
@@ -54,6 +71,16 @@ export function roomSpecFromHash(hash: string): string | null {
     return null
   }
   return hash.slice(ROOM_HASH_PREFIX.length)
+}
+
+export const ROOM_ZIP_PREFIX = '#z='
+
+/** The token of a compressed room link: the same spec as `#r=`, deflated, for agents that can run code. */
+export function roomZipFromHash(hash: string): string | null {
+  if (!hash.startsWith(ROOM_ZIP_PREFIX) || hash.length === ROOM_ZIP_PREFIX.length) {
+    return null
+  }
+  return hash.slice(ROOM_ZIP_PREFIX.length)
 }
 
 export function tokenFromHash(hash: string): string | null {

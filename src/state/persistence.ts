@@ -1,7 +1,7 @@
 import { parsePersisted, type ParseResult, type PersistedState } from '../domain/schema'
 import type { EditorState } from './actions'
 import { initialEditorState } from './reducer'
-import { decodeShare, roomSpecFromHash, tokenFromHash } from './shareLink'
+import { decodeShare, roomSpecFromHash, roomZipFromHash, tokenFromHash } from './shareLink'
 
 export const STORAGE_KEY = 'desk-planner:v1'
 export const AUTOSAVE_MS = 500
@@ -66,9 +66,10 @@ async function openLink(hash: string): Promise<{ ok: true; state: PersistedState
     return { ok: false, problem: shared.reason === 'newer-version' ? 'This link was made with a newer version of Desk Planner' : "This link couldn't be opened" }
   }
   const spec = roomSpecFromHash(hash)
-  if (spec !== null) {
-    const { decodeRoomLink } = await import('./roomLink')
-    const room = decodeRoomLink(spec)
+  const zipped = roomZipFromHash(hash)
+  if (spec !== null || zipped !== null) {
+    const { decodeRoomLink, decodeZippedRoomLink } = await import('./roomLink')
+    const room = spec !== null ? decodeRoomLink(spec) : await decodeZippedRoomLink(zipped!)
     return room.ok ? room : { ok: false, problem: `This room link couldn't be opened (${room.reason})` }
   }
   return null
@@ -76,7 +77,7 @@ async function openLink(hash: string): Promise<{ ok: true; state: PersistedState
 
 /** Whether the address carries a plan, as a share link or a room link. */
 export function hasPlanLink(hash: string): boolean {
-  return tokenFromHash(hash) !== null || roomSpecFromHash(hash) !== null
+  return tokenFromHash(hash) !== null || roomSpecFromHash(hash) !== null || roomZipFromHash(hash) !== null
 }
 
 export async function loadInitial(env: { hash: string; storage: Pick<Storage, 'getItem'> }): Promise<InitialLoad> {
