@@ -127,8 +127,17 @@ export function quadOutsideRoom(q: Quad, room: Room): number {
 
 /** Distance along `dir` (a unit vector) from `p` to the nearest wall it walks into from inside, or Infinity. */
 export function rayToWalls(room: Room, p: Vec2, dir: Vec2): number {
-  let best = Infinity
-  for (const [a, b] of edges(roomPolygon(room))) {
+  return hitAhead(room, p, dir)?.distance ?? Infinity
+}
+
+/** The index of the wall that `dir` (a unit vector) from `p` walks into first, or null. */
+export function wallAhead(room: Room, p: Vec2, dir: Vec2): number | null {
+  return hitAhead(room, p, dir)?.index ?? null
+}
+
+function hitAhead(room: Room, p: Vec2, dir: Vec2): { distance: number; index: number } | null {
+  let best: { distance: number; index: number } | null = null
+  for (const [index, [a, b]] of edges(roomPolygon(room)).entries()) {
     const e = { x: b.x - a.x, y: b.y - a.y }
     const denom = dir.x * e.y - dir.y * e.x
     const towardWall = dir.y * e.x - dir.x * e.y < 0
@@ -137,8 +146,9 @@ export function rayToWalls(room: Room, p: Vec2, dir: Vec2): number {
     }
     const t = ((a.x - p.x) * e.y - (a.y - p.y) * e.x) / denom
     const u = ((a.x - p.x) * dir.y - (a.y - p.y) * dir.x) / denom
-    if (t >= -EPS && u >= -EPS && u <= 1 + EPS) {
-      best = Math.min(best, Math.max(0, t))
+    const distance = Math.max(0, t)
+    if (t >= -EPS && u >= -EPS && u <= 1 + EPS && (best === null || distance < best.distance)) {
+      best = { distance, index }
     }
   }
   return best

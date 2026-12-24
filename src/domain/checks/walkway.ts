@@ -1,10 +1,10 @@
 import { buildClearance, widestPath } from '../geometry/grid'
-import { quadOutsideRoom } from '../geometry/polygon'
+import { quadOutsideRoom, wallAhead } from '../geometry/polygon'
 import { quadCentre, type Quad } from '../geometry/shape'
 import type { Vec2, Wall } from '../model'
 import { workstationToRoomShape } from '../scene/frame'
 import type { Scene, SceneBox } from '../scene/types'
-import { roomWalls, wallFrame } from '../walls'
+import { roomWalls, wallFrame, wallRefOf } from '../walls'
 import { leafEnd, sweepSceneDoor } from './doorSwing'
 import { doorLabel, lowerFirst, openingLabel, patioLabel, round } from './labels'
 import { ACCESS_OFFSET, BLOCKING_HEIGHT, GRID_CELL, WALKWAY_PASS, WALKWAY_WARN } from './thresholds'
@@ -76,6 +76,13 @@ function stripOutside(p: Vec2, q: Vec2, centre: Vec2, depth: number): Quad {
   return [p, q, { x: q.x + n.x * depth, y: q.y + n.y * depth }, { x: p.x + n.x * depth, y: p.y + n.y * depth }]
 }
 
+function sideName(scene: Scene, centre: Vec2, strip: Quad): string {
+  const at = quadCentre(strip)
+  const length = Math.hypot(at.x - centre.x, at.y - centre.y)
+  const index = wallAhead(scene.room, at, { x: (at.x - centre.x) / length, y: (at.y - centre.y) / length })
+  return index === null ? 'side' : `side facing ${wallRefOf(scene.room, scene.room.corners[index]!.id)}`
+}
+
 /** The strip of floor beside each long side of a bed, where you stand to get in. */
 function bedEndpoints(scene: Scene): Endpoint[] {
   return scene.boxes
@@ -88,9 +95,8 @@ function bedEndpoints(scene: Scene): Endpoint[] {
       const strips = sides
         .map(([p, q]) => stripOutside(p, q, centre, ACCESS_OFFSET))
         .sort((s, t) => quadCentre(s).y - quadCentre(t).y || quadCentre(s).x - quadCentre(t).x)
-      return strips
-        .filter((s) => quadOutsideRoom(s, scene.room) === 0)
-        .map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: b.label, goal, sourceId: b.sourceId }))
+      const open = strips.filter((s) => quadOutsideRoom(s, scene.room) === 0)
+      return open.map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: open.length > 1 ? `${b.label} (${sideName(scene, centre, goal)})` : b.label, goal, sourceId: b.sourceId }))
     })
 }
 

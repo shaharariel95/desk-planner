@@ -46,6 +46,18 @@ describe('walkway', () => {
     expect(turned?.value).toBeGreaterThan(25)
   })
 
+  it('names which side of a bed it means, by the wall that side faces, when both sides are open', () => {
+    const queen = { id: 'bed', kind: 'bed-queen' as const, label: 'Queen bed', y: 0, w: 160, d: 200, h: 50 }
+    const middle = walkwayChecks(resolveScene(corridorRoom([testItem({ ...queen, x: 70 })])))
+    expect(middle.map((c) => c.title)).toEqual([
+      'Walkway: Door on the front wall to Queen bed (side facing the left wall)',
+      'Walkway: Door on the front wall to Queen bed (side facing the right wall)',
+    ])
+    expect(middle[0]!.message).toContain('to the Queen bed (side facing the left wall):')
+    const corner = walkwayChecks(resolveScene(corridorRoom([testItem({ ...queen, x: 0 })])))
+    expect(corner.map((c) => c.title)).toEqual(['Walkway: Door on the front wall to Queen bed'])
+  })
+
   it('does not route through the bed to reach its far side', () => {
     const layout = corridorRoom([
       testItem({ id: 'bed', kind: 'bed-queen', label: 'Queen bed', x: 0, y: 0, w: 160, d: 200, h: 50 }),
