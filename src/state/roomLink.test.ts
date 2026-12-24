@@ -52,6 +52,16 @@ describe('room links', () => {
     expect(doc).toContain('zlib.compress(data, 9, wbits=-15)')
   })
 
+  it('opens the link printed by the JavaScript snippet in llms.txt, run as it is', async () => {
+    const code = /```js\n([\s\S]*?)```/.exec(doc)?.[1] ?? ''
+    const printed: string[] = []
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...args: string[]) => (log: { log: (s: string) => void }) => Promise<void>
+    await new AsyncFunction('console', code)({ log: (s) => void printed.push(s) })
+    const hash = /#z=[A-Za-z0-9_-]+$/.exec(printed[0] ?? '')?.[0] ?? ''
+    const r = await decodeZippedRoomLink(roomZipFromHash(hash)!)
+    expect(r.ok && r.state.layout.items.map((i) => i.kind)).toEqual(['bed-double'])
+  })
+
   it('reads a pasted room: plain JSON, a fenced JSON block, or a whole link', async () => {
     const json = JSON.stringify(spec, null, 2)
     const pasted = [
