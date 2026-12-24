@@ -110,6 +110,11 @@
   background: linear-gradient(var(--graphite-soft), var(--graphite-soft)) center / 100% 1px no-repeat;
 }
 
+.agent-link {
+  color: var(--ink);
+  font-size: var(--step--1);
+}
+
 .app-header h1:focus:not(:focus-visible) {
   outline: none;
 }

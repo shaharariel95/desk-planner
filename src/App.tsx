@@ -19,6 +19,7 @@ import { PHONE_QUERY, useMediaQuery } from './ui/useMediaQuery'
 import { NewPlanDialog } from './ui/NewPlanDialog'
 import { InsertRail } from './ui/insert/InsertRail'
 import { Panel } from './ui/Panel'
+import { AgentLink } from './ui/AgentLink'
 import { AiDialog } from './ui/AiDialog'
 import { ShareDialog } from './ui/ShareDialog'
 import { StatusMessage } from './ui/StatusMessage'
@@ -235,6 +236,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
         <h1 ref={appHeading} tabIndex={-1}>
           Desk Planner
         </h1>
+        <AgentLink />
         <Toolbar
           canUndo={canUndo}
           canRedo={canRedo}

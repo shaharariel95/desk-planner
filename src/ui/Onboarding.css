@@ -5,6 +5,10 @@
   padding: 1.25rem 1rem 2rem;
 }
 
+.onboarding-agent {
+  margin: 0 0 0.75rem;
+}
+
 .onboarding-header {
   display: flex;
   flex-wrap: wrap;
