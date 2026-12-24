@@ -283,7 +283,14 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       </main>
       {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
       {usingAi && (
-        <AiDialog brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin))} onClose={() => setUsingAi(false)} />
+        <AiDialog
+          brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin))}
+          onOpen={({ layout, person, power }) => {
+            dispatch({ type: 'replacePlan', layout, person, power, compare: null })
+            setNotice(null)
+          }}
+          onClose={() => setUsingAi(false)}
+        />
       )}
       {choosingPlan && (
         <NewPlanDialog
