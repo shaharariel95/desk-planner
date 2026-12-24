@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { consoleGreeting } from './consoleGreeting'
 import { hasPlanLink, loadInitial } from './state/persistence'
 import { CrashFallback } from './ui/CrashFallback'
 import { ErrorBoundary } from './views/three/ErrorBoundary'
@@ -15,6 +16,8 @@ function storage(): Pick<Storage, 'getItem'> {
 }
 
 const hash = window.location.hash
+
+console.info(consoleGreeting(window.location.origin))
 
 window.addEventListener('hashchange', () => {
   if (hasPlanLink(window.location.hash)) {

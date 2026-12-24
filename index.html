@@ -6,10 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Plan a room and a multi-computer desk setup to scale, in centimetres. See door swings, walkways and overlaps checked with real numbers." />
     <meta name="theme-color" content="#e9edec" />
+    <link rel="describedby" type="text/plain" href="/llms.txt" />
     <title>Desk Planner</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap">
+        <h1>Desk Planner</h1>
+        <p>A free, to-scale planner for a room and a multi-computer desk setup, in centimetres. It runs in the browser and needs JavaScript.</p>
+        <p>AI assistants: read https://desk.shaharariel.dev/llms.txt to learn how to give someone a room as a link that opens here.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
