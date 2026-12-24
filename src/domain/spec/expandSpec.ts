@@ -6,13 +6,12 @@ import { turnedBounds } from '../geometry/shape'
 import type { Computer, FurnitureItem, FurnitureKind, Layout, Monitor, Opening, Room, Rotation, Vec2, Wall, WallFeature, Workstation } from '../model'
 import { workstationSize } from '../workstation'
 import { pointOnWall, rectRoom, roomWalls, wallBearing, wallFrame, type WallInfo } from '../walls'
-import { kindFrom, roomSpecSchema, toCentimetres, type RoomSpec, type SpecDesk, type SpecItem, type SpecMonitor, type SpecPlace } from './roomSpec'
+import { kindFrom, roomSpecSchema, STANDING, toCentimetres, type RoomSpec, type SpecDesk, type SpecItem, type SpecMonitor, type SpecPlace } from './roomSpec'
 
 export type ExpandResult = { ok: true; layout: Layout } | { ok: false; error: string }
 
 const DEFAULT_HEIGHT = 250
 const ABOVE_GAP = 30
-const STANDING = { min: 65, max: 125 }
 /** Width of a 16:9 panel per inch of diagonal, in cm. */
 const CM_WIDE_PER_INCH = (2.54 * 16) / Math.hypot(16, 9)
 
@@ -296,12 +295,23 @@ function computerFrom(kind: Computer['kind'], index: number): Computer {
   return { ...COMPUTER_DEFAULTS[kind], id: `computer-${index + 1}`, label: `Computer ${index + 1}` }
 }
 
+function standingRange(standing: Exclude<SpecDesk['standing'], false | undefined>, where: string): { min: number; max: number } {
+  if (standing === true) {
+    return { ...STANDING }
+  }
+  const range = { min: standing.lowest ?? STANDING.min, max: standing.highest ?? STANDING.max }
+  if (range.min >= range.max) {
+    fail(`${where}: the standing desk's lowest height (${range.min}) must be below its highest (${range.max})`)
+  }
+  return range
+}
+
 function deskFrom(room: Room, spec: SpecDesk, index: number, name: Name, registry: Registry, findWall: WallFind): Workstation {
   const where = `desks[${index}]`
   const base = defaultWorkstation(name.id, { x: 0, y: 0 })
   const width = spec.width ?? base.desk.width
   const depth = spec.depth ?? base.desk.depth
-  const height = spec.standing ? { ...STANDING } : (spec.height ?? (typeof base.desk.height === 'number' ? base.desk.height : 74))
+  const height = spec.standing ? standingRange(spec.standing, where) : (spec.height ?? (typeof base.desk.height === 'number' ? base.desk.height : 74))
   const ws: Workstation = {
     ...base,
     label: spec.label ?? (index === 0 ? 'Workstation' : `Workstation ${index + 1}`),
@@ -310,6 +320,7 @@ function deskFrom(room: Room, spec: SpecDesk, index: number, name: Name, registr
       width,
       depth,
       height,
+      material: spec.material ?? base.desk.material,
       legs: { ...base.desk.legs, type: spec.standing ? 'sitstand' : base.desk.legs.type, depth: Math.max(1, depth - 10) },
     },
     monitors: (spec.monitors ?? []).map(monitorFrom),

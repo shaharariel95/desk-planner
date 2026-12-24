@@ -5,7 +5,7 @@ import { turnedBounds } from '../geometry/shape'
 import type { FurnitureItem, Layout, Monitor, Opening, Rotation, Wall, Workstation } from '../model'
 import { workstationSize } from '../workstation'
 import { isRectangle, roomWalls, wallBearing, type WallInfo } from '../walls'
-import { SPEC_VERSION, type RoomSpec, type SpecDesk, type SpecItem, type SpecMonitor, type SpecPlace } from './roomSpec'
+import { SPEC_VERSION, STANDING, type RoomSpec, type SpecDesk, type SpecItem, type SpecMonitor, type SpecPlace } from './roomSpec'
 
 /** How far from a wall something may stand and still be written as against it. */
 const NEAR_WALL = 30
@@ -81,8 +81,10 @@ export function exportSpec(layout: Layout): RoomSpec {
     if (typeof ws.desk.height === 'number') {
       Object.assign(out, differing({ height: ws.desk.height }, { height: base.desk.height as number }))
     } else {
-      out.standing = true
+      const { min, max } = ws.desk.height
+      out.standing = min === STANDING.min && max === STANDING.max ? true : { lowest: min, highest: max }
     }
+    Object.assign(out, differing({ material: ws.desk.material }, base.desk))
     if (ws.monitors.length > 0) {
       out.monitors = ws.monitors.map(monitor)
     }

@@ -71,6 +71,20 @@ describe('exportSpec', () => {
     ])
   })
 
+  it('writes a desk material and a standing range only when they differ from the defaults', () => {
+    const layout = expand({
+      room: { width: 400, depth: 300 },
+      desks: [
+        { id: 'a', wall: 'back', material: 'steel-frame', standing: { lowest: 60, highest: 120 } },
+        { id: 'b', wall: 'front', standing: true },
+      ],
+    })
+    const [a, b] = exportSpec(layout).desks!
+    expect(a).toMatchObject({ material: 'steel-frame', standing: { lowest: 60, highest: 120 } })
+    expect(b).not.toHaveProperty('material')
+    expect(b!.standing).toBe(true)
+  })
+
   it('writes a room that is not a rectangle as corners with its wall names', () => {
     const corners: [number, number][] = [[0, 0], [300, 0], [300, 200], [150, 200], [150, 300], [0, 300]]
     const layout = expand({ room: { corners, names: ['Window wall'] }, windows: [{ wall: 'window', at: 50 }] })

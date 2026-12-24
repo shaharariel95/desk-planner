@@ -50,7 +50,8 @@ const desk = place.extend({
   width: positive.optional(),
   depth: positive.optional(),
   height: positive.optional(),
-  standing: z.boolean().optional(),
+  material: z.enum(['chipboard', 'plywood', 'steel-frame']).optional(),
+  standing: z.union([z.boolean(), z.object({ lowest: positive.optional(), highest: positive.optional() })]).optional(),
   monitors: z.array(monitor).max(4).optional(),
   computers: z.array(z.enum(['tower', 'mini', 'laptop'])).max(4).optional(),
   chair: z.boolean().optional(),
@@ -146,7 +147,10 @@ export function kindFrom(text: string): FurnitureKind | null {
 
 export const SPEC_KINDS = KINDS
 
-const LENGTH_KEYS: ReadonlySet<string> = new Set(['width', 'depth', 'height', 'at', 'gap', 'w', 'd', 'h', 'z', 'sill', 'x', 'y'])
+/** The height range of `standing: true`, in cm. */
+export const STANDING = { min: 65, max: 125 } as const
+
+const LENGTH_KEYS: ReadonlySet<string> = new Set(['width', 'depth', 'height', 'at', 'gap', 'w', 'd', 'h', 'z', 'sill', 'x', 'y', 'lowest', 'highest'])
 const CM_PER_IN = 2.54
 
 /** Turns an inch spec into centimetres, so the rest of the expansion only sees cm. */
