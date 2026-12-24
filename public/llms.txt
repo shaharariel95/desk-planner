@@ -30,10 +30,11 @@ An assistant can design a room for someone by writing a short JSON room spec and
 The link opens the room straight away, with every check run on it. It doesn't replace a plan the person saved until they change the room.
 If something in the spec is wrong, the app opens their saved plan instead and names the first problem, such as `items[2] (plant): 'bed' matches 2 things; give them ids and use one`.
 
-Long links are hard to get right by hand and some chats cut them off, so for a big room (more than about 1,500 characters of link) do one of these instead:
+Always give a link: it is the best way back for any room, small or big, because the person only has to click it. Choose it in this order:
 
-- If you can run code, give a compressed link: `https://desk.shaharariel.dev/#z=` followed by the spec JSON compressed with raw DEFLATE (no zlib header) and written in URL-safe base64 without padding. In Python: `base64.urlsafe_b64encode(zlib.compress(data, 9, wbits=-15)).rstrip(b"=")`. In JavaScript: `CompressionStream('deflate-raw')`. This is about a ninth of the length.
-- Otherwise, give the spec as a JSON code block and tell the person to paste it into "Use with AI", under "Open its answer". Pasting has no length limit.
+1. If you can run code, give a compressed link: `https://desk.shaharariel.dev/#z=` followed by the spec JSON compressed with raw DEFLATE (no zlib header) and written in URL-safe base64 without padding. In Python: `base64.urlsafe_b64encode(zlib.compress(data, 9, wbits=-15)).rstrip(b"=")`. In JavaScript: `CompressionStream('deflate-raw')`. It is about a ninth of the length of a `#r=` link.
+2. Otherwise, give a `#r=` link as above.
+3. Only if that link would be very long (more than about 1,500 characters, where it is easy to get a character wrong and some chats cut it off), also give the spec as a JSON code block and tell the person they can paste it into "Use with AI", under "Open its answer", if the link doesn't open. Pasting has no length limit.
 
 People can press "Use with AI", then "Copy for AI", to paste their current room into a chat: it gives the room as a spec, plus every check that isn't passing, with its value and limit.
 
