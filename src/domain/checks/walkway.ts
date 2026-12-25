@@ -15,6 +15,8 @@ interface Endpoint<G extends Vec2 | Quad = Vec2 | Quad> {
   label: string
   goal: G
   sourceId: string
+  /** The box being walked up to, which doesn't narrow its own route. */
+  beside?: SceneBox
 }
 
 function along(scene: Scene, wall: Wall, p: Vec2): number {
@@ -96,7 +98,7 @@ function bedEndpoints(scene: Scene): Endpoint[] {
         .map(([p, q]) => stripOutside(p, q, centre, ACCESS_OFFSET))
         .sort((s, t) => quadCentre(s).y - quadCentre(t).y || quadCentre(s).x - quadCentre(t).x)
       const open = strips.filter((s) => quadOutsideRoom(s, scene.room) === 0)
-      return open.map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: open.length > 1 ? `${b.label} (${sideName(scene, centre, goal)})` : b.label, goal, sourceId: b.sourceId }))
+      return open.map((goal, i) => ({ id: `${b.sourceId}#${i}`, label: open.length > 1 ? `${b.label} (${sideName(scene, centre, goal)})` : b.label, goal, sourceId: b.sourceId, beside: b }))
     })
 }
 
@@ -124,12 +126,12 @@ export function walkwayChecks(scene: Scene): CheckResult[] {
   if (starts.length === 0 || starts.length + beds.length < 2) {
     return results
   }
-  const shapes = scene.boxes.filter((b) => b.role !== 'rug' && b.role !== 'chair' && b.box.z < BLOCKING_HEIGHT).map((b) => b.shape)
-  const grid = buildClearance(scene.room, { shapes, segments }, GRID_CELL)
+  const blockers = scene.boxes.filter((b) => b.role !== 'rug' && b.role !== 'chair' && b.box.z < BLOCKING_HEIGHT)
+  const grid = buildClearance(scene.room, { shapes: blockers.map((b) => b.shape), segments }, GRID_CELL)
   starts.forEach((start, i) => {
     const targets = [...starts.slice(i + 1), ...beds]
     for (const target of targets) {
-      const path = widestPath(grid, start.goal, target.goal)
+      const path = widestPath(grid, start.goal, target.goal, target.beside && blockers.indexOf(target.beside))
       const base = {
         id: `walkway:${start.id}:${target.id}`,
         title: `Walkway: ${start.label} to ${target.label}`,
