@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { CUSTOM_MONITOR, MAX_MONITORS, MONITORS, monitorById, resolveMonitorSpec, type CatalogueMonitor } from '../data/monitors'
-import type { Monitor, MonitorSpec, Workstation } from '../domain/model'
+import { angleFacingYou } from '../domain/facing'
+import { MAX_MONITOR_ANGLE, type Monitor, type MonitorSpec, type Workstation } from '../domain/model'
 import type { Action, EditorState } from '../state/actions'
 import { LengthInput } from './LengthInput'
 import { NumberField } from './NumberField'
@@ -66,7 +67,12 @@ export function MonitorsForm({ state, workstation: ws, dispatch }: MonitorsFormP
             update({ custom: { ...custom, ...patch } })
           }
         }
-        const chooseModel = (value: string): void => {
+        const facing = angleFacingYou(ws, m.id, state.person)
+        const turnTo = (deg: number): void => {
+          const angle = Math.min(MAX_MONITOR_ANGLE, Math.max(0, Math.round(deg)))
+          update({ angle: angle === 0 ? undefined : angle })
+        }
+        const chooseModel =(value: string): void => {
           if (value === CUSTOM) {
             update({ catalogueId: undefined, custom: m.custom ?? (source ? specOf(source) : CUSTOM_MONITOR) })
           } else {
@@ -122,6 +128,16 @@ export function MonitorsForm({ state, workstation: ws, dispatch }: MonitorsFormP
                 onChange={(orientation) => update({ orientation })}
               />
             </div>
+            {facing === null ? (
+              ws.monitors.length > 1 && <p className="hint">This one is straight in front of you.</p>
+            ) : (
+              <div className="field-row field-row-end">
+                <NumberField label="Turned towards you" unit="°" min={0} max={MAX_MONITOR_ANGLE} value={m.angle ?? 0} onChange={(v) => turnTo(v ?? 0)} />
+                <button type="button" onClick={() => turnTo(facing)}>
+                  Face me
+                </button>
+              </div>
+            )}
             <button type="button" className="quiet" onClick={() => dispatch({ type: 'removeMonitor', workstationId: ws.id, id: m.id })}>
               Remove monitor {index + 1}{spec ? ` (${spec.label})` : ''}
             </button>

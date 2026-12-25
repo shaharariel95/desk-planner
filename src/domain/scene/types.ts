@@ -42,6 +42,8 @@ export interface LocalPart {
   label: string
   /** Local coordinates: x along the desk from its left end seen from the chair, y from the back edge toward the user. */
   box: Box3
+  /** Degrees the box is turned about its own centre, clockwise from above. */
+  turn?: number
   watts?: number
   kg?: number
 }
@@ -50,7 +52,10 @@ export interface SceneMonitor {
   id: string
   label: string
   diagonalIn: number
+  /** The panel before its turn. */
   panel: Box3
+  /** Degrees the panel is turned about its own centre: positive on the right, negative on the left. */
+  turn: number
   mount: Monitor['mount']
   stand: { minTop: number; maxTop: number } | null
   standAssumed: boolean
@@ -78,6 +83,8 @@ export interface SceneWorkstation {
   parts: LocalPart[]
   supports: number[]
   monitors: SceneMonitor[]
+  /** Where the person sits, along the desk from its left end. */
+  seat: number
   chair: Box3 | null
 }
 

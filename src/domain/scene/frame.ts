@@ -41,6 +41,11 @@ export function localToRoomShape(box: Box2, size: Size, placement: Workstation['
   return [at(box.x, box.y), at(box.x + box.w, box.y), at(box.x + box.w, box.y + box.d), at(box.x, box.y + box.d)]
 }
 
+export function localQuadToRoom(q: Quad, size: Size, placement: Workstation['placement']): Quad {
+  const [a, b, c, d] = q
+  return [pointToRoom(a, size, placement), pointToRoom(b, size, placement), pointToRoom(c, size, placement), pointToRoom(d, size, placement)]
+}
+
 export function localToRoom(box: Box3, size: Size, placement: Workstation['placement']): Box3 {
   const b = quadBounds(localToRoomShape(box, size, placement))
   return { x: b.x, y: b.y, z: box.z, w: b.w, d: b.d, h: box.h }

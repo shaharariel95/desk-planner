@@ -3,8 +3,9 @@ import { defaultPerson } from '../../data/workstation'
 import { WALL_FEATURE_LABEL, type Door, type FurnitureItem, type Layout, type Person, type Room, type Vec2, type Wall } from '../model'
 import { pointOnWall, wallBearing, wallFrame } from '../walls'
 import { workstationSize } from '../workstation'
-import { localToRoomShape } from './frame'
-import { layoutWorkstation } from './workstationLayout'
+import { normaliseAngle } from '../geometry/angle'
+import { localQuadToRoom, localToRoomShape } from './frame'
+import { layoutWorkstation, partShape } from './workstationLayout'
 import type { Scene, SceneBox, SceneDoor } from './types'
 
 function vec(x: number, y: number): Vec2 {
@@ -113,8 +114,8 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
     const shape = localToRoomShape({ x: 0, y: 0, w: size.w, d: size.d }, size, ws.placement)
     scene.workstations.push({ ...local, footprint: quadBounds(shape), shape })
     for (const part of local.parts) {
-      const partShape = localToRoomShape(part.box, size, ws.placement)
-      const b = quadBounds(partShape)
+      const turnedShape = part.turn ? localQuadToRoom(partShape(part), size, ws.placement) : localToRoomShape(part.box, size, ws.placement)
+      const b = quadBounds(turnedShape)
       scene.boxes.push({
         id: part.id,
         sourceId: ws.id,
@@ -122,8 +123,8 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
         label: part.label,
         kind: null,
         box: { ...b, z: part.box.z, h: part.box.h },
-        shape: partShape,
-        angle: ws.placement.rotation,
+        shape: turnedShape,
+        angle: normaliseAngle(ws.placement.rotation + (part.turn ?? 0)),
         workstationId: ws.id,
       })
     }

@@ -140,12 +140,16 @@ export interface MonitorSpec {
   usbcUpstream?: 'data' | 'video+power'
 }
 
+export const MAX_MONITOR_ANGLE = 60
+
 export interface Monitor {
   id: string
   catalogueId?: string
   custom?: MonitorSpec
   mount: 'stand' | 'arm'
   orientation: 'landscape' | 'portrait'
+  /** Whole degrees it is turned in towards the person, 0–60. Missing = straight. */
+  angle?: number
 }
 
 export interface Computer {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { CompareState, EditorState } from '../state/actions'
-import type { Layout, Person, PowerSettings, Room } from './model'
+import { MAX_MONITOR_ANGLE, type Layout, type Person, type PowerSettings, type Room } from './model'
 import { isValidRoom } from './geometry/polygon'
 import { MAX_CORNERS, rectRoom } from './walls'
 import type { Units } from './units'
@@ -163,6 +163,7 @@ const monitor = z.object({
   custom: monitorSpec.optional(),
   mount: z.enum(['stand', 'arm']),
   orientation: z.enum(['landscape', 'portrait']),
+  angle: z.number().int().min(0).max(MAX_MONITOR_ANGLE).optional(),
 })
 
 const computer = z.object({
