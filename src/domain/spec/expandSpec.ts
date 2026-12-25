@@ -279,6 +279,10 @@ function monitorFrom(m: SpecMonitor, index: number): Monitor {
   if (spec.portrait) {
     base.orientation = 'portrait'
   }
+  const angle = Math.round(spec.angle ?? 0)
+  if (angle > 0) {
+    base.angle = angle
+  }
   const model = spec.model ? MONITORS.find((x) => x.id === spec.model) : undefined
   if (model) {
     return { ...base, catalogueId: model.id }

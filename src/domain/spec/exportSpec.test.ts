@@ -71,6 +71,11 @@ describe('exportSpec', () => {
     ])
   })
 
+  it('writes the angle of a turned monitor', () => {
+    const monitors = ['dell-u2724d', { model: 'dell-u2724d', angle: 35 }]
+    expect(exportSpec(expand({ room: { width: 400, depth: 300 }, desks: [{ wall: 'back', monitors }] })).desks![0]!.monitors).toEqual(monitors)
+  })
+
   it('writes a desk material and a standing range only when they differ from the defaults', () => {
     const layout = expand({
       room: { width: 400, depth: 300 },

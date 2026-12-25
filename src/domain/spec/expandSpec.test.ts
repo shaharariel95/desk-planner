@@ -191,6 +191,12 @@ describe('expandSpec: desks', () => {
     expect(ws.placement.rotation).toBe(90)
   })
 
+  it('turns a monitor towards the person, in whole degrees up to 60', () => {
+    const angles = (monitors: unknown[]) => layoutOf({ room, desks: [{ wall: 'back', monitors }] }).workstations[0]!.monitors.map((m) => m.angle)
+    expect(angles([27, { size: 27, angle: 35 }, { model: 'dell-u2724d', angle: 12.6 }, { size: 40, angle: 0 }])).toEqual([undefined, 35, 13, undefined])
+    expect(errorOf({ room, desks: [{ wall: 'back', monitors: [{ size: 27, angle: 90 }] }] })).toContain('desks[0].monitors[0]')
+  })
+
   it('takes the desk material and a standing desk range', () => {
     const ws = layoutOf({ room, desks: [{ wall: 'back', material: 'plywood', standing: { lowest: 60 } }] }).workstations[0]!
     expect(ws.desk.material).toBe('plywood')
