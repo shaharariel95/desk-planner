@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon, roomPolygon } from '../geometry/polygon'
+import { turnedBounds, turnPoint } from '../geometry/shape'
 import { resolveScene } from '../scene/resolveScene'
 import { rectRoom } from '../walls'
 import { corridorRoom, demoAfterWs, lRoom, patioRoom, testItem } from './testLayouts'
@@ -121,5 +122,92 @@ describe('walkway from a patio door', () => {
     const open = walkwayChecks(resolveScene(doorway))[0]
     expect(patio?.title).toContain('Patio door on the back wall')
     expect(patio?.value).toBe(open?.value)
+  })
+})
+
+describe('walkway to a bed', () => {
+  /** An 800 × 800 room with a door at the front left, and items given by their centre. */
+  const bigRoom = (items: ReturnType<typeof testItem>[]) => ({
+    ...corridorRoom(items),
+    room: rectRoom(800, 800, 250),
+    openings: [{ kind: 'door' as const, id: 'door', wall: 'front' as const, offset: 650, width: 100, height: 200, hinge: 'start' as const, swing: 'in' as 'in' | 'out' }],
+  })
+  const centred = (id: string, cx: number, cy: number, w: number, d: number, rotation = 0) => {
+    const bounds = turnedBounds(w, d, rotation)
+    return testItem({ id, x: cx - bounds.w / 2, y: cy - bounds.d / 2, w, d, h: 200, rotation })
+  }
+  const single = (rotation = 0) => ({ ...centred('bed', 400, 400, 90, 200, rotation), kind: 'bed-single' as const, label: 'Single bed', h: 50 })
+  /** Something as long as the bed, `gap` cm from its left (-1) or right (1) side and turned with it. */
+  const beside = (id: string, side: -1 | 1, gap: number, rotation = 0) => {
+    const off = turnPoint({ x: side * (45 + gap + 30), y: 0 }, rotation)
+    return centred(id, 400 + off.x, 400 + off.y, 60, 200, rotation)
+  }
+  const statuses = (items: ReturnType<typeof testItem>[]) => walkwayChecks(resolveScene(bigRoom(items))).map((c) => c.status)
+
+  it.each([0, 15, 30, 45, 90, 200])('passes on both sides when the bed stands alone, turned %i°', (rotation) => {
+    expect(statuses([single(rotation)])).toEqual(['pass', 'pass'])
+  })
+
+  it.each([
+    [0, 40, 'fail'],
+    [0, 55, 'fail'],
+    [0, 65, 'warn'],
+    [0, 72, 'warn'],
+    [0, 85, 'pass'],
+    [30, 40, 'fail'],
+    [30, 65, 'warn'],
+    [30, 85, 'pass'],
+    [45, 55, 'fail'],
+    [45, 70, 'warn'],
+  ] as const)('turned %i°, judges a %i cm gap beside a wardrobe as a %s and leaves the open side passing', (rotation, gap, status) => {
+    const results = walkwayChecks(resolveScene(bigRoom([single(rotation), beside('wardrobe', 1, gap, rotation)])))
+    const narrow = results.filter((c) => c.status !== 'pass')
+    expect(results.map((c) => c.status).sort()).toEqual(['pass', status].sort())
+    if (narrow[0]) {
+      expect(Math.abs(narrow[0].value! - gap)).toBeLessThanOrEqual(3)
+    }
+  })
+
+  it.each([
+    [40, 'fail'],
+    [55, 'fail'],
+    [68, 'warn'],
+    [80, 'pass'],
+  ] as const)('judges a %i cm gap between the bed and a wall as a %s', (gap, status) => {
+    const layout = bigRoom([{ ...single(), x: 800 - 90 - gap }])
+    expect(walkwayChecks(resolveScene(layout)).map((c) => c.status)).toEqual(['pass', status])
+  })
+
+  it('warns on both beds about a 65 cm gap between them', () => {
+    const other = { ...single(), id: 'bed2', x: single().x + 90 + 65 }
+    expect(statuses([single(), other])).toEqual(['pass', 'warn', 'warn', 'pass'])
+  })
+
+  it('counts a narrow point between the foot of the bed and a wall on the way to the far side', () => {
+    const layout = bigRoom([{ ...single(), y: 800 - 200 - 50 }, centred('blocker', 400, 275, 60, 550)])
+    const far = walkwayChecks(resolveScene(layout))[1]
+    expect(far?.status).toBe('fail')
+    expect(Math.abs(far!.value! - 50)).toBeLessThanOrEqual(3)
+  })
+
+  it('still reports a narrow point elsewhere on the route', () => {
+    const swingOut = bigRoom([])
+    swingOut.openings[0]!.swing = 'out'
+    const layout = { ...swingOut, items: [single(30), centred('w1', 167.5, 620, 335, 60), centred('w2', 602.5, 620, 395, 60)] }
+    const results = walkwayChecks(resolveScene(layout))
+    expect(results.map((c) => c.status)).toEqual(['warn', 'warn'])
+    for (const c of results) {
+      expect(c.message).toMatch(/at 3\d\d, (59|6\d|65)\d? cm/)
+    }
+  })
+
+  it('fails the side that nothing can reach, and only that one', () => {
+    const boxedIn = [
+      beside('wardrobe', 1, 60),
+      centred('head', 475, 270, 180, 60),
+      centred('foot', 475, 530, 180, 60),
+    ]
+    expect(statuses([single(), ...boxedIn])).toEqual(['pass', 'fail'])
+    expect(walkwayChecks(resolveScene(bigRoom([single(), ...boxedIn])))[1]?.message).toContain('No path')
   })
 })

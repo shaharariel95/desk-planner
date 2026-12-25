@@ -12,6 +12,10 @@ export interface ClearanceGrid {
   cell: number
   /** Distance (cm) from each cell centre to the nearest obstacle; 0 = blocked. */
   clearance: Float32Array
+  /** Index in `Obstacles.shapes` of that nearest obstacle; -1 for a segment or none. */
+  nearest: Int32Array
+  /** Distance (cm) to the nearest obstacle other than `nearest`. */
+  second: Float32Array
 }
 
 export interface Obstacles {
@@ -31,6 +35,8 @@ export function buildClearance(room: Room, obstacles: Obstacles, cell: number): 
   const cols = Math.max(1, Math.ceil(bounds.w / cell))
   const rows = Math.max(1, Math.ceil(bounds.d / cell))
   const clearance = new Float32Array(cols * rows)
+  const nearest = new Int32Array(cols * rows).fill(-1)
+  const second = new Float32Array(cols * rows)
   const shapes = obstacles.shapes.map((s) => ({ s, bounds: quadBounds(s), straight: isStraight(s) }))
   const floor = roomPolygon(room)
   for (let r = 0; r < rows; r++) {
@@ -40,20 +46,35 @@ export function buildClearance(room: Room, obstacles: Obstacles, cell: number): 
         continue
       }
       let best = Infinity
-      for (const { s, bounds, straight } of shapes) {
+      let next = Infinity
+      let owner = -1
+      const add = (distance: number, index: number): void => {
+        if (distance < best) {
+          next = best
+          best = distance
+          owner = index
+        } else {
+          next = Math.min(next, distance)
+        }
+      }
+      for (const [index, { s, bounds, straight }] of shapes.entries()) {
         // The straight box is never farther than the shape it holds, so it can rule a shape out.
         const near = pointBoxDistance(p, bounds)
-        if (near < best) {
-          best = Math.min(best, straight ? near : pointQuadDistance(p, s))
+        if (near < next) {
+          add(straight ? near : pointQuadDistance(p, s), index)
         }
       }
       for (const [a, b] of obstacles.segments) {
-        best = Math.min(best, pointSegmentDistance(p, a, b))
+        add(pointSegmentDistance(p, a, b), -1)
       }
-      clearance[r * cols + c] = best === Infinity ? Math.max(bounds.w, bounds.d) : best
+      const open = Math.max(bounds.w, bounds.d)
+      const idx = r * cols + c
+      clearance[idx] = best === Infinity ? open : best
+      second[idx] = next === Infinity ? open : next
+      nearest[idx] = owner
     }
   }
-  return { origin: { x: bounds.x, y: bounds.y }, cols, rows, cell, clearance }
+  return { origin: { x: bounds.x, y: bounds.y }, cols, rows, cell, clearance, nearest, second }
 }
 
 function cellIndex(grid: ClearanceGrid, p: Vec2): number | null {
@@ -150,8 +171,10 @@ function regionCells(grid: ClearanceGrid, region: Quad): Uint8Array {
 /**
  * Maximin path: the route whose narrowest point is as wide as possible. Width = 2 × clearance.
  * A region goal is reached on entering it, and its own (often narrow) cells don't count.
+ * `beside` is the shape being walked up to: it only narrows the route together with something
+ * else, as the gap between the two. The region's cells do count then.
  */
-export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad): { width: number; bottleneck: Vec2 } | null {
+export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad, beside?: number): { width: number; bottleneck: Vec2 } | null {
   const region = Array.isArray(to) ? (to as Quad) : null
   const start = cellIndex(grid, from)
   const goalCell = region ? null : cellIndex(grid, to as Vec2)
@@ -160,10 +183,16 @@ export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad): { 
   }
   const inRegion = region ? regionCells(grid, region) : null
   const isGoal = (idx: number): boolean => (inRegion ? inRegion[idx] === 1 : idx === goalCell)
-  const { cols, rows, clearance } = grid
+  const { cols, rows, clearance, nearest, second } = grid
+  // Rounded to 32 bits like `best`, or a cell could look like an improvement on itself forever.
+  const space = (idx: number): number => {
+    const own = clearance[idx] ?? 0
+    return own > 0 && beside !== undefined && nearest[idx] === beside ? Math.fround((own + (second[idx] ?? 0)) / 2) : own
+  }
+  const freeEntry = region !== null && beside === undefined
   const best = new Float32Array(cols * rows).fill(-1)
   const via = new Int32Array(cols * rows).fill(-1)
-  const startClear = clearance[start] ?? 0
+  const startClear = space(start)
   if (startClear <= 0) {
     return null
   }
@@ -190,8 +219,8 @@ export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad): { 
           continue
         }
         const n = nr * cols + nc
-        const own = clearance[n] ?? 0
-        const w = region && isGoal(n) ? (own > 0 ? width : 0) : Math.min(width, own)
+        const own = space(n)
+        const w = freeEntry && isGoal(n) ? (own > 0 ? width : 0) : Math.min(width, own)
         if (w > 0 && w > (best[n] ?? -1)) {
           best[n] = w
           via[n] = idx
@@ -204,9 +233,9 @@ export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad): { 
   if (reached <= 0) {
     return null
   }
-  let narrowest = region ? (via[goal] ?? start) : goal
+  let narrowest = freeEntry ? (via[goal] ?? start) : goal
   for (let i = narrowest; i !== -1; i = via[i] ?? -1) {
-    if ((clearance[i] ?? 0) < (clearance[narrowest] ?? 0)) {
+    if (space(i) < space(narrowest)) {
       narrowest = i
     }
   }
