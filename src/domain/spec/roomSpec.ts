@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { FurnitureKind } from '../model'
+import { MAX_MONITOR_ANGLE, type FurnitureKind } from '../model'
 
 // Must run before any schema is built: zod probes `new Function` then, which the CSP (no unsafe-eval) reports.
 z.config({ jitless: true })
@@ -41,7 +41,13 @@ const item = place.extend({
 const monitor = z.union([
   z.string(),
   positive,
-  z.object({ model: z.string().optional(), size: positive.optional(), arm: z.boolean().optional(), portrait: z.boolean().optional() }),
+  z.object({
+    model: z.string().optional(),
+    size: positive.optional(),
+    arm: z.boolean().optional(),
+    portrait: z.boolean().optional(),
+    angle: z.number().min(0).max(MAX_MONITOR_ANGLE).optional(),
+  }),
 ])
 
 const desk = place.extend({

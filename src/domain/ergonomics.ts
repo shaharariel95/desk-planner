@@ -1,4 +1,5 @@
-import type { Person } from './model'
+import { turnPoint } from './geometry/shape'
+import type { Person, Vec2 } from './model'
 import type { SceneMonitor, SceneWorkstation } from './scene/types'
 
 /**
@@ -15,8 +16,15 @@ export function seatedEyeHeight(person: Person): number {
   return person.seatHeight + EYE_ABOVE_SEAT_RATIO * person.stature
 }
 
-/** Horizontal distance (cm) from the eyes, `eyeBeyondDeskEdge` outside the desk front, to the screen surface. */
+/** The way from the middle of the screen to the eyes, seen from the screen: `ahead` of it and off to its `side` (cm). */
+export function eyesFromScreen(ws: Pick<SceneWorkstation, 'seat' | 'desk'>, monitor: SceneMonitor, person: Person): { ahead: number; side: number } {
+  const { panel, turn } = monitor
+  const eye: Vec2 = { x: ws.seat, y: ws.desk.depth + person.eyeBeyondDeskEdge }
+  const seen = turnPoint({ x: eye.x - (panel.x + panel.w / 2), y: eye.y - (panel.y + panel.d / 2) }, -turn)
+  return { ahead: seen.y - panel.d / 2, side: seen.x }
+}
+
+/** Horizontal distance (cm) from the eyes, `eyeBeyondDeskEdge` outside the desk front, square on to the screen surface. */
 export function viewingDistance(ws: SceneWorkstation, monitor: SceneMonitor, person: Person): number {
-  const eye = ws.desk.depth + person.eyeBeyondDeskEdge
-  return Math.round((eye - (monitor.panel.y + monitor.panel.d)) * 10) / 10
+  return Math.round(eyesFromScreen(ws, monitor, person).ahead * 10) / 10
 }

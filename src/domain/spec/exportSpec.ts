@@ -137,7 +137,11 @@ function towards(wall: WallInfo, p: { x: number; y: number }, axis: 'inward' | '
 }
 
 function monitor(m: Monitor): SpecMonitor {
-  const extras = { ...(m.mount === 'arm' ? { arm: true } : {}), ...(m.orientation === 'portrait' ? { portrait: true } : {}) }
+  const extras = {
+    ...(m.mount === 'arm' ? { arm: true } : {}),
+    ...(m.orientation === 'portrait' ? { portrait: true } : {}),
+    ...(m.angle ? { angle: m.angle } : {}),
+  }
   const plain = Object.keys(extras).length === 0
   if (m.catalogueId) {
     return plain ? m.catalogueId : { model: m.catalogueId, ...extras }

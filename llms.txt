@@ -75,7 +75,7 @@ References can be an `id` you gave, or a kind when there's only one of it (`"bed
 - `desks`: `{ id, label, width: 140, depth: 70, height: 74, material: "chipboard", standing, monitors, computers, chair }` plus a position. The desk's back goes against the wall.
   - `material`: `"chipboard"`, `"plywood"` or `"steel-frame"`. The desk top load check uses it: a stronger top carries more weight over a longer span.
   - `standing: true` makes it a sit-stand desk (65 to 125 cm). Give its own range with `standing: { "lowest": 60, "highest": 125 }`; either can be left out. The knee clearance and monitor height checks use the lowest height.
-  - `monitors`: up to four, each a size in inches (`27` picks a matching catalogue model), a catalogue id such as `"dell-u2724d"` or `"asus-pa248qv"`, or `{ "size": 32, "arm": true, "portrait": false }`.
+  - `monitors`: up to four, each a size in inches (`27` picks a matching catalogue model), a catalogue id such as `"dell-u2724d"` or `"asus-pa248qv"`, or `{ "size": 32, "arm": true, "portrait": false, "angle": 35 }`. They stand left to right as seen from the chair. `angle` (0 to 60 degrees) turns a side monitor in towards the chair: `[27, { "size": 27, "angle": 35 }]`. With two or four monitors the chair then centres on the straight ones; with three it stays at the middle one, which is always straight.
   - `computers`: up to four of `"tower"`, `"mini"` and `"laptop"`.
   - `chair: false` leaves out the chair, which is there by default.
 

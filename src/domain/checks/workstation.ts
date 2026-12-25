@@ -1,6 +1,8 @@
+import { quadBounds } from '../geometry/shape'
 import type { Vec2 } from '../model'
 import { localPointToRoom } from '../scene/frame'
 import type { LocalPart, Scene, SceneWorkstation } from '../scene/types'
+import { partShape } from '../scene/workstationLayout'
 import { aheadDistance, facingOf, wallDistance } from './ahead'
 import { round } from './labels'
 import {
@@ -131,8 +133,9 @@ function monitorChecks(ws: SceneWorkstation): CheckResult[] {
   if (ws.monitors.length === 0) {
     return []
   }
-  const left = Math.max(0, -Math.min(...ws.monitors.map((m) => m.panel.x)))
-  const right = Math.max(0, Math.max(...ws.monitors.map((m) => m.panel.x + m.panel.w)) - ws.desk.width)
+  const panels = ws.monitors.map((m) => quadBounds(partShape({ box: m.panel, turn: m.turn })))
+  const left = Math.max(0, -Math.min(...panels.map((p) => p.x)))
+  const right = Math.max(0, Math.max(...panels.map((p) => p.x + p.w)) - ws.desk.width)
   const overhang = round(Math.max(left, right), 1)
   const side = left >= right ? 'left' : 'right'
   const results: CheckResult[] = [
@@ -152,7 +155,7 @@ function monitorChecks(ws: SceneWorkstation): CheckResult[] {
   ]
   const stands = ws.parts.filter((p) => p.role === 'monitor-stand')
   if (stands.length > 0) {
-    const deepest = round(Math.max(...stands.map((p) => p.box.y + p.box.d)), 1)
+    const deepest = round(Math.max(...stands.map((p) => quadBounds(partShape(p))).map((b) => b.y + b.d)), 1)
     const fits = deepest <= ws.desk.depth
     results.push({
       id: `monitor-depth:${ws.id}`,

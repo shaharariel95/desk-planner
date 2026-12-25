@@ -1,6 +1,8 @@
 import type { CheckResult, CheckStatus } from '../../domain/checks/types'
 import { elevationOf, wallPanels } from '../../domain/elevation'
-import { quadSize } from '../../domain/geometry/shape'
+import { cosDeg, sinDeg } from '../../domain/geometry/angle'
+import type { Box3 } from '../../domain/geometry/box'
+import { quadSize, turnPoint } from '../../domain/geometry/shape'
 import { roomPolygon } from '../../domain/geometry/polygon'
 import type { Room, Vec2, Wall } from '../../domain/model'
 import type { Scene, SceneBox, SceneRole } from '../../domain/scene/types'
@@ -85,12 +87,22 @@ export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
 }
 
 function armOf(scene: Scene, b: SceneBox): MeshSpec['arm'] {
-  const panel = monitorOf(scene, b)?.panel
-  const topZ = scene.workstations.find((ws) => ws.id === b.workstationId)?.desk.topZ
-  if (!panel || topZ === undefined) {
+  const monitor = monitorOf(scene, b)
+  const desk = scene.workstations.find((ws) => ws.id === b.workstationId)?.desk
+  if (!monitor || !desk) {
     return null
   }
-  return { reach: panel.y, drop: panel.z - topZ }
+  const { panel, turn } = monitor
+  return { reach: turn === 0 ? panel.y : reachToEdge(panel, turn, desk.width), drop: panel.z - desk.topZ }
+}
+
+/** From the back of a turned panel, straight back to the first desk edge it meets. */
+function reachToEdge(panel: Box3, turn: number, deskWidth: number): number {
+  const back = turnPoint({ x: 0, y: -panel.d / 2 }, turn)
+  const x = panel.x + panel.w / 2 + back.x
+  const y = panel.y + panel.d / 2 + back.y
+  const toSide = turn > 0 ? deskWidth - x : x
+  return Math.max(0, Math.min(y / cosDeg(turn), toSide / Math.abs(sinDeg(turn))))
 }
 
 export function wallPlanes(scene: Scene): PlaneSpec[] {

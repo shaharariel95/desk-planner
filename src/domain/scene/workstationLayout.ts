@@ -1,6 +1,8 @@
 import { resolveMonitorSpec } from '../../data/monitors'
+import { cosDeg, sinDeg } from '../geometry/angle'
 import type { Box3 } from '../geometry/box'
-import type { Computer, MonitorSpec, Workstation } from '../model'
+import { quadBounds, turnedRect, type Quad } from '../geometry/shape'
+import type { Computer, MonitorSpec, Vec2, Workstation } from '../model'
 import { deskHeightRange } from '../workstation'
 import type { LocalPart, SceneMonitor, SceneWorkstation, WorkstationRole } from './types'
 
@@ -43,37 +45,127 @@ function laptopBox(c: Computer, width: number, depth: number, topZ: number): Box
   return box(right ? width - OPEN_LAPTOP.w : 0, depth - OPEN_LAPTOP.d, topZ, OPEN_LAPTOP.w, OPEN_LAPTOP.d, OPEN_LAPTOP.h)
 }
 
-function placeMonitors(ws: Workstation, topZ: number): { monitors: SceneMonitor[]; parts: LocalPart[] } {
+/** A part's outline in the workstation's local frame, turned. */
+export function partShape(p: Pick<LocalPart, 'box' | 'turn'>): Quad {
+  return turnedRect(p.box, p.box.w, p.box.d, p.turn ?? 0)
+}
+
+interface Screen {
+  w: number
+  d: number
+  /** How far the screen's front sits from the desk's back edge while it is straight. */
+  plane: number
+  angle: number
+}
+
+interface PlacedScreen {
+  /** Middle of the screen's front edge. */
+  front: Vec2
+  turn: number
+}
+
+function seatOf(screens: { x: number; w: number }[], fallback: number): number {
+  const mid = screens[Math.ceil(screens.length / 2) - 1]
+  if (!mid) {
+    return fallback
+  }
+  return screens.length % 2 === 0 ? mid.x + mid.w : mid.x + mid.w / 2
+}
+
+/** Straight screens stand in a row. Angled ones swing in towards the seat, each from the edge it shares with the one before. */
+function arrangeScreens(screens: Screen[], centre: number): { placed: PlacedScreen[]; seat: number } {
+  let x = centre - screens.reduce((sum, s) => sum + s.w, 0) / 2
+  const row = screens.map((s) => {
+    const at = { ...s, x }
+    x += s.w
+    return at
+  })
+  const first = row.findIndex((s) => s.angle === 0)
+  const straight = row.filter((s) => s.angle === 0)
+  const together = first !== -1 && row.slice(first, first + straight.length).every((s) => s.angle === 0)
+  const hasMiddle = row.length % 2 === 1
+  const seat = seatOf(together && !hasMiddle ? straight : row, centre)
+  const placed: PlacedScreen[] = row.map((s) => ({ front: { x: s.x + s.w / 2, y: s.plane }, turn: 0 }))
+  for (const side of [-1, 1] as const) {
+    const outward = row
+      .map((s, index) => ({ ...s, index, inner: side * ((side > 0 ? s.x : s.x + s.w) - seat), offset: side * (s.x + s.w / 2 - seat) }))
+      .filter((s) => s.offset > 0.01)
+    if (side < 0) {
+      outward.reverse()
+    }
+    // `u` runs from the seat outwards, so both sides turn the same way here.
+    let last: { front: { u: number; y: number }; back: { u: number; y: number }; angle: number } | null = null
+    let neighbour = 0
+    for (const s of outward) {
+      if (s.angle === 0 && last === null) {
+        neighbour = s.plane
+        continue
+      }
+      const along = { u: cosDeg(s.angle), y: sinDeg(s.angle) }
+      const back = { u: along.y * s.d, y: -along.u * s.d }
+      let from = { u: s.inner, y: Math.max(s.plane, neighbour) }
+      if (last !== null) {
+        from = s.angle >= last.angle ? last.front : { u: last.back.u - back.u, y: last.back.y - back.y }
+      }
+      const to = { u: from.u + along.u * s.w, y: from.y + along.y * s.w }
+      placed[s.index] = { front: { x: seat + side * (from.u + to.u) * 0.5, y: (from.y + to.y) / 2 }, turn: side * s.angle + 0 }
+      last = { front: to, back: { u: to.u + back.u, y: to.y + back.y }, angle: s.angle }
+    }
+  }
+  if (placed.every((p) => p.turn === 0)) {
+    return { placed, seat }
+  }
+  const ends = placed.map((p, i) => quadBounds(partShape({ box: behind(p, screens[i]!.w, screens[i]!.d), turn: p.turn })))
+  const left = Math.min(...ends.map((b) => b.x))
+  const right = Math.max(...ends.map((b) => b.x + b.w))
+  const shift = centre - (left + right) / 2
+  return { placed: placed.map((p) => ({ ...p, front: { x: p.front.x + shift, y: p.front.y } })), seat: seat + shift }
+}
+
+/** The unturned box, `w` wide and `d` deep, whose front edge is centred on the screen's front once turned. */
+function behind(p: PlacedScreen, w: number, d: number, z = 0, h = 0): Box3 {
+  const cx = p.front.x + (sinDeg(p.turn) * d) / 2
+  const cy = p.front.y - (cosDeg(p.turn) * d) / 2
+  return box(cx - w / 2, cy - d / 2, z, w, d, h)
+}
+
+function placeMonitors(ws: Workstation, topZ: number): { monitors: SceneMonitor[]; parts: LocalPart[]; seat: number } {
   const specs = ws.monitors
     .map((m) => ({ m, spec: resolveMonitorSpec(m) }))
     .filter((x): x is { m: Workstation['monitors'][number]; spec: MonitorSpec } => x.spec !== null)
   const widthOf = (spec: MonitorSpec, portrait: boolean): number => (portrait ? spec.panelHeight : spec.width)
-  const group = specs.reduce((sum, { m, spec }) => sum + widthOf(spec, m.orientation === 'portrait'), 0)
-  let x = ws.desk.width / 2 + ws.monitorGroup.centreOffset - group / 2
+  const screens = specs.map(({ m, spec }) => ({
+    w: widthOf(spec, m.orientation === 'portrait'),
+    d: spec.depthNoStand,
+    plane: m.mount === 'stand' ? (spec.stand ?? DEFAULT_STAND).baseD : ws.monitorGroup.setback,
+    angle: m.angle ?? 0,
+  }))
+  const { placed, seat } = arrangeScreens(screens, ws.desk.width / 2 + ws.monitorGroup.centreOffset)
   const monitors: SceneMonitor[] = []
   const parts: LocalPart[] = []
-  for (const { m, spec } of specs) {
-    const portrait = m.orientation === 'portrait'
-    const w = widthOf(spec, portrait)
-    const h = portrait ? spec.width : spec.panelHeight
+  for (const [i, { m, spec }] of specs.entries()) {
+    const at = placed[i]!
+    const { w } = screens[i]!
+    const h = m.orientation === 'portrait' ? spec.width : spec.panelHeight
     const onStand = m.mount === 'stand'
     const stand = onStand ? (spec.stand ?? DEFAULT_STAND) : null
-    const plane = stand ? stand.baseD : ws.monitorGroup.setback
     const bottom = stand ? topZ + Math.max(0, stand.minTop - h) : topZ + ARM_PANEL_LIFT
-    const panel = box(x, plane - spec.depthNoStand, bottom, w, spec.depthNoStand, h)
+    const panel = behind(at, w, spec.depthNoStand, bottom, h)
+    const turned = at.turn === 0 ? {} : { turn: at.turn }
     const kg = spec.weightNoStand + (stand ? stand.weight : 0)
     monitors.push({
       id: m.id,
       label: spec.label,
       diagonalIn: spec.diagonalIn,
       panel,
+      turn: at.turn,
       mount: m.mount,
       stand: stand ? { minTop: stand.minTop, maxTop: stand.maxTop } : null,
       standAssumed: onStand && !spec.stand,
       kg,
       watts: spec.typicalWatts,
     })
-    parts.push({ id: m.id, sourceId: ws.id, role: 'monitor-panel', label: spec.label, box: panel, watts: spec.typicalWatts, kg: spec.weightNoStand })
+    parts.push({ id: m.id, sourceId: ws.id, role: 'monitor-panel', label: spec.label, box: panel, ...turned, watts: spec.typicalWatts, kg: spec.weightNoStand })
     if (stand) {
       const baseW = Math.min(stand.baseW ?? DEFAULT_STAND.baseW, w)
       parts.push({
@@ -81,26 +173,13 @@ function placeMonitors(ws: Workstation, topZ: number): { monitors: SceneMonitor[
         sourceId: ws.id,
         role: 'monitor-stand',
         label: `Stand of ${spec.label}`,
-        box: box(x + (w - baseW) / 2, 0, topZ, baseW, stand.baseD, Math.max(1, bottom - topZ)),
+        box: behind(at, baseW, stand.baseD, topZ, Math.max(1, bottom - topZ)),
+        ...turned,
         kg: stand.weight,
       })
     }
-    x += w
   }
-  return { monitors, parts }
-}
-
-function chairCentre(ws: Workstation, monitors: SceneMonitor[]): number {
-  const n = monitors.length
-  if (n === 0) {
-    return ws.desk.width / 2
-  }
-  if (n % 2 === 0) {
-    const left = monitors[n / 2 - 1]
-    return left ? left.panel.x + left.panel.w : ws.desk.width / 2
-  }
-  const mid = monitors[(n - 1) / 2]
-  return mid ? mid.panel.x + mid.panel.w / 2 : ws.desk.width / 2
+  return { monitors, parts, seat: specs.length === 0 ? ws.desk.width / 2 : seat }
 }
 
 function clearOfWing(ws: Workstation, cx: number, chairW: number): number {
@@ -169,7 +248,7 @@ export function layoutWorkstation(ws: Workstation): Layout {
   const placed = placeMonitors(ws, topZ)
   parts.push(...placed.parts)
 
-  const seat = ws.chair ? clearOfWing(ws, chairCentre(ws, placed.monitors), ws.chair.w) : chairCentre(ws, placed.monitors)
+  const seat = ws.chair ? clearOfWing(ws, placed.seat, ws.chair.w) : placed.seat
   const alongDesk = (x: number, w: number): number => Math.min(Math.max(0, x), Math.max(0, desk.width - w))
   const onDesk = parts.filter((p) => p.box.z === topZ && (p.role === 'laptop' || p.role === 'tower' || p.role === 'mini'))
   const mouseAt = (x: number, y: number, m: { w: number; d: number; h: number }): Box3 => {
@@ -215,6 +294,7 @@ export function layoutWorkstation(ws: Workstation): Layout {
     parts,
     supports: [leftLegX + legs.width / 2, rightLegX + legs.width / 2],
     monitors: placed.monitors,
+    seat,
     chair,
   }
 }
