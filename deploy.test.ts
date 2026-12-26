@@ -1,4 +1,6 @@
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { deflateRawSync } from 'node:zlib'
 import { loadEnv } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { readHeaders, renderLlms } from './vite.config.ts'
@@ -23,6 +25,20 @@ describe('the site address', () => {
 
   it('refuses to build llms.txt without an address', () => {
     expect(() => renderLlms('')).toThrow('VITE_SITE_URL')
+  })
+})
+
+const python = ['python', 'python3'].find((name) => spawnSync(name, ['--version']).status === 0)
+
+describe('the recipe in llms.txt for reading a link', () => {
+  it.skipIf(!python)('prints what a Share link holds, run as it is', () => {
+    const code = [...renderLlms('https://desk.example').matchAll(/```python\n([\s\S]*?)```/g)].map((m) => m[1]!).find((c) => c.includes('zlib.decompress'))
+    expect(code).toContain('link = "')
+    const plan = JSON.stringify({ layout: { name: 'Zoë’s room', items: [{ id: 'bed', x: 45 }] } })
+    const link = `https://desk.example/#s=${deflateRawSync(plan).toString('base64url')}`
+    const out = spawnSync(python!, ['-c', code!.replace(/link = ".*"/, `link = "${link}"`)], { encoding: 'utf8' })
+    expect(out.stderr).toBe('')
+    expect(JSON.parse(out.stdout)).toEqual(JSON.parse(plan))
   })
 })
 

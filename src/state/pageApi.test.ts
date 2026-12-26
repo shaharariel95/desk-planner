@@ -15,7 +15,7 @@ const spec = {
 describe('deskPlanner.load', () => {
   it('is described in llms.txt with the answer it really gives', () => {
     expect(template).toContain('await window.deskPlanner.load(spec)')
-    expect(template).toContain('{ ok: true, name, checks }')
+    expect(template).toContain('{ ok: true, name, checks, ignored }')
     expect(template).toContain('{ ok: false, error }')
   })
 

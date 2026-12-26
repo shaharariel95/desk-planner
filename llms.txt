@@ -28,7 +28,13 @@ AI assistants can give someone a room by writing a short JSON spec into a link: 
 An assistant can design a room for someone by writing a short JSON room spec and giving them a link:
 `%VITE_SITE_URL%/#r=` followed by the spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`).
 The link opens the room straight away, with every check run on it. It doesn't replace a plan the person saved until they change the room.
-If something in the spec is wrong, the app opens their saved plan instead and names the first problem, such as `items[2] (plant): 'bed' matches 2 things; give them ids and use one`.
+You can't see from outside whether a link works: everything after the `#` stays in the browser, so fetching your own link returns the same page every time. The person sees the result, and can copy it back to you:
+
+- If something in the spec is wrong, the room doesn't open. The app names every problem at once, such as `items[2] (plant): 'bed' matches 2 things; give them ids and use one`.
+- If the room opens but the spec has fields the app doesn't know, it says which ones had no effect, such as `items[0] (bed): 'width' isn't a field; did you mean 'w'?`.
+- "Use with AI", then "Copy for AI", gives you the checks that don't pass and what the person changed.
+
+So when you give a link, ask the person to tell you what the app says.
 
 Always give a link: it is the best way back for any room, small or big, because the person only has to click it. Choose it in this order:
 
@@ -36,9 +42,15 @@ Always give a link: it is the best way back for any room, small or big, because 
 2. Otherwise, give a `#r=` link as above.
 3. Only if that link would be very long (more than about 1,500 characters, where it is easy to get a character wrong and some chats cut it off), also give the spec as a JSON code block and tell the person they can paste it into "Use with AI", under "Open its answer", if the link doesn't open. Pasting has no length limit.
 
-People can press "Use with AI", then "Copy for AI", to paste their current room into a chat: it gives the room as a spec, plus every check that isn't passing, with its value and limit.
+#### Seeing what the person changed
 
-If you are working in the page and can run JavaScript there, call `await window.deskPlanner.load(spec)` to try a room without making a link. The spec can be an object, JSON text or a room link. It opens the room on screen as an ordinary change, which Undo takes back, and answers `{ ok: true, name, checks }`. Each check has `id`, `title`, `status` (`pass`, `warn` or `fail`), `value` in its `unit`, `threshold`, `message` and `involves`, the same checks the panel shows. If something in the spec is wrong it answers `{ ok: false, error }` with the same reason a link would give, and changes nothing. Adjust and call it again as often as you need. When the room is done, still give the person a link, unless they are looking at this same page.
+Ask them to press "Use with AI", then "Copy for AI", and paste the result into the chat. It holds the room as a spec, what they changed since the room you sent, and every check that isn't passing, with its value and limit. Start your next version from that spec, so their changes stay.
+
+If they send a link instead, what it holds depends on how it starts. `#r=` and `#z=` are room specs, as you write them. `#s=` comes from their "Share" button and holds the whole plan in the app's own format, compressed the same way as `#z=`. If you can run code, "Reading a link" below prints what is inside. If you can't, ask for "Copy for AI" rather than guess. The plain address of the site, with nothing after it, holds no room.
+
+#### Working in the page
+
+If you are working in the page and can run JavaScript there, call `await window.deskPlanner.load(spec)` to try a room without making a link. The spec can be an object, JSON text, a room link or a Share link. It opens the room on screen as an ordinary change, which Undo takes back, and answers `{ ok: true, name, checks, ignored }`. `ignored` lists parts of the spec that had no effect. Each check has `id`, `title`, `status` (`pass`, `warn` or `fail`), `value` in its `unit`, `threshold`, `message` and `involves`, the same checks the panel shows. If something in the spec is wrong it answers `{ ok: false, error }` with the same reason a link would give, and changes nothing. Adjust and call it again as often as you need. When the room is done, still give the person a link, unless they are looking at this same page.
 
 #### The room
 
@@ -79,7 +91,7 @@ References can be an `id` you gave, or a kind when there's only one of it (`"bed
   - `computers`: up to four of `"tower"`, `"mini"` and `"laptop"`.
   - `chair: false` leaves out the chair, which is there by default.
 
-Anything the spec doesn't mention gets the app's defaults, and fields the app doesn't know are ignored.
+Anything the spec doesn't mention gets the app's defaults. Items take `w`, `d` and `h`; rooms, desks, doors and windows take `width`, `depth` and `height`.
 
 #### Example
 
@@ -125,6 +137,22 @@ const zipped = new Uint8Array(await new Response(new Blob([bytes]).stream().pipe
 const token = btoa(Array.from(zipped, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 console.log('%VITE_SITE_URL%/#z=' + token)
 ```
+
+#### Reading a link
+
+This prints the JSON inside a `#z=` or `#s=` link, in Python:
+
+```python
+import base64, json, zlib
+
+link = "PASTE THE LINK HERE"
+
+token = link.split("=", 1)[1].strip()
+data = zlib.decompress(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)), wbits=-15)
+print(json.dumps(json.loads(data), indent=1))
+```
+
+A `#z=` link holds the spec. A `#s=` link holds the plan: `layout.items` and `layout.workstations` (the desks) keep the ids you gave them, so compare it with the room you sent. There, `x` and `y` are the top-left corner of the space the thing takes up once turned, not its centre as in a spec. To send the room back, write it as a spec again.
 
 ## Links
 
