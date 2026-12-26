@@ -1,4 +1,4 @@
-import { SPEC_FIELDS, type SpecEntry } from './roomSpec'
+import { kindFrom, SPEC_FIELDS, type SpecEntry } from './roomSpec'
 
 const PAIRS = [['w', 'width'], ['d', 'depth'], ['h', 'height']] as const
 const LISTS = ['items', 'desks', 'doors', 'windows', 'doorways', 'patios', 'features'] as const satisfies SpecEntry[]
@@ -25,6 +25,15 @@ function renamed(value: unknown, entry: SpecEntry): unknown {
   return out
 }
 
+/** One size of a round table is its diameter; two make an oval. */
+function rounded(item: unknown): unknown {
+  if (!isFields(item) || typeof item.kind !== 'string' || kindFrom(item.kind) !== 'round-table') {
+    return item
+  }
+  const size = item.w ?? item.d
+  return typeof size === 'number' ? { ...item, w: item.w ?? size, d: item.d ?? size } : item
+}
+
 /** Lets `w` and `width`, `d` and `depth`, `h` and `height` mean the same thing in every part of a spec. */
 export function withSizeNames(input: unknown): unknown {
   if (!isFields(input)) {
@@ -37,7 +46,7 @@ export function withSizeNames(input: unknown): unknown {
   for (const list of LISTS) {
     const entries = out[list]
     if (Array.isArray(entries)) {
-      out[list] = entries.map((e: unknown) => renamed(e, list))
+      out[list] = entries.map((e: unknown) => (list === 'items' ? rounded(renamed(e, list)) : renamed(e, list)))
     }
   }
   return out

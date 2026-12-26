@@ -60,7 +60,9 @@ export function exportSpec(layout: Layout): RoomSpec {
   const item = (it: FurnitureItem): SpecItem => {
     const t = templateFor(it.kind)
     const head: SpecItem = { id: it.id, kind: it.kind, ...differing({ label: it.label }, { label: t.label }) }
-    const size = { ...differing({ w: it.w, d: it.d, h: it.h }, t), color: it.color }
+    // One size alone would be read as a round table's diameter.
+    const oval = it.kind === 'round-table' && it.w !== it.d ? { w: it.w, d: it.d } : {}
+    const size = { ...differing({ w: it.w, d: it.d, h: it.h }, t), ...oval, color: it.color }
     if (it.wall) {
       const z = it.wall.z === wallItemZ(t) ? {} : { z: it.wall.z }
       return { ...head, wall: wallRef(it.wall.wall), at: round(it.wall.offset), ...z, ...size }
