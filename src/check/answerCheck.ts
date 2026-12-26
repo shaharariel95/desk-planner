@@ -1,8 +1,10 @@
 import { runChecks } from '../domain/checks/runChecks'
 import { CHAIR_PULLOUT_PASS, WALKWAY_PASS } from '../domain/checks/thresholds'
+import { walkwayWork, waysIn } from '../domain/checks/walkway'
 import { describeLayout } from '../domain/describe'
 import type { Layout, Opening } from '../domain/model'
 import { resolveScene } from '../domain/scene/resolveScene'
+import type { Scene } from '../domain/scene/types'
 import { tidyCompact } from '../domain/spec/compactSpec'
 import { exportSpec } from '../domain/spec/exportSpec'
 import { SPEC_KINDS } from '../domain/spec/roomSpec'
@@ -10,6 +12,8 @@ import { decodeShortText, openRoomHash, readPastedRoom, zippedRoomLinkHash, type
 import { checkSummary, openCheckLine } from '../ui/formatCheck'
 
 const MAX_LENGTH = 100_000
+/** The most `walkwayWork` done here: about 5 ms, inside the 10 ms of CPU Cloudflare's free plan gives a request. */
+const MAX_WALKWAY_WORK = 500_000
 export const EXAMPLE = 'name:Bedroom_office/room:400x340/door:front@20,swing=out/bed:left@start/wardrobe:back@start/desk:right@20,monitors=27'
 
 const HEADERS = {
@@ -99,13 +103,25 @@ function notChecked(origin: string, arrived: string[]): string {
   ].join('\n')
 }
 
+function routesLine(scene: Scene, checked: boolean): string {
+  const ways = waysIn(scene)
+  if (ways === 0) {
+    return 'Walking routes are NOT checked, because the room has no door.'
+  }
+  if (!checked) {
+    return `Walking routes are NOT checked, because this room is too big to check them here. The app checks them when the person opens the link, so ask what it says. Leave ${WALKWAY_PASS} cm to walk.`
+  }
+  return `Walking routes from ${ways === 1 ? 'the door' : 'every way in'} are checked too.`
+}
+
 async function report(origin: string, hash: string | null, room: RoomLinkResult): Promise<string> {
   if (!room.ok) {
     return `This room does not open yet. ${room.reason}\n\nFix that and check it again. How to write a room: ${origin}/llms.txt`
   }
   const { layout, person, power } = room.state
   const scene = resolveScene(layout, person)
-  const checks = runChecks(scene, power, { walkways: false })
+  const walkways = walkwayWork(scene) <= MAX_WALKWAY_WORK
+  const checks = runChecks(scene, power, { walkways })
   const open = checks.filter((c) => c.status !== 'pass')
   const link = `${origin}/${hash?.startsWith('#c=') ? `#c=${tidyCompact(decodeShortText(hash.slice(3)))}` : await zippedRoomLinkHash(exportSpec(layout))}`
   const read = contents(layout)
@@ -118,7 +134,7 @@ async function report(origin: string, hash: string | null, room: RoomLinkResult)
     ...(room.assumed.length === 0 ? [] : ['Not given, so defaults were used. Ask the person about any that matter:', ...room.assumed.map((a) => `- ${a}`), '']),
     `Checks: ${checkSummary(checks)}.`,
     ...open.map((c) => `${openCheckLine(c)}. Ids: ${c.involves.join(', ')}`),
-    'Walking routes are not checked here; the app checks them when the person opens the link. Leave 75 cm between things on the way from each door.',
+    routesLine(scene, walkways),
     '',
     'The room in words:',
     ...describeLayout(scene, [], 'cm').map((line) => `- ${line}`),

@@ -12,7 +12,7 @@ import type { CheckResult } from './types'
 import { walkwayChecks } from './walkway'
 import { workstationChecks } from './workstation'
 
-/** `walkways: false` leaves out the walking routes, which take nearly all of the time. */
+/** `walkways: false` leaves out the walking routes, which take nearly all of the time in a big room. */
 export function runChecks(scene: Scene, power: PowerSettings = defaultPower(), { walkways = true } = {}): CheckResult[] {
   const desk =
     scene.workstations.length > 0

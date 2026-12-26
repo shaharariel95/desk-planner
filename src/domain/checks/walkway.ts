@@ -4,7 +4,7 @@ import { quadCentre, type Quad } from '../geometry/shape'
 import type { Vec2, Wall } from '../model'
 import { workstationToRoomShape } from '../scene/frame'
 import type { Scene, SceneBox } from '../scene/types'
-import { roomWalls, wallFrame, wallRefOf } from '../walls'
+import { roomBounds, roomWalls, wallFrame, wallRefOf } from '../walls'
 import { leafEnd, sweepSceneDoor } from './doorSwing'
 import { doorLabel, lowerFirst, openingLabel, patioLabel, round } from './labels'
 import { ACCESS_OFFSET, BLOCKING_HEIGHT, GRID_CELL, WALKWAY_PASS, WALKWAY_WARN } from './thresholds'
@@ -111,6 +111,20 @@ function chairEndpoints(scene: Scene): Endpoint[] {
     const goal = workstationToRoomShape(ws, { x: ws.chair.x, y: ws.chair.y + ws.chair.d, w: ws.chair.w, d: ACCESS_OFFSET })
     return quadOutsideRoom(goal, scene.room) === 0 ? [{ id: `${ws.id}#chair`, label: `Chair at ${ws.label}`, goal, sourceId: ws.id }] : []
   })
+}
+
+/** How many ways in and out the walking routes start from; without one there are no routes. */
+export function waysIn(scene: Scene): number {
+  return scene.doors.length + scene.passages.length + scene.patios.length
+}
+
+/** Roughly how much work `walkwayChecks` is: grid cells times the obstacles and routes that visit each. */
+export function walkwayWork(scene: Scene): number {
+  const { w, d } = roomBounds(scene.room)
+  const ways = waysIn(scene)
+  const beds = scene.boxes.filter((b) => b.kind?.startsWith('bed-')).length
+  const routes = (ways * (ways - 1)) / 2 + ways * (2 * beds + scene.workstations.length)
+  return ((w * d) / GRID_CELL ** 2) * (scene.boxes.length + scene.room.corners.length + routes)
 }
 
 export function walkwayChecks(scene: Scene): CheckResult[] {

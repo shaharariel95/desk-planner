@@ -33,7 +33,7 @@ describe('the check address', () => {
     const text = await get(await query())
     expect(text).toMatch(/^This room opens in Desk Planner\./)
     expect(text).toContain('- Fail: Armchair 1 overlaps Armchair 2 (20 cm). Armchair 1 and Armchair 2 overlap by 20 cm. Limit: no overlap. Ids: reading, spare')
-    expect(text).toContain('Walking routes are not checked here')
+    expect(text).toContain('Walking routes from the door are checked too')
     expect(text).toContain('Room: 400 by 300 cm')
   })
 
@@ -95,6 +95,27 @@ describe('the check address', () => {
     const text = await get('?c=room:400x300x240/door:front@20,hinge=end')
     expect(text).toContain("Not given, so defaults were used. Ask the person about any that matter:\n- doors[0]: width 80 cm, height 200 cm, opens inwards\n")
     expect(await get('?c=room:400x300x240')).not.toContain('Not given')
+  })
+
+  it('checks walking routes, with the same results as the app', async () => {
+    const tight = 'room:420x340/door:left@start,swing=out/bed:back@start/wardrobe:back@end,width=120/desk:right@end,monitors=27+27~angle35,width=160,material=plywood/round-table:200x250,w=60'
+    const room = await openRoomHash(`#c=${tight}`)
+    const { layout, person, power } = room.ok ? room.state : expect.fail(room.reason)
+    const failing = runChecks(resolveScene(layout, person), power).filter((c) => c.status === 'fail')
+    expect(failing.map((c) => c.id.split(':')[0])).toEqual(['walkway', 'walkway'])
+    const text = await get(`?c=${tight}`)
+    expect(text).toContain('Checks: 2 failing')
+    for (const { message } of failing) {
+      expect(text).toContain(message)
+    }
+  })
+
+  it('says so when it leaves the walking routes out', async () => {
+    expect(await get('?c=room:400x300/bed:left')).toContain('Walking routes are NOT checked, because the room has no door.')
+    const plants = Array.from({ length: 200 }, (_, i) => `plant:${50 + (i % 20) * 90}x${300 + Math.floor(i / 20) * 90}`)
+    const big = await get(`?c=${['room:1900x1900', 'door:front', 'bed:back', ...plants].join('/')}`)
+    expect(big).toContain('Walking routes are NOT checked, because this room is too big')
+    expect(big).not.toContain('Walkway:')
   })
 
   it('reads JSON escaped twice', async () => {
