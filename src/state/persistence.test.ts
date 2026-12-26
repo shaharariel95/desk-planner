@@ -57,10 +57,10 @@ describe('loading the first plan', () => {
   })
 
   it('names what is wrong with a broken room link', async () => {
-    const hash = roomLinkHash({ room: { width: 300, depth: 280 }, items: [{ kind: 'lamp', x: 1, y: 1 }] })
+    const hash = roomLinkHash({ room: { width: 300, depth: 280 }, items: [{ kind: 'piano', x: 1, y: 1 }] })
     const result = await loadInitial({ hash, storage: storageWith(JSON.stringify(saved)) })
     expect(result.state.layout).toEqual(demoBeforeWs())
-    expect(result.notice).toBe("This room link couldn't be opened (items[0]: unknown kind 'lamp'), so your last saved plan is shown.")
+    expect(result.notice).toBe("This room link couldn't be opened (items[0]: unknown kind 'piano'), so your last saved plan is shown.")
   })
 
   it('falls back to the saved plan with a notice when the link is broken', async () => {

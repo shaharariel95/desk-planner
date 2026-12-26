@@ -45,9 +45,9 @@ describe('deskPlanner.load', () => {
 
   it('answers with the reason and opens nothing when the spec is wrong', async () => {
     const open = vi.fn<(state: PersistedState) => void>()
-    expect(await loadRoom({ room: { width: 300, depth: 300 }, items: [{ kind: 'lamp' }] }, open)).toEqual({
+    expect(await loadRoom({ room: { width: 300, depth: 300 }, items: [{ kind: 'piano' }] }, open)).toEqual({
       ok: false,
-      error: "items[0]: unknown kind 'lamp'",
+      error: "items[0]: unknown kind 'piano'",
     })
     expect(await loadRoom(undefined, open)).toEqual({ ok: false, error: 'give the room spec, as an object or as JSON text' })
     expect(open).not.toHaveBeenCalled()

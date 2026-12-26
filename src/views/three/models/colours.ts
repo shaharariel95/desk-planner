@@ -15,6 +15,7 @@ export const COLOURS = {
   wood: '#c9a978',
   door: '#efece4',
   linen: '#f4f1ea',
+  lamplight: '#ffcf87',
   duvet: '#8fa3b8',
   walnut: '#7a5a3c',
   leaf: '#4f7a4a',

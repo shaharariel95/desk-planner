@@ -32,6 +32,11 @@ const ALL: ElevationSymbol[] = [
   'nightstand',
   'floor-fan',
   'plant',
+  'table',
+  'round-table',
+  'dining-chair',
+  'dining-chair-side',
+  'floor-lamp',
   'picture',
   'tv',
   'socket',
@@ -86,6 +91,18 @@ describe('elevationSymbolFor', () => {
       expect(nameOf(boxOf('furniture', kind))).toBe('bed')
     }
     expect(elevationSymbolFor(boxOf('furniture', 'bed-double'), BACK_WALL, 80)?.flip).toBe(false)
+  })
+
+  it('draws tables and lamps the same from every side, and a dining chair in profile from the side', () => {
+    for (const [kind, name] of [
+      ['table', 'table'],
+      ['coffee-table', 'table'],
+      ['round-table', 'round-table'],
+      ['floor-lamp', 'floor-lamp'],
+    ] as const) {
+      expect([0, 90, 180].map((angle) => nameOf(boxOf('furniture', kind, angle), angle === 90 ? 30 : 80))).toEqual([name, name, name])
+    }
+    expect([0, 90, 180].map((angle) => nameOf(boxOf('furniture', 'dining-chair', angle), angle === 90 ? 30 : 80))).toEqual(['dining-chair', 'dining-chair-side', 'dining-chair'])
   })
 
   it('draws wall features by their kind', () => {

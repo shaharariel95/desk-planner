@@ -18,6 +18,10 @@ export type SymbolName =
   | 'keyboard'
   | 'mouse'
   | 'sofa'
+  | 'table'
+  | 'round-table'
+  | 'dining-chair'
+  | 'floor-lamp'
   | 'plant'
   | 'nightstand'
   | 'floor-fan'
@@ -67,7 +71,13 @@ export function symbolFor(b: Pick<SceneBox, 'role' | 'kind'> & Partial<Pick<Scen
     case 'plant':
     case 'nightstand':
     case 'floor-fan':
+    case 'table':
+    case 'round-table':
+    case 'dining-chair':
+    case 'floor-lamp':
       return b.kind
+    case 'coffee-table':
+      return 'table'
     case 'bed-single':
     case 'bed-double':
     case 'bed-queen':

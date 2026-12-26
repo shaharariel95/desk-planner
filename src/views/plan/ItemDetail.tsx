@@ -212,6 +212,30 @@ const DRAW: Record<SymbolName, (a: Area) => ReactNode> = {
       </>
     )
   },
+  table: (a) => inset(a, 4),
+  'round-table': (a) => <rect x={a.l + a.iw * 0.05} y={a.t + a.id * 0.05} width={a.iw * 0.9} height={a.id * 0.9} rx={a.iw * 0.45} ry={a.id * 0.45} />,
+  'dining-chair': (a) => {
+    const back = Math.min(4, a.id * 0.12)
+    return (
+      <>
+        <rect className="sym-handle" x={a.l} y={a.t} width={a.iw} height={back} />
+        <rect x={a.l + a.iw * 0.06} y={a.t + back} width={a.iw * 0.88} height={a.id - back} rx={Math.min(3, a.iw * 0.08)} />
+      </>
+    )
+  },
+  'floor-lamp': (a) => {
+    const cx = a.w / 2
+    const cy = a.d / 2
+    const r = Math.min(a.iw, a.id) / 2
+    return (
+      <>
+        <circle cx={cx} cy={cy} r={r} />
+        <circle cx={cx} cy={cy} r={r * 0.4} />
+        {hline('across', cy, cx - r, cx + r)}
+        <line x1={cx} y1={cy - r} x2={cx} y2={cy + r} />
+      </>
+    )
+  },
   plant: (a) => {
     const cx = a.w / 2
     const cy = a.d / 2

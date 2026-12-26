@@ -36,7 +36,7 @@ const ws = (id: string, monitors = 0) => ({
 describe('INSERT_GROUPS', () => {
   it('has the five menus and their entries in order', () => {
     expect(INSERT_GROUPS.map((g) => g.label)).toEqual(['Furniture', 'Doors and windows', 'Power and pipes', 'On the wall', 'Desk'])
-    expect(INSERT_GROUPS[0]!.entries).toHaveLength(13)
+    expect(INSERT_GROUPS[0]!.entries).toHaveLength(18)
     expect(INSERT_GROUPS.slice(1).map((g) => g.entries.map((e) => e.label))).toEqual([
       ['Door', 'Patio door', 'Open doorway', 'Window'],
       ['Socket', 'Light switch', 'Radiator', 'Pipe'],

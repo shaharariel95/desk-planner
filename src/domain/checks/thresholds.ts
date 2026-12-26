@@ -2,6 +2,8 @@
 export const WALL_SLACK = 1.5
 /** Up to this overlap (cm) counts as touching. The same rounding moves a bed up to 0.9 cm towards the nightstand beside it. */
 export const OVERLAP_SLACK = 1
+/** How far (cm) a dining chair slides under a table before its back meets the edge. Rule of thumb. */
+export const CHAIR_TUCK = 40
 
 /** A door that can't reach 90° can't lie flat against the wall; under 75° it noticeably narrows the way in. */
 export const DOOR_ANGLE_PASS = 90

@@ -66,7 +66,7 @@ describe('mistakes agents make in a spec', () => {
   })
 
   it('stops at ten problems and counts the rest', async () => {
-    const error = await errorOf({ room, items: Array.from({ length: 14 }, () => ({ kind: 'lamp', wall: 'left' })) })
+    const error = await errorOf({ room, items: Array.from({ length: 14 }, () => ({ kind: 'piano', wall: 'left' })) })
     expect(error).toMatch(/^14 problems: 1\) .*; 10\) .*; and 4 more$/)
   })
 
@@ -104,8 +104,8 @@ describe('mistakes agents make in a spec', () => {
     const opened = await loadInitial({ hash: roomLinkHash({ room, windws: [] }), storage: noStorage })
     expect(opened.notice).toBe("This room opened, but parts of its spec were ignored: 'windws' isn't a field; did you mean 'windows'?")
     expect(opened.problemForAi).toContain("'windws' isn't a field")
-    const broken = await loadInitial({ hash: roomLinkHash({ room, items: [{ kind: 'lamp', wall: 'left' }] }), storage: noStorage })
-    expect(broken.problemForAi).toContain("items[0]: unknown kind 'lamp'")
+    const broken = await loadInitial({ hash: roomLinkHash({ room, items: [{ kind: 'piano', wall: 'left' }] }), storage: noStorage })
+    expect(broken.problemForAi).toContain("items[0]: unknown kind 'piano'")
     const fine = await loadInitial({ hash: roomLinkHash({ room }), storage: noStorage })
     expect([fine.notice, fine.problemForAi]).toEqual([null, null])
   })

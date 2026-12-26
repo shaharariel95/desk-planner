@@ -146,7 +146,7 @@
 }
 
 .elevation-drawing[data-detail='fine'] .el-monitor-stand:not(.flagged-fail, .flagged-warn):has(.el-detail) > rect,
-.elevation-drawing[data-detail='fine'] .el-face:not(.flagged-fail, .flagged-warn):has([data-symbol^='plant'], [data-symbol^='floor-fan'], [data-symbol^='chair']) > rect,
+.elevation-drawing[data-detail='fine'] .el-face:not(.flagged-fail, .flagged-warn):has([data-symbol^='plant'], [data-symbol^='floor-'], [data-symbol^='chair'], [data-symbol$='table'], [data-symbol^='dining-chair']) > rect,
 .elevation-drawing[data-detail='fine'] .el-wall-item:not(.flagged-fail, .flagged-warn):has([data-symbol='coat-rack']) > rect {
   fill: none;
   stroke: none;

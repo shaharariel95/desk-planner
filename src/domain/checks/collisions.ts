@@ -1,24 +1,29 @@
 import { overlap2, type Box3 } from '../geometry/box'
 import { quadOutsideRoom } from '../geometry/polygon'
 import { quadBounds, quadOpeningOverlap, quadOverlapDepth, type Quad } from '../geometry/shape'
-import type { Room, Vec2, Wall } from '../model'
+import type { FurnitureKind, Room, Vec2, Wall } from '../model'
 import type { Scene } from '../scene/types'
 import { wallFrame, wallRefOf } from '../walls'
 import { leafEnd } from './doorSwing'
 import { doorLabel, lowerFirst, openingLabel, patioLabel, round } from './labels'
-import { OVERLAP_SLACK, WALL_SLACK } from './thresholds'
+import { CHAIR_TUCK, OVERLAP_SLACK, WALL_SLACK } from './thresholds'
 import type { CheckResult } from './types'
 
 interface Solid {
   id: string
   source: string
   label: string
+  kind?: FurnitureKind | null
   box: Box3
   shape: Quad
 }
 
 interface OpeningSolid extends Solid {
   along: Vec2
+}
+
+function isSeatAtTable(seat: Solid, table: Solid): boolean {
+  return seat.kind === 'dining-chair' && (table.kind === 'table' || table.kind === 'round-table')
 }
 
 function zOverlap(a: Box3, b: Box3): boolean {
@@ -58,7 +63,7 @@ export function collisionChecks(scene: Scene): CheckResult[] {
   const results: CheckResult[] = []
   const solids: Solid[] = scene.boxes
     .filter((b) => b.role !== 'rug')
-    .map((b) => ({ id: b.id, source: b.sourceId, label: b.label, box: b.box, shape: b.shape }))
+    .map((b) => ({ id: b.id, source: b.sourceId, label: b.label, kind: b.kind, box: b.box, shape: b.shape }))
 
   for (let i = 0; i < solids.length; i++) {
     for (let j = i + 1; j < solids.length; j++) {
@@ -68,7 +73,8 @@ export function collisionChecks(scene: Scene): CheckResult[] {
         continue
       }
       const depth = overlap2(a.box, b.box) ? quadOverlapDepth(a.shape, b.shape) : null
-      if (depth !== null && depth > OVERLAP_SLACK) {
+      const allowed = isSeatAtTable(a, b) || isSeatAtTable(b, a) ? CHAIR_TUCK : OVERLAP_SLACK
+      if (depth !== null && depth > allowed) {
         results.push(collisionResult(a, b, depth))
       }
     }

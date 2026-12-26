@@ -251,7 +251,7 @@ describe('expandSpec: errors say what to change', () => {
     ],
     [{ room: { corners: [[0, 0], [100, 100], [100, 0], [0, 100]] } }, 'room.corners: Wall 1 crosses or touches Wall 3'],
     [{ room: { corners: [[0, 0], [200, 0], [100, 0], [100, 100]] } }, 'room.corners: Wall 2 doubles back along Wall 1'],
-    [{ room, items: [{ kind: 'lamp', x: 1, y: 1 }] }, "items[0]: unknown kind 'lamp'"],
+    [{ room, items: [{ kind: 'piano', x: 1, y: 1 }] }, "items[0]: unknown kind 'piano'"],
     [{ room, doors: [{ wall: 'north' }] }, "doors[0]: no wall 'north' in this room (walls: back, right, front, left)"],
     [{ room, items: [{ kind: 'sofa' }] }, 'items[0] (sofa): say where it goes'],
     [{ room, items: [{ kind: 'nightstand', beside: 'bed' }] }, "items[0] (nightstand): nothing called 'bed'"],

@@ -350,6 +350,69 @@ const DRAW: Record<ElevationSymbol, (a: Area) => ReactNode> = {
     )
   },
   plant: plantDrawing,
+  table: (a) => {
+    const top = Math.min(4, a.ih * 0.1)
+    const leg = Math.min(5, a.iw * 0.08)
+    return (
+      <>
+        <rect className="sym-solid" x={a.l} y={a.t} width={a.iw} height={top} />
+        {[a.l + leg / 2, a.r - leg * 1.5].map((x) => (
+          <rect key={x} className="sym-solid" x={x} y={a.t + top} width={leg} height={a.ih - top} />
+        ))}
+      </>
+    )
+  },
+  'round-table': (a) => {
+    const top = Math.min(4, a.ih * 0.1)
+    const post = Math.min(8, a.iw * 0.12)
+    const foot = Math.min(3, a.ih * 0.06)
+    return (
+      <>
+        <rect className="sym-solid" x={a.l} y={a.t} width={a.iw} height={top} rx={top / 3} />
+        <rect className="sym-solid" x={a.w / 2 - post / 2} y={a.t + top} width={post} height={a.ih - top - foot} />
+        <rect className="sym-solid" x={a.w / 2 - a.iw * 0.25} y={a.b - foot} width={a.iw * 0.5} height={foot} rx={foot / 3} />
+      </>
+    )
+  },
+  'dining-chair': (a) => {
+    const seat = a.t + a.ih / 2
+    const leg = Math.min(3.5, a.iw * 0.1)
+    return (
+      <>
+        <rect className="sym-solid" x={a.l + leg / 2} y={a.t} width={a.iw - leg} height={a.ih * 0.32} rx={Math.min(3, a.iw * 0.08)} />
+        {[a.l, a.r - leg].map((x) => (
+          <rect key={x} className="sym-solid" x={x} y={seat} width={leg} height={a.b - seat} />
+        ))}
+        {[a.l + leg / 2, a.r - leg * 1.5].map((x) => (
+          <rect key={`post${x}`} className="sym-solid" x={x} y={a.t + a.ih * 0.32} width={leg} height={a.ih * 0.18} />
+        ))}
+        <rect className="sym-solid" x={a.l} y={seat} width={a.iw} height={Math.min(4, a.ih * 0.06)} />
+      </>
+    )
+  },
+  'dining-chair-side': (a) => {
+    const seat = a.t + a.ih / 2
+    const leg = Math.min(3.5, a.iw * 0.1)
+    return (
+      <>
+        <rect className="sym-solid" x={a.l} y={a.t} width={leg} height={a.ih} />
+        <rect className="sym-solid" x={a.r - leg} y={seat} width={leg} height={a.b - seat} />
+        <rect className="sym-solid" x={a.l} y={seat} width={a.iw} height={Math.min(4, a.ih * 0.06)} />
+      </>
+    )
+  },
+  'floor-lamp': (a) => {
+    const shade = Math.min(28, a.ih * 0.25)
+    const foot = Math.min(3, a.ih * 0.05)
+    const cx = a.w / 2
+    return (
+      <>
+        <rect className="sym-base" x={cx - 0.75} y={a.t + shade} width={1.5} height={a.ih - shade - foot} />
+        <path className="sym-solid" d={path([[cx - a.iw * 0.3, a.t], [cx + a.iw * 0.3, a.t], [a.r, a.t + shade], [a.l, a.t + shade]])} />
+        <rect className="sym-base" x={cx - a.iw * 0.35} y={a.b - foot} width={a.iw * 0.7} height={foot} />
+      </>
+    )
+  },
   picture: (a) => {
     const mount = Math.min(5, a.iw / 8, a.ih / 8)
     const art = { x: a.l + mount, y: a.t + mount, w: a.iw - 2 * mount, h: a.ih - 2 * mount }

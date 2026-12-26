@@ -1,6 +1,7 @@
 import { CoatRack } from './coatRack'
 import { ClosedLaptop, Keyboard, MiniPc, Mouse, OpenLaptop, Tower } from './computers'
 import { DeskTop, FrameLeg, PanelLeg, PedestalLeg, SitStandLeg } from './desk'
+import { DiningChair, FloorLamp, RoundTable, Table } from './dining'
 import type { ModelKind } from './modelFor'
 import { Bed, Bookshelf, DrawerUnit, FloorFan, Nightstand, Plant, Rug, Wardrobe } from './furniture'
 import { MonitorOnArm, MonitorPanel, MonitorStand } from './monitor'
@@ -60,6 +61,15 @@ export function ItemModel({ kind, size, arm }: { kind: ModelKind; size: SizeCm; 
       return <Armchair {...size} />
     case 'floor-fan':
       return <FloorFan {...size} />
+    case 'table':
+    case 'coffee-table':
+      return <Table {...size} />
+    case 'round-table':
+      return <RoundTable {...size} />
+    case 'dining-chair':
+      return <DiningChair {...size} />
+    case 'floor-lamp':
+      return <FloorLamp {...size} />
     case 'plant':
       return <Plant {...size} />
     case 'rug':

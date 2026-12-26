@@ -20,6 +20,10 @@ type FrontSymbol =
   | 'nightstand'
   | 'floor-fan'
   | 'plant'
+  | 'table'
+  | 'round-table'
+  | 'dining-chair'
+  | 'floor-lamp'
   | 'picture'
   | 'tv'
   | 'socket'
@@ -34,6 +38,7 @@ type SideSymbol =
   | 'cabinet-side'
   | 'nightstand-side'
   | 'floor-fan-side'
+  | 'dining-chair-side'
   | 'chair-side'
   | 'monitor-side'
   | 'tower-side'
@@ -55,7 +60,9 @@ type Box = Pick<SceneBox, 'role' | 'kind' | 'angle' | 'shape' | 'feature'>
 const EPS = 1e-6
 
 const PART_FRONTS: ReadonlySet<string> = new Set(['tower', 'mini', 'laptop', 'monitor-panel', 'monitor-stand', 'chair', 'under-desk'])
-const FLOOR_FRONTS: ReadonlySet<string> = new Set(['bed', 'bookshelf', 'drawer-unit', 'wardrobe', 'armchair', 'sofa', 'nightstand', 'floor-fan', 'plant'])
+const FLOOR_FRONTS: ReadonlySet<string> = new Set(['bed', 'bookshelf', 'drawer-unit', 'wardrobe', 'armchair', 'sofa', 'nightstand', 'floor-fan', 'plant', 'table', 'round-table', 'dining-chair', 'floor-lamp'])
+/** Drawn the same from every side. */
+const ALL_ROUND: ReadonlySet<string> = new Set(['plant', 'table', 'round-table', 'floor-lamp'])
 const WALL_FRONTS: ReadonlySet<string> = new Set(['coat-rack', 'picture', 'tv'])
 
 const SIDES: Record<string, SideSymbol> = {
@@ -67,14 +74,16 @@ const SIDES: Record<string, SideSymbol> = {
   'drawer-unit': 'cabinet-side',
   nightstand: 'nightstand-side',
   'floor-fan': 'floor-fan-side',
+  'dining-chair': 'dining-chair-side',
   chair: 'chair-side',
   'monitor-panel': 'monitor-side',
   tower: 'tower-side',
   laptop: 'laptop-side',
 }
 
-const BACKS: Record<string, BackSymbol | 'floor-fan'> = {
+const BACKS: Record<string, BackSymbol | 'floor-fan' | 'dining-chair'> = {
   'floor-fan': 'floor-fan',
+  'dining-chair': 'dining-chair',
   sofa: 'sofa-back',
   armchair: 'sofa-back',
   chair: 'chair-back',
@@ -84,6 +93,9 @@ const BACKS: Record<string, BackSymbol | 'floor-fan'> = {
 function furnitureKey(kind: FurnitureKind | null): string | null {
   if (kind?.startsWith('bed-')) {
     return 'bed'
+  }
+  if (kind === 'coffee-table') {
+    return 'table'
   }
   return kind
 }
@@ -115,16 +127,16 @@ function sideOf(b: Box, legs: 'solid' | 'holes' | undefined): ElevationSymbol | 
     return legs === 'holes' ? 'leg-holes' : null
   }
   const key = keyOf(b)
-  if (key === 'plant') {
-    return 'plant'
+  if (key && ALL_ROUND.has(key)) {
+    return key as FrontSymbol
   }
   return key && b.role !== 'wall-item' ? (SIDES[key] ?? null) : null
 }
 
 function backOf(b: Box): ElevationSymbol | null {
   const key = keyOf(b)
-  if (key === 'plant') {
-    return 'plant'
+  if (key && ALL_ROUND.has(key)) {
+    return key as FrontSymbol
   }
   return key ? (BACKS[key] ?? null) : null
 }

@@ -88,18 +88,18 @@ describe('room links', () => {
   it('says what is wrong with a pasted room', async () => {
     expect(await readPastedRoom('   ')).toEqual({ ok: false, reason: 'paste a room spec or a room link first' })
     expect(await readPastedRoom('a lovely room')).toEqual({ ok: false, reason: "the spec isn't valid JSON" })
-    expect(await readPastedRoom('{"room":{"width":300,"depth":300},"items":[{"kind":"lamp","x":1,"y":1}]}')).toEqual({
+    expect(await readPastedRoom('{"room":{"width":300,"depth":300},"items":[{"kind":"piano","x":1,"y":1}]}')).toEqual({
       ok: false,
-      reason: "items[0]: unknown kind 'lamp'",
+      reason: "items[0]: unknown kind 'piano'",
     })
   })
 
   it('says why a link is broken', () => {
     expect(decodeRoomLink('%E0%A4%A')).toEqual({ ok: false, reason: 'the link is cut off or garbled' })
     expect(decodeRoomLink('%7Broom')).toEqual({ ok: false, reason: "the spec isn't valid JSON" })
-    expect(decodeRoomLink(encodeURIComponent('{"room":{"width":300,"depth":300},"items":[{"kind":"lamp","x":1,"y":1}]}'))).toEqual({
+    expect(decodeRoomLink(encodeURIComponent('{"room":{"width":300,"depth":300},"items":[{"kind":"piano","x":1,"y":1}]}'))).toEqual({
       ok: false,
-      reason: "items[0]: unknown kind 'lamp'",
+      reason: "items[0]: unknown kind 'piano'",
     })
     expect(decodeRoomLink(encodeURIComponent('{"room":{"width":90000,"depth":300}}'))).toEqual({
       ok: false,

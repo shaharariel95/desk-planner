@@ -27,6 +27,10 @@ const ALL_SYMBOLS: SymbolName[] = [
   'keyboard',
   'mouse',
   'sofa',
+  'table',
+  'round-table',
+  'dining-chair',
+  'floor-lamp',
   'plant',
   'nightstand',
   'floor-fan',
@@ -74,6 +78,13 @@ describe('symbolFor', () => {
     for (const kind of ['bed-single', 'bed-double', 'bed-queen', 'bed-king'] as const) {
       expect(symbolFor({ role: 'furniture', kind })).toBe('bed')
     }
+  })
+
+  it('picks tables, dining chairs and lamps, a coffee table as a table', () => {
+    for (const kind of ['table', 'round-table', 'dining-chair', 'floor-lamp'] as const) {
+      expect(symbolFor({ role: 'furniture', kind })).toBe(kind)
+    }
+    expect(symbolFor({ role: 'furniture', kind: 'coffee-table' })).toBe('table')
   })
 
   it('picks the nightstand, fan, rug and wall items by kind', () => {
