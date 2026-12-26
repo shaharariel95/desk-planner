@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { text } from 'node:stream/consumers'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -51,8 +52,28 @@ function llmsTxt(): Plugin {
   }
 }
 
+/** Answers `/check` in dev, as `functions/check.ts` does on Cloudflare Pages. */
+function checkAddress(): Plugin {
+  return {
+    name: 'check-address',
+    configureServer(server) {
+      server.middlewares.use('/check', async (req, res, next) => {
+        try {
+          const { answerCheck } = await server.ssrLoadModule('/src/check/answerCheck.ts')
+          const body = req.method === 'POST' ? await text(req) : undefined
+          const answer: Response = await answerCheck(new Request(`http://${req.headers.host}${req.originalUrl}`, { method: req.method, body }))
+          res.writeHead(answer.status, Object.fromEntries(answer.headers))
+          res.end(await answer.text())
+        } catch (e) {
+          next(e)
+        }
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), llmsTxt()],
+  plugins: [react(), llmsTxt(), checkAddress()],
   preview: { headers: readHeaders() },
 })

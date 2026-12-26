@@ -2,9 +2,7 @@ import type { CheckResult } from '../domain/checks/types'
 import { describeChange, diffLayouts } from '../domain/compare/diff'
 import type { Layout } from '../domain/model'
 import { exportSpec } from '../domain/spec/exportSpec'
-import { checkSummary, formatCheckValue } from './formatCheck'
-
-const STATUS = { fail: 'Fail', warn: 'Warning', pass: 'Pass' } as const
+import { checkSummary, openCheckLine } from './formatCheck'
 
 function changesSince(aiRoom: Layout | null, layout: Layout): string[] {
   if (aiRoom === null) {
@@ -20,10 +18,6 @@ function changesSince(aiRoom: Layout | null, layout: Layout): string[] {
 /** The room, what changed since `aiRoom` and the check results, as text to paste into a chat with an AI. */
 export function aiBrief(layout: Layout, checks: CheckResult[], origin: string, aiRoom: Layout | null = null): string {
   const open = checks.filter((c) => c.status !== 'pass')
-  const lines = open.map((c) => {
-    const value = formatCheckValue(c, 'cm')
-    return `- ${STATUS[c.status]}: ${c.title}${value === null ? '' : ` (${value})`}. ${c.message} Limit: ${c.threshold}`
-  })
   return [
     `This is a room plan from Desk Planner (${origin}), as a room spec in centimetres.`,
     `The spec format is described at ${origin}/llms.txt.`,
@@ -38,6 +32,6 @@ export function aiBrief(layout: Layout, checks: CheckResult[], origin: string, a
     '```',
     '',
     `Checks: ${checkSummary(checks)}.`,
-    ...(open.length === 0 ? ['Every check passes.'] : lines),
+    ...(open.length === 0 ? ['Every check passes.'] : open.map(openCheckLine)),
   ].join('\n')
 }

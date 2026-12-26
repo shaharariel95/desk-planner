@@ -12,10 +12,11 @@ import type { CheckResult } from './types'
 import { walkwayChecks } from './walkway'
 import { workstationChecks } from './workstation'
 
-export function runChecks(scene: Scene, power: PowerSettings = defaultPower()): CheckResult[] {
+/** `walkways: false` leaves out the walking routes, which take nearly all of the time. */
+export function runChecks(scene: Scene, power: PowerSettings = defaultPower(), { walkways = true } = {}): CheckResult[] {
   const desk =
     scene.workstations.length > 0
       ? [...workstationChecks(scene), ...ergonomicsChecks(scene), ...loadChecks(scene), ...powerChecks(scene, power), ...cableChecks(scene)]
       : []
-  return [...doorChecks(scene), ...collisionChecks(scene), ...walkwayChecks(scene), ...clearanceChecks(scene), ...desk]
+  return [...doorChecks(scene), ...collisionChecks(scene), ...(walkways ? walkwayChecks(scene) : []), ...clearanceChecks(scene), ...desk]
 }

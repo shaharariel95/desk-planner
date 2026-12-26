@@ -9,6 +9,14 @@ export function checkSummary(checks: CheckResult[]): string {
   return `${counts.fail} failing, ${counts.warn} ${counts.warn === 1 ? 'warning' : 'warnings'}, ${counts.pass} passing`
 }
 
+const STATUS = { fail: 'Fail', warn: 'Warning', pass: 'Pass' } as const
+
+/** A check as one line for an AI, in centimetres. */
+export function openCheckLine(c: CheckResult): string {
+  const value = formatCheckValue(c, 'cm')
+  return `- ${STATUS[c.status]}: ${c.title}${value === null ? '' : ` (${value})`}. ${c.message} Limit: ${c.threshold}`
+}
+
 export function formatCheckValue(c: CheckResult, units: Units): string | null {
   if (c.value === null) {
     return null

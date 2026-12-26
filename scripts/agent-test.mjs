@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { text } from 'node:stream/consumers'
 import { parseArgs } from 'node:util'
 import { createServer } from 'vite'
 
@@ -40,13 +41,21 @@ const load = (path) => vite.ssrLoadModule(path)
 const { loadInitial } = await load('/src/state/persistence.ts')
 const { readPastedRoom } = await load('/src/state/roomLink.ts')
 const { encodeShare, shareHash } = await load('/src/state/shareLink.ts')
+const { answerCheck } = await load('/src/check/answerCheck.ts')
 const { aiBrief } = await load('/src/ui/aiBrief.ts')
 const { runChecks } = await load('/src/domain/checks/runChecks.ts')
 const { resolveScene } = await load('/src/domain/scene/resolveScene.ts')
 
 const llms = readFileSync('llms.txt', 'utf8').replaceAll('%VITE_SITE_URL%', SITE)
 const index = readFileSync('index.html', 'utf8').replaceAll('%VITE_SITE_URL%', SITE)
-const site = createHttpServer((req, res) => {
+const site = createHttpServer(async (req, res) => {
+  if (req.url?.startsWith('/check')) {
+    const body = req.method === 'POST' ? await text(req) : undefined
+    const answer = await answerCheck(new Request(`${SITE}${req.url}`, { method: req.method, body }))
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+    res.end(await answer.text())
+    return
+  }
   const isLlms = /^\/llms?\.txt$/i.test(req.url ?? '')
   res.setHeader('Content-Type', isLlms ? 'text/plain; charset=utf-8' : 'text/html; charset=utf-8')
   res.end(isLlms ? llms : index)
@@ -101,7 +110,7 @@ function notPassing(state) {
 
 /** Opens the last link or spec in a reply the way the app does, for someone with no saved plan. */
 async function openReply(reply) {
-  const links = [...reply.matchAll(/#[rzs]=[^\s)"'`<>\]]+/g)].map((m) => m[0])
+  const links = [...reply.matchAll(/#[rzcs]=[^\s)"'`<>\]*]+/g)].map((m) => m[0])
   if (links.length > 0) {
     const opened = await loadInitial({ hash: links.at(-1), storage: { getItem: () => null } })
     if (opened.notice?.includes("couldn't be opened")) {
