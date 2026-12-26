@@ -26,11 +26,13 @@ export function pointSegmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
   const aby = b.y - a.y
   const lenSq = abx * abx + aby * aby
   const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.y - a.y) * aby) / lenSq))
-  return Math.hypot(p.x - (a.x + t * abx), p.y - (a.y + t * aby))
+  const dx = p.x - (a.x + t * abx)
+  const dy = p.y - (a.y + t * aby)
+  return Math.sqrt(dx * dx + dy * dy)
 }
 
 export function pointBoxDistance(p: Vec2, b: Box2): number {
   const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w))
   const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.d))
-  return Math.hypot(dx, dy)
+  return Math.sqrt(dx * dx + dy * dy)
 }

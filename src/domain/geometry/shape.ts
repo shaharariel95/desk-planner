@@ -140,7 +140,11 @@ export function pointQuadDistance(p: Vec2, q: Quad): number {
   if (pointInQuad(p, q)) {
     return 0
   }
-  return Math.min(...quadEdges(q).map(([a, b]) => pointSegmentDistance(p, a, b)))
+  let nearest = Infinity
+  for (let i = 0; i < 4; i++) {
+    nearest = Math.min(nearest, pointSegmentDistance(p, q[i]!, q[(i + 1) % 4]!))
+  }
+  return nearest
 }
 
 function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {

@@ -38,7 +38,9 @@ export function buildClearance(room: Room, obstacles: Obstacles, cell: number): 
   const nearest = new Int32Array(cols * rows).fill(-1)
   const second = new Float32Array(cols * rows)
   const shapes = obstacles.shapes.map((s) => ({ s, bounds: quadBounds(s), straight: isStraight(s) }))
+  const { segments } = obstacles
   const floor = roomPolygon(room)
+  const open = Math.max(bounds.w, bounds.d)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const p = { x: bounds.x + (c + 0.5) * cell, y: bounds.y + (r + 0.5) * cell }
@@ -48,26 +50,28 @@ export function buildClearance(room: Room, obstacles: Obstacles, cell: number): 
       let best = Infinity
       let next = Infinity
       let owner = -1
-      const add = (distance: number, index: number): void => {
+      // Plain loops: this runs for every obstacle in every cell, where an iterator or a closure costs more than the sums.
+      for (let i = 0; i < shapes.length + segments.length; i++) {
+        let distance: number
+        if (i < shapes.length) {
+          const { s, bounds: box, straight } = shapes[i]!
+          // The straight box is never farther than the shape it holds, so it can rule a shape out.
+          distance = pointBoxDistance(p, box)
+          if (distance < next && !straight) {
+            distance = pointQuadDistance(p, s)
+          }
+        } else {
+          const segment = segments[i - shapes.length]!
+          distance = pointSegmentDistance(p, segment[0], segment[1])
+        }
         if (distance < best) {
           next = best
           best = distance
-          owner = index
-        } else {
-          next = Math.min(next, distance)
+          owner = i < shapes.length ? i : -1
+        } else if (distance < next) {
+          next = distance
         }
       }
-      for (const [index, { s, bounds, straight }] of shapes.entries()) {
-        // The straight box is never farther than the shape it holds, so it can rule a shape out.
-        const near = pointBoxDistance(p, bounds)
-        if (near < next) {
-          add(straight ? near : pointQuadDistance(p, s), index)
-        }
-      }
-      for (const [a, b] of obstacles.segments) {
-        add(pointSegmentDistance(p, a, b), -1)
-      }
-      const open = Math.max(bounds.w, bounds.d)
       const idx = r * cols + c
       clearance[idx] = best === Infinity ? open : best
       second[idx] = next === Infinity ? open : next
@@ -86,57 +90,64 @@ function cellIndex(grid: ClearanceGrid, p: Vec2): number | null {
   return r * grid.cols + c
 }
 
-/** Max-heap of [bottleneck, cell] pairs. */
+/** Max-heap of cells by bottleneck width. Two number arrays, as a pair object per step is most of the cost. */
 class MaxHeap {
-  private items: [number, number][] = []
+  private widths: number[] = []
+  private cells: number[] = []
 
   get size(): number {
-    return this.items.length
+    return this.cells.length
   }
 
-  push(item: [number, number]): void {
-    const a = this.items
-    a.push(item)
-    let i = a.length - 1
+  get topWidth(): number {
+    return this.widths[0]!
+  }
+
+  push(width: number, cell: number): void {
+    const { widths, cells } = this
+    let i = cells.length
+    widths.push(width)
+    cells.push(cell)
     while (i > 0) {
       const parent = (i - 1) >> 1
-      const p = a[parent]
-      const cur = a[i]
-      if (!p || !cur || p[0] >= cur[0]) {
+      if (widths[parent]! >= width) {
         break
       }
-      a[parent] = cur
-      a[i] = p
+      widths[i] = widths[parent]!
+      cells[i] = cells[parent]!
       i = parent
     }
+    widths[i] = width
+    cells[i] = cell
   }
 
-  pop(): [number, number] | undefined {
-    const a = this.items
-    const top = a[0]
-    const last = a.pop()
-    if (a.length > 0 && last) {
-      a[0] = last
-      let i = 0
-      for (;;) {
-        const l = 2 * i + 1
-        const r = l + 1
-        let m = i
-        if ((a[l]?.[0] ?? -Infinity) > (a[m]?.[0] ?? -Infinity)) {
-          m = l
-        }
-        if ((a[r]?.[0] ?? -Infinity) > (a[m]?.[0] ?? -Infinity)) {
-          m = r
-        }
-        if (m === i) {
-          break
-        }
-        const tmp = a[m] as [number, number]
-        a[m] = a[i] as [number, number]
-        a[i] = tmp
-        i = m
-      }
+  /** The widest cell; the heap must not be empty. */
+  pop(): number {
+    const { widths, cells } = this
+    const top = cells[0]!
+    const width = widths.pop()!
+    const cell = cells.pop()!
+    const size = cells.length
+    if (size === 0) {
+      return top
     }
+    let i = 0
+    for (;;) {
+      const l = 2 * i + 1
+      const r = l + 1
+      let m = l
+      if (r < size && widths[r]! > widths[l]!) {
+        m = r
+      }
+      if (l >= size || widths[m]! <= width) {
+        break
+      }
+      widths[i] = widths[m]!
+      cells[i] = cells[m]!
+      i = m
+    }
+    widths[i] = width
+    cells[i] = cell
     return top
   }
 }
@@ -198,10 +209,11 @@ export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad, bes
   }
   best[start] = startClear
   const heap = new MaxHeap()
-  heap.push([startClear, start])
+  heap.push(startClear, start)
   let goal = -1
   while (heap.size > 0) {
-    const [width, idx] = heap.pop() as [number, number]
+    const width = heap.topWidth
+    const idx = heap.pop()
     if (width < (best[idx] ?? -1)) {
       continue
     }
@@ -219,12 +231,15 @@ export function widestPath(grid: ClearanceGrid, from: Vec2, to: Vec2 | Quad, bes
           continue
         }
         const n = nr * cols + nc
+        if (best[n]! >= width) {
+          continue
+        }
         const own = space(n)
         const w = freeEntry && isGoal(n) ? (own > 0 ? width : 0) : Math.min(width, own)
         if (w > 0 && w > (best[n] ?? -1)) {
           best[n] = w
           via[n] = idx
-          heap.push([w, n])
+          heap.push(w, n)
         }
       }
     }

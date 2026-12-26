@@ -78,21 +78,24 @@ export function roomProblem(room: Room): string | null {
 }
 
 export function pointPolygonDistance(p: Vec2, ps: readonly Vec2[]): number {
-  return Math.min(...edges(ps).map(([a, b]) => pointSegmentDistance(p, a, b)))
+  let nearest = Infinity
+  for (let i = 0; i < ps.length; i++) {
+    nearest = Math.min(nearest, pointSegmentDistance(p, ps[i]!, ps[(i + 1) % ps.length]!))
+  }
+  return nearest
 }
 
-/** The walls count as inside. */
+/** The walls count as inside. The walkway grid asks this for every cell, so it creates no arrays. */
 export function pointInPolygon(p: Vec2, ps: readonly Vec2[]): boolean {
-  if (pointPolygonDistance(p, ps) <= EPS) {
-    return true
-  }
   let inside = false
-  for (const [a, b] of edges(ps)) {
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i]!
+    const b = ps[(i + 1) % ps.length]!
     if (a.y > p.y !== b.y > p.y && p.x < a.x + ((p.y - a.y) * (b.x - a.x)) / (b.y - a.y)) {
       inside = !inside
     }
   }
-  return inside
+  return inside || pointPolygonDistance(p, ps) <= EPS
 }
 
 /** The shorter distance the quad must move, to one side or the other, to clear the line through a and b. */
