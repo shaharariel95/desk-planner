@@ -1,8 +1,8 @@
 import { defaultPerson, defaultPower } from '../data/workstation'
 import { parsePersisted, SCHEMA_VERSION, type PersistedState } from '../domain/schema'
+import { parseCompact } from '../domain/spec/compactSpec'
 import { expandSpec } from '../domain/spec/expandSpec'
-
-import { decodeShare, ROOM_HASH_PREFIX, ROOM_ZIP_PREFIX, roomSpecFromHash, roomZipFromHash, tokenFromHash, unzipText, zipText } from './shareLink'
+import { decodeShare, ROOM_HASH_PREFIX, ROOM_ZIP_PREFIX, tokenFromHash, unzipText, zipText } from './shareLink'
 
 /** `ignored` lists what the spec says that had no effect. */
 export type RoomLinkResult = { ok: true; state: PersistedState; ignored: string[] } | { ok: false; reason: string }
@@ -33,6 +33,26 @@ export async function decodeZippedRoomLink(token: string): Promise<RoomLinkResul
   return json === null ? GARBLED : roomFromJson(json)
 }
 
+function decodeShortRoomLink(text: string): RoomLinkResult {
+  try {
+    return roomFromSpec(parseCompact(decodeURIComponent(text)))
+  } catch (e) {
+    if (e instanceof URIError) {
+      return GARBLED
+    }
+    throw e
+  }
+}
+
+/** Opens a hash that `hasRoomSpec` accepts. */
+export async function openRoomHash(hash: string): Promise<RoomLinkResult> {
+  const body = hash.slice(3)
+  if (hash.startsWith(ROOM_ZIP_PREFIX)) {
+    return decodeZippedRoomLink(body)
+  }
+  return hash.startsWith(ROOM_HASH_PREFIX) ? decodeRoomLink(body) : decodeShortRoomLink(body)
+}
+
 async function openShareLink(token: string): Promise<RoomLinkResult> {
   const shared = await decodeShare(token)
   if (shared.ok) {
@@ -47,14 +67,14 @@ export async function readPastedRoom(text: string): Promise<RoomLinkResult> {
   if (trimmed === '') {
     return { ok: false, reason: 'paste a room spec or a room link first' }
   }
-  const hash = /#[rzs]=\S+/.exec(trimmed)?.[0]
+  // A link copied out of Markdown or a sentence can bring the character after it along.
+  const hash = /#[rzcs]=\S+/.exec(trimmed)?.[0].replace(/[)\]>"'`.,]+$/, '')
   if (hash) {
     const shared = tokenFromHash(hash)
-    if (shared !== null) {
-      return openShareLink(shared)
-    }
-    const zipped = roomZipFromHash(hash)
-    return zipped === null ? decodeRoomLink(roomSpecFromHash(hash)!) : decodeZippedRoomLink(zipped)
+    return shared === null ? openRoomHash(hash) : openShareLink(shared)
+  }
+  if (/^[a-z_-]+:/i.test(trimmed) && /(^|;)\s*room:/.test(trimmed)) {
+    return roomFromSpec(parseCompact(trimmed))
   }
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(trimmed)?.[1]
   return roomFromJson(fenced ?? trimmed)
@@ -67,6 +87,10 @@ function roomFromJson(json: string): RoomLinkResult {
   } catch {
     return { ok: false, reason: "the spec isn't valid JSON" }
   }
+  return roomFromSpec(data)
+}
+
+function roomFromSpec(data: unknown): RoomLinkResult {
   const expanded = expandSpec(data)
   if (!expanded.ok) {
     return { ok: false, reason: expanded.error }

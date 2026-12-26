@@ -64,23 +64,11 @@ export function shareHash(token: string): string {
 }
 
 export const ROOM_HASH_PREFIX = '#r='
-
-/** The spec text of a room link, which `roomLink` decodes when it is loaded. */
-export function roomSpecFromHash(hash: string): string | null {
-  if (!hash.startsWith(ROOM_HASH_PREFIX) || hash.length === ROOM_HASH_PREFIX.length) {
-    return null
-  }
-  return hash.slice(ROOM_HASH_PREFIX.length)
-}
-
 export const ROOM_ZIP_PREFIX = '#z='
 
-/** The token of a compressed room link: the same spec as `#r=`, deflated, for agents that can run code. */
-export function roomZipFromHash(hash: string): string | null {
-  if (!hash.startsWith(ROOM_ZIP_PREFIX) || hash.length === ROOM_ZIP_PREFIX.length) {
-    return null
-  }
-  return hash.slice(ROOM_ZIP_PREFIX.length)
+/** Whether the address carries a room spec: as JSON (`#r=`), compressed (`#z=`) or as short text (`#c=`). */
+export function hasRoomSpec(hash: string): boolean {
+  return /^#[rzc]=./.test(hash)
 }
 
 export function tokenFromHash(hash: string): string | null {

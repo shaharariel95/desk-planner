@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import template from '../../llms.txt?raw'
-import { decodeRoomLink, decodeZippedRoomLink, readPastedRoom, roomLinkHash, zippedRoomLinkHash } from './roomLink'
-import { roomSpecFromHash, roomZipFromHash } from './shareLink'
+import { decodeRoomLink, decodeZippedRoomLink, openRoomHash, readPastedRoom, roomLinkHash, zippedRoomLinkHash } from './roomLink'
+import { hasRoomSpec } from './shareLink'
 
 const doc = template.replaceAll('%VITE_SITE_URL%', String(import.meta.env.VITE_SITE_URL))
 
@@ -11,9 +11,17 @@ describe('room links', () => {
   it('carries the spec as plain, URL-encoded JSON after #r=', () => {
     const hash = roomLinkHash(spec)
     expect(hash.startsWith('#r=%7B')).toBe(true)
-    expect(roomSpecFromHash(hash)).toBe(hash.slice(3))
-    expect(roomSpecFromHash('#s=abc')).toBeNull()
-    expect(roomSpecFromHash('#r=')).toBeNull()
+    expect(['#r=x', '#z=x', '#c=x'].every(hasRoomSpec)).toBe(true)
+    expect(['#s=abc', '#r=', ''].some(hasRoomSpec)).toBe(false)
+  })
+
+  it('opens short text, also with the character after the link or as bare text', async () => {
+    const short = 'name:Study;room:300x280;bed:left@10'
+    for (const text of [`https://desk.example/#c=${short}`, `[Open it](https://desk.example/#c=${short}).`, `\`#c=${encodeURIComponent(short)}\``, short]) {
+      const r = await readPastedRoom(text)
+      expect(r.ok ? [r.state.layout.name, r.state.layout.items.length] : r.reason).toEqual(['Study', 1])
+    }
+    expect(await openRoomHash('#c=%E0%A4%A')).toEqual({ ok: false, reason: 'the link is cut off or garbled' })
   })
 
   it('opens a spec link as a full plan in centimetres or inches', () => {
@@ -41,10 +49,9 @@ describe('room links', () => {
     const hash = await zippedRoomLinkHash(spec)
     expect(hash).toMatch(/^#z=[A-Za-z0-9_-]+$/)
     expect(hash.length).toBeLessThan(roomLinkHash(spec).length)
-    const r = await decodeZippedRoomLink(roomZipFromHash(hash)!)
+    const r = await openRoomHash(hash)
     expect(r.ok && r.state.layout.name).toBe('Study')
     expect(await decodeZippedRoomLink('not!base64')).toEqual({ ok: false, reason: 'the link is cut off or garbled' })
-    expect(roomZipFromHash('#r=abc')).toBeNull()
   })
 
   it('opens a #z= token made by the Python recipe in llms.txt', async () => {
@@ -60,7 +67,7 @@ describe('room links', () => {
     const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...args: string[]) => (log: { log: (s: string) => void }) => Promise<void>
     await new AsyncFunction('console', code)({ log: (s) => void printed.push(s) })
     const hash = /#z=[A-Za-z0-9_-]+$/.exec(printed[0] ?? '')?.[0] ?? ''
-    const r = await decodeZippedRoomLink(roomZipFromHash(hash)!)
+    const r = await openRoomHash(hash)
     expect(r.ok && r.state.layout.items.map((i) => i.kind)).toEqual(['bed-double'])
   })
 
