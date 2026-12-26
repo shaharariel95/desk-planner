@@ -11,6 +11,7 @@ import { AI_ROOM_KEY, AUTOSAVE_MS, fileName, parseFile, STORAGE_FAILED_NOTICE, S
 import { initialEditorState } from './state/reducer'
 import { encodeShare, shareHash } from './state/shareLink'
 import { useEditor } from './state/useEditor'
+import { copyText } from './ui/copyText'
 import { download } from './ui/download'
 import { serializeSvg, svgToPng, viewBoxSize } from './ui/exportDrawing'
 import { planFromAnswers, type OnboardingAnswers } from './domain/presets/onboarding'
@@ -151,6 +152,18 @@ function App({ initial, initialNotice = null, initialProblemForAi = null, initia
         setNotice("A share link can't be made in this browser, so save a file instead.")
       },
     )
+  }
+
+  const brief = (): Promise<string> => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin, aiRoom))
+  /** Copies in one tap; where the browser refuses, the dialog offers the text to copy by hand. */
+  const copyForAi = async (): Promise<boolean> => {
+    try {
+      await copyText(brief())
+      return true
+    } catch {
+      setUsingAi(true)
+      return false
+    }
   }
 
   const saveFile = (): void => {
@@ -313,12 +326,12 @@ function App({ initial, initialNotice = null, initialProblemForAi = null, initia
             </ul>
           </details>
         </div>
-        <Panel state={state} checks={checks} dispatch={dispatch} sheet={phone ? { open: sheetOpen, onToggle: () => setSheetOpen(!sheetOpen) } : undefined} />
+        <Panel state={state} checks={checks} dispatch={dispatch} sheet={phone ? { open: sheetOpen, onToggle: () => setSheetOpen(!sheetOpen), onCopyForAi: copyForAi } : undefined} />
       </main>
       {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
       {usingAi && (
         <AiDialog
-          brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin, aiRoom))}
+          brief={brief}
           onOpen={({ layout, person, power }, ignored) => {
             dispatch({ type: 'replacePlan', layout, person, power, compare: null })
             setAiRoom(layout)

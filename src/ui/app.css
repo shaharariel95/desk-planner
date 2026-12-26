@@ -762,6 +762,7 @@ button.check-fold:hover {
   }
 
   .sheet-summary {
+    flex: 1;
     margin: 0;
     font-family: var(--font-figures);
     font-size: var(--step--1);

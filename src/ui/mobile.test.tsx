@@ -67,6 +67,24 @@ describe('on a phone', () => {
     expect(document.activeElement).toBe(more)
   })
 
+  it('copies the room and its checks for an AI in one tap', async () => {
+    phone(true)
+    const writeText = vi.fn(async (_text: string) => {})
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy for AI' }))
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy()
+    expect(writeText.mock.calls[0]?.[0]).toMatch(/room spec[^]*Checks: \d+ failing/)
+  })
+
+  it('opens the dialog with the text when the browser refuses the clipboard', async () => {
+    phone(true)
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: () => Promise.reject(new Error('no')) } }))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy for AI' }))
+    expect(await screen.findByRole('heading', { name: 'Use with AI' })).toBeTruthy()
+  })
+
   it('returns focus to More after a menu item is used', () => {
     phone(true)
     vi.stubGlobal('print', vi.fn())

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { CheckResult } from '../domain/checks/types'
 import type { Action, EditorState } from '../state/actions'
 import { AddFurniture } from './AddFurniture'
@@ -19,7 +19,30 @@ interface PanelProps {
   state: EditorState
   checks: CheckResult[]
   dispatch: (action: Action) => void
-  sheet?: { open: boolean; onToggle: () => void }
+  sheet?: { open: boolean; onToggle: () => void; onCopyForAi: () => Promise<boolean> }
+}
+
+const COPIED_MS = 3000
+
+function CopyChecks({ onCopy }: { onCopy: () => Promise<boolean> }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) {
+      return undefined
+    }
+    const timer = setTimeout(() => setCopied(false), COPIED_MS)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <>
+      <button type="button" className="primary" onClick={() => void onCopy().then(setCopied)}>
+        {copied ? 'Copied' : 'Copy for AI'}
+      </button>
+      <span role="status" className="visually-hidden">
+        {copied && 'Room, spec and checks copied for an AI.'}
+      </span>
+    </>
+  )
 }
 
 export function Panel({ state, checks, dispatch, sheet }: PanelProps) {
@@ -34,6 +57,7 @@ export function Panel({ state, checks, dispatch, sheet }: PanelProps) {
           <p className="sheet-summary" aria-live={sheet.open ? 'off' : 'polite'}>
             {checkSummary(checks)}
           </p>
+          <CopyChecks onCopy={sheet.onCopyForAi} />
           <button type="button" aria-expanded={sheet.open} aria-controls={bodyId} onClick={sheet.onToggle}>
             {sheet.open ? 'Hide panel' : 'Show panel'}
           </button>

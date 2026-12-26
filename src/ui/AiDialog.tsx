@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { PersistedState } from '../domain/schema'
 import { brokenRoomForAi } from '../state/aiProblem'
 import { CopyForAiButton } from './CopyForAiButton'
+import { copyText } from './copyText'
 
 interface AiDialogProps {
   /** The room, its spec and its check results as text for an AI chat. */
@@ -39,12 +40,12 @@ export function AiDialog({ brief, onOpen, onClose }: AiDialogProps) {
   }, [text])
 
   const copyBrief = async (): Promise<void> => {
-    const made = await brief()
+    const making = brief()
     try {
-      await navigator.clipboard.writeText(made)
+      await copyText(making)
       setCopy('copied')
     } catch {
-      setText(made)
+      setText(await making)
       setCopy('failed')
     }
   }
