@@ -1,3 +1,4 @@
+import { distinctLabels } from '../domain/labels'
 import type { Action, EditorState } from '../state/actions'
 
 interface ItemListProps {
@@ -7,6 +8,7 @@ interface ItemListProps {
 
 export function ItemList({ state, dispatch }: ItemListProps) {
   const entries = [...state.layout.workstations, ...state.layout.items]
+  const labels = distinctLabels(state.layout)
   return (
     <section className="panel-section" aria-labelledby="items-heading">
       <h2 id="items-heading">In the room</h2>
@@ -22,7 +24,7 @@ export function ItemList({ state, dispatch }: ItemListProps) {
                 className={state.selectedId === item.id ? 'selected' : undefined}
                 onClick={() => dispatch({ type: 'select', id: item.id })}
               >
-                {item.label}
+                {labels.get(item.id)}
               </button>
             </li>
           ))}

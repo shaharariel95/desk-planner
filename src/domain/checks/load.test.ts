@@ -22,6 +22,11 @@ describe('load', () => {
     expect(r?.message).toContain('129 cm')
   })
 
+  it('says what would carry the load', () => {
+    const message = loadChecks(resolveScene(deskWithTwoMonitors('chipboard')))[0]?.message
+    expect(message).toBe('12 kg on a 129 cm chipboard span may make the top sag over time. A plywood or steel-frame top would carry it, or legs no more than 120 cm apart.')
+  })
+
   it('passes the same load on a steel frame', () => {
     expect(loadChecks(resolveScene(deskWithTwoMonitors('steel-frame')))[0]?.status).toBe('pass')
   })

@@ -1,6 +1,7 @@
 import { quadBounds, turnedBounds, turnedRect, type Quad } from '../geometry/shape'
 import { defaultPerson } from '../../data/workstation'
-import { WALL_FEATURE_LABEL, type Door, type FurnitureItem, type Layout, type Person, type Room, type Vec2, type Wall } from '../model'
+import type { Door, FurnitureItem, Layout, Person, Room, Vec2, Wall } from '../model'
+import { distinctLabels } from '../labels'
 import { pointOnWall, wallBearing, wallFrame } from '../walls'
 import { workstationSize } from '../workstation'
 import { normaliseAngle } from '../geometry/angle'
@@ -21,14 +22,14 @@ export function wallStripShape(room: Room, wall: Wall, offset: number, width: nu
   return [vec(p.x, p.y), vec(q.x, q.y), vec(q.x + inward.x * depth, q.y + inward.y * depth), vec(p.x + inward.x * depth, p.y + inward.y * depth)]
 }
 
-function resolveItem(room: Room, item: FurnitureItem): SceneBox {
+function resolveItem(room: Room, item: FurnitureItem, label: string): SceneBox {
   if (item.layer === 'wall' && item.wall) {
     const shape = wallStripShape(room, item.wall.wall, item.wall.offset, item.w, item.d)
     return {
       id: item.id,
       sourceId: item.id,
       role: 'wall-item',
-      label: item.label,
+      label,
       kind: item.kind,
       box: { ...quadBounds(shape), z: item.wall.z, h: item.h },
       shape,
@@ -41,7 +42,7 @@ function resolveItem(room: Room, item: FurnitureItem): SceneBox {
     id: item.id,
     sourceId: item.id,
     role: item.layer === 'rug' ? 'rug' : 'furniture',
-    label: item.label,
+    label,
     kind: item.kind,
     box: { ...bounds, z: 0, h: item.h },
     shape: turnedRect(bounds, item.w, item.d, item.rotation),
@@ -70,6 +71,7 @@ function resolveDoor(room: Room, door: Door): SceneDoor {
 
 export function resolveScene(layout: Layout, person: Person = defaultPerson()): Scene {
   const { room } = layout
+  const labels = distinctLabels(layout)
   const scene: Scene = { room, boxes: [], doors: [], windows: [], passages: [], patios: [], workstations: [], person }
 
   for (const opening of layout.openings) {
@@ -94,7 +96,7 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
       id: feature.id,
       sourceId: feature.id,
       role: 'wall-feature',
-      label: feature.label ?? WALL_FEATURE_LABEL[feature.kind],
+      label: labels.get(feature.id)!,
       kind: null,
       box: { ...quadBounds(shape), z: feature.z, h: feature.height },
       shape,
@@ -105,14 +107,14 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
   }
 
   for (const item of layout.items) {
-    scene.boxes.push(resolveItem(room, item))
+    scene.boxes.push(resolveItem(room, item, labels.get(item.id)!))
   }
 
   for (const ws of layout.workstations) {
     const local = layoutWorkstation(ws)
     const size = workstationSize(ws)
     const shape = localToRoomShape({ x: 0, y: 0, w: size.w, d: size.d }, size, ws.placement)
-    scene.workstations.push({ ...local, footprint: quadBounds(shape), shape })
+    scene.workstations.push({ ...local, label: labels.get(ws.id)!, footprint: quadBounds(shape), shape })
     for (const part of local.parts) {
       const turnedShape = part.turn ? localQuadToRoom(partShape(part), size, ws.placement) : localToRoomShape(part.box, size, ws.placement)
       const b = quadBounds(turnedShape)
