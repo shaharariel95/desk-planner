@@ -118,6 +118,23 @@ describe('the check address', () => {
     expect(big).not.toContain('Walkway:')
   })
 
+  it('draws the room as a text map', async () => {
+    const text = await get('?c=room:400x300/door:left@20/bed:back@start/rug:200x150')
+    expect(text).toContain('The room from above')
+    expect(text).toMatch(/\n# D D D D D D D \. /)
+    expect(text).toMatch(/\n[A-Z] = Double bed\n$/)
+    expect(await get('?c=room:400x300')).not.toContain('from above')
+  })
+
+  it('has a guide whose example in codes opens and passes every check', async () => {
+    const guide = await get('')
+    const example = /\/c\/(r:\S+)/.exec(guide)![1]!
+    const text = await get(`?c=${example}`)
+    expect(text).toContain('Checks: 0 failing, 0 warnings')
+    expect(text).not.toContain('had no effect')
+    expect(text).toContain('Read: 1 room, 1 door, 3 items, 1 desk.')
+  })
+
   it('reads JSON escaped twice', async () => {
     expect(await get(`?r=${encodeURIComponent(encodeURIComponent(JSON.stringify(spec)))}`)).toContain('Read: 1 room, 1 door, 2 items.')
   })

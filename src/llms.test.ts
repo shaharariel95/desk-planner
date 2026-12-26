@@ -8,6 +8,7 @@ import * as T from './domain/checks/thresholds'
 import { COLOUR_NAMES } from './domain/colour'
 import { resolveScene } from './domain/scene/resolveScene'
 import { MAX_ITEMS, MAX_LENGTH_CM } from './domain/schema'
+import { ENTRY_CODES, FIELD_CODES } from './domain/spec/shortCodes'
 import { MAX_CORNERS } from './domain/walls'
 import { openCheckLine } from './ui/formatCheck'
 import { openRoomHash } from './state/roomLink'
@@ -27,6 +28,11 @@ describe('llms.txt', () => {
     for (const m of MONITORS) {
       expect(template).toContain(`\`${m.id}\``)
     }
+  })
+
+  it('lists every short code', () => {
+    const codes = [...Object.entries(ENTRY_CODES), ...Object.entries(FIELD_CODES)]
+    expect(codes.filter(([code, word]) => !template.includes(`\`${code}\` ${word}`))).toEqual([])
   })
 
   it('gives the real default of every door, window and wall thing', () => {

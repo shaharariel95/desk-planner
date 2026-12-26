@@ -8,6 +8,8 @@ import type { Scene } from '../domain/scene/types'
 import { tidyCompact } from '../domain/spec/compactSpec'
 import { exportSpec } from '../domain/spec/exportSpec'
 import { SPEC_KINDS } from '../domain/spec/roomSpec'
+import { ENTRY_CODES, FIELD_CODES } from '../domain/spec/shortCodes'
+import { MAP_SYMBOLS, textMap } from '../domain/textMap'
 import { decodeShortText, openRoomHash, readPastedRoom, zippedRoomLinkHash, type RoomLinkResult } from '../state/roomLink'
 import { checkSummary, openCheckLine } from '../ui/formatCheck'
 
@@ -15,6 +17,8 @@ const MAX_LENGTH = 100_000
 /** The most `walkwayWork` done here: about 5 ms, inside the 10 ms of CPU Cloudflare's free plan gives a request. */
 const MAX_WALKWAY_WORK = 500_000
 export const EXAMPLE = 'name:Bedroom_office/room:400x340/door:front@20,swing=out/bed:left@start/wardrobe:back@start/desk:right@20,monitors=27'
+/** The same kind of room in codes. */
+export const SHORT_EXAMPLE = 'r:400x340/d:f20,sw=out/bd:ls,id=bed/ns:b=bed,s=r/wa:bs/dk:r20,w=160,m=27+27~a25,mt=plywood'
 
 const HEADERS = {
   'Content-Type': 'text/plain; charset=utf-8',
@@ -49,7 +53,15 @@ function howTo(origin: string): string {
     '',
     `Leave ${WALKWAY_PASS} cm to walk and ${CHAIR_PULLOUT_PASS} cm in front of a desk, and keep the sweep of a door that opens inwards clear.`,
     'The answer starts with what was read. If something you sent is missing there, your tool changed the address.',
-    'If your tool can\'t open long addresses, leave out name, colours and labels while checking, then add them to the link.',
+    '',
+    'IF YOUR TOOL REFUSES LONG ADDRESSES',
+    'Leave out name, colours and labels while checking (they change no check), then add them to the link. If it is still too long, use codes:',
+    `${origin}/c/${SHORT_EXAMPLE}`,
+    '- Walls and distances: b20 is back@20, and bs, bc, be are back@start, @center, @end. The same with r (right), f (front), l (left).',
+    `- Entries: ${Object.entries(ENTRY_CODES).map(([code, word]) => `${code}=${word}`).join(' ')}`,
+    `- Fields: ${Object.entries(FIELD_CODES).map(([code, word]) => `${code}=${word}`).join(' ')}, and ~a35 is ~angle35`,
+    'Codes work in the link too, and you can mix them with full words.',
+    '',
     `Every field, default and limit: ${origin}/llms.txt`,
   ].join('\n')
 }
@@ -114,6 +126,14 @@ function routesLine(scene: Scene, checked: boolean): string {
   return `Walking routes from ${ways === 1 ? 'the door' : 'every way in'} are checked too.`
 }
 
+function mapLines(scene: Scene): string[] {
+  return [
+    `The room from above, back wall at the top. A rough map: go by the checks for distances. Rugs and things on the walls aren't shown.`,
+    `${MAP_SYMBOLS}.`,
+    ...textMap(scene),
+  ]
+}
+
 async function report(origin: string, hash: string | null, room: RoomLinkResult): Promise<string> {
   if (!room.ok) {
     return `This room does not open yet. ${room.reason}\n\nFix that and check it again. How to write a room: ${origin}/llms.txt`
@@ -138,6 +158,7 @@ async function report(origin: string, hash: string | null, room: RoomLinkResult)
     '',
     'The room in words:',
     ...describeLayout(scene, [], 'cm').map((line) => `- ${line}`),
+    ...(read.length === 0 ? [] : ['', ...mapLines(scene)]),
   ].join('\n')
 }
 
