@@ -105,8 +105,8 @@ function clipToQuad(poly: readonly Vec2[], clip: Quad): Vec2[] {
   }, [...poly])
 }
 
-/** The larger of an overlap's run along the wall direction `along` and its reach across it. */
-export function quadOpeningOverlap(item: Quad, opening: Quad, along: Vec2): number | null {
+/** The larger of an overlap's run along the wall direction `along` and its reach across it; null for a run up to `slack`. */
+export function quadOpeningOverlap(item: Quad, opening: Quad, along: Vec2, slack = EPS): number | null {
   const region = clipToQuad(item, opening)
   if (region.length < 3) {
     return null
@@ -115,7 +115,7 @@ export function quadOpeningOverlap(item: Quad, opening: Quad, along: Vec2): numb
   const [cMin, cMax] = project(region, { x: -along.y, y: along.x })
   const run = aMax - aMin
   const reach = cMax - cMin
-  if (run <= EPS || reach <= EPS) {
+  if (run <= slack || reach <= EPS) {
     return null
   }
   return Math.max(run, reach)

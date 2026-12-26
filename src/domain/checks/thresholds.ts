@@ -1,3 +1,8 @@
+/** Up to this far (cm) past a wall counts as touching. Turns are whole degrees, which puts one end of a 300 cm sofa 1.3 cm off an angled wall. */
+export const WALL_SLACK = 1.5
+/** Up to this overlap (cm) counts as touching. The same rounding moves a bed up to 0.9 cm towards the nightstand beside it. */
+export const OVERLAP_SLACK = 1
+
 /** A door that can't reach 90° can't lie flat against the wall; under 75° it noticeably narrows the way in. */
 export const DOOR_ANGLE_PASS = 90
 export const DOOR_ANGLE_WARN = 75

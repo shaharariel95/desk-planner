@@ -6,6 +6,7 @@ import type { Scene } from '../scene/types'
 import { wallFrame, wallRefOf } from '../walls'
 import { leafEnd } from './doorSwing'
 import { doorLabel, lowerFirst, openingLabel, patioLabel, round } from './labels'
+import { OVERLAP_SLACK, WALL_SLACK } from './thresholds'
 import type { CheckResult } from './types'
 
 interface Solid {
@@ -67,7 +68,7 @@ export function collisionChecks(scene: Scene): CheckResult[] {
         continue
       }
       const depth = overlap2(a.box, b.box) ? quadOverlapDepth(a.shape, b.shape) : null
-      if (depth !== null) {
+      if (depth !== null && depth > OVERLAP_SLACK) {
         results.push(collisionResult(a, b, depth))
       }
     }
@@ -75,7 +76,7 @@ export function collisionChecks(scene: Scene): CheckResult[] {
 
   for (const s of solids) {
     for (const o of openingSolids(scene)) {
-      const amount = zOverlap(s.box, o.box) && overlap2(s.box, o.box) ? quadOpeningOverlap(s.shape, o.shape, o.along) : null
+      const amount = zOverlap(s.box, o.box) && overlap2(s.box, o.box) ? quadOpeningOverlap(s.shape, o.shape, o.along, OVERLAP_SLACK) : null
       if (amount !== null) {
         results.push(collisionResult(s, o, amount))
       }
@@ -86,7 +87,7 @@ export function collisionChecks(scene: Scene): CheckResult[] {
   for (const b of scene.boxes) {
     const out = quadOutsideRoom(b.shape, scene.room)
     const prev = worstOutside.get(b.sourceId)
-    if (out > 0 && (!prev || out > prev.out)) {
+    if (out > WALL_SLACK && (!prev || out > prev.out)) {
       const ws = scene.workstations.find((w) => w.id === b.workstationId)
       worstOutside.set(b.sourceId, { label: ws ? ws.label : b.label, out })
     }
