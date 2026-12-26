@@ -52,6 +52,19 @@ function llmsTxt(): Plugin {
   }
 }
 
+/** Writes the commit Cloudflare Pages is building to version.txt, for `/check` to show. */
+function versionTxt(): Plugin {
+  return {
+    name: 'version-txt',
+    generateBundle() {
+      const commit = process.env.CF_PAGES_COMMIT_SHA
+      if (commit) {
+        this.emitFile({ type: 'asset', fileName: 'version.txt', source: `${commit}\n` })
+      }
+    },
+  }
+}
+
 /** Answers `/check` and `/c/` in dev, as `functions/` does on Cloudflare Pages. */
 function checkAddress(): Plugin {
   return {
@@ -78,6 +91,6 @@ function checkAddress(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), llmsTxt(), checkAddress()],
+  plugins: [react(), llmsTxt(), versionTxt(), checkAddress()],
   preview: { headers: readHeaders() },
 })

@@ -168,8 +168,23 @@ export async function warmUp(): Promise<void> {
   await report('', hash, await openRoomHash(hash))
 }
 
+/** The site's own built files, as Cloudflare Pages hands them to a function. */
+export interface Assets {
+  fetch: (url: string) => Promise<Response>
+}
+
+/** The commit this site was built from, which the build writes to `version.txt`. */
+async function versionLines(origin: string, assets: Assets | undefined): Promise<string[]> {
+  try {
+    const commit = (await (await assets?.fetch(`${origin}/version.txt`))?.text())?.trim() ?? ''
+    return /^[0-9a-f]{40}$/.test(commit) ? ['', `Version: ${commit.slice(0, 7)}`] : []
+  } catch {
+    return []
+  }
+}
+
 /** Answers `/check` and `/c/`: a room in the address or the body gets back its problems, or a link and its checks. */
-export async function answerCheck(request: Request): Promise<Response> {
+export async function answerCheck(request: Request, assets?: Assets): Promise<Response> {
   const { origin, pathname, search } = new URL(request.url)
   const say = (text: string): Response => new Response(`${text}\n`, { headers: HEADERS })
   if (request.method === 'POST') {
@@ -184,7 +199,7 @@ export async function answerCheck(request: Request): Promise<Response> {
   }
   const short = /^\/c\/(.+)/.exec(pathname)?.[1] ?? /[?&]c(?:=|%3D)(.+)/i.exec(search)?.[1]
   if (!short) {
-    return say(howTo(origin))
+    return say([howTo(origin), ...(await versionLines(origin, assets))].join('\n'))
   }
   const { text, damaged } = shortTextFrom(short)
   if (damaged) {

@@ -3,7 +3,7 @@ import { loadInitial } from '../state/persistence'
 import { runChecks } from '../domain/checks/runChecks'
 import { resolveScene } from '../domain/scene/resolveScene'
 import { openRoomHash, roomLinkHash, zippedRoomLinkHash } from '../state/roomLink'
-import { answerCheck, EXAMPLE } from './answerCheck'
+import { answerCheck, EXAMPLE, type Assets } from './answerCheck'
 
 const SITE = 'https://desk.example'
 const spec = {
@@ -186,6 +186,18 @@ describe('the check address', () => {
     const checks = runChecks(resolveScene(layout, person), power)
     expect(checks.some((c) => c.id.startsWith('walkway:'))).toBe(true)
     expect(checks.filter((c) => c.status !== 'pass').map((c) => c.message)).toEqual([])
+  })
+
+  it('ends the guide with the deployed version, when there is one', async () => {
+    const guide = async (assets?: Assets) => (await answerCheck(new Request(`${SITE}/check`), assets)).text()
+    const serving = (body: string, status = 200): Assets => ({ fetch: async () => new Response(body, { status }) })
+    expect(await guide(serving('95f1c6f0a1b2c3d4e5f60718293a4b5c6d7e8f90\n'))).toMatch(/\nVersion: 95f1c6f\n$/)
+    const failing: Assets = { fetch: () => Promise.reject(new Error('down')) }
+    for (const assets of [undefined, serving('<!doctype html>'), serving('', 404), failing]) {
+      const text = await guide(assets)
+      expect(text).toMatch(/^NO ROOM RECEIVED/)
+      expect(text).not.toContain('Version:')
+    }
   })
 
   it('is never cached, indexed or read as a page', async () => {
