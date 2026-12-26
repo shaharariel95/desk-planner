@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:agents": "node scripts/agent-test.mjs",
     "typecheck": "tsc -b --noEmit",
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview"
