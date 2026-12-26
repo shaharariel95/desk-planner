@@ -1,3 +1,5 @@
+import { shortCodes, type ShortCodes } from './shortCodes'
+
 const OPENINGS: Record<string, string> = { door: 'doors', window: 'windows', doorway: 'doorways', patio: 'patios' }
 const FEATURES: ReadonlySet<string> = new Set(['socket', 'switch', 'radiator', 'pipe'])
 /** Fields that stay text even when they look like a number. */
@@ -27,7 +29,7 @@ function monitor(text: string): unknown {
   }
   const out: Fields = typeof base === 'number' ? { size: base } : { model: base }
   for (const option of options) {
-    const angle = /^angle(\d+)$/.exec(option)
+    const angle = /^a(?:ngle)?(\d+)$/.exec(option)
     out[angle ? 'angle' : option] = angle ? Number(angle[1]) : true
   }
   return out
@@ -55,16 +57,17 @@ function placeOf(text: string): Fields {
   return at === '' ? named : { ...named, at: scalar(at) }
 }
 
-function fieldsOf(parts: string[], first: (text: string) => Fields): Fields {
+function fieldsOf(parts: string[], codes: ShortCodes, first: (text: string) => Fields): Fields {
   const out: Fields = {}
   parts.forEach((part, i) => {
     if (part.includes('=')) {
-      const [field, text] = split(part, '=')
-      out[field] = valueOf(field, text)
-    } else if (i === 0 && part !== 'standing') {
+      const [name, text] = split(part, '=')
+      const field = codes.field(name)
+      out[field] = valueOf(field, codes.value(field, text))
+    } else if (i === 0 && codes.field(part) !== 'standing') {
       Object.assign(out, first(part))
     } else if (part !== '') {
-      out[part] = true
+      out[codes.field(part)] = true
     }
   })
   return out
@@ -99,21 +102,25 @@ export function parseCompact(text: string): Fields {
   const add = (list: string, entry: Fields): void => {
     spec[list] = [...((spec[list] as Fields[] | undefined) ?? []), entry]
   }
-  for (const entry of entriesOf(text)) {
-    const [head, rest] = split(entry, ':')
+  const entries = entriesOf(text)
+  const codes = shortCodes(entries)
+  const place = (part: string): Fields => placeOf(codes.place(part))
+  for (const entry of entries) {
+    const [word, rest] = split(entry, ':')
+    const head = codes.entry(word)
     const parts = rest === '' ? [] : rest.split(',').map((p) => p.trim())
     if (head === 'name' || head === 'units') {
       spec[head] = words(rest)
     } else if (head === 'room') {
-      spec.room = fieldsOf(parts, sizeOrCorners)
+      spec.room = fieldsOf(parts, codes, sizeOrCorners)
     } else if (head === 'desk') {
-      add('desks', fieldsOf(parts, placeOf))
+      add('desks', fieldsOf(parts, codes, place))
     } else if (OPENINGS[head]) {
-      add(OPENINGS[head], fieldsOf(parts, placeOf))
+      add(OPENINGS[head], fieldsOf(parts, codes, place))
     } else if (FEATURES.has(head)) {
-      add('features', { kind: head, ...fieldsOf(parts, placeOf) })
+      add('features', { kind: head, ...fieldsOf(parts, codes, place) })
     } else {
-      add('items', { kind: words(head), ...fieldsOf(parts, placeOf) })
+      add('items', { kind: words(head), ...fieldsOf(parts, codes, place) })
     }
   }
   return spec

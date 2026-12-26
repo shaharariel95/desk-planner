@@ -83,7 +83,7 @@ export async function readPastedRoom(text: string): Promise<RoomLinkResult> {
     return shared === null ? openRoomHash(hash) : openShareLink(shared)
   }
   const body = /```(?:json|[a-z]*\n)?\s*([\s\S]*?)```/.exec(trimmed)?.[1]?.trim() ?? trimmed
-  if (/^[a-z_-]+:/i.test(body) && /(^|[;/\n])\s*room:/.test(body)) {
+  if (/^[a-z_-]+:/i.test(body) && /(^|[;/\n])\s*(?:room|r):/.test(body)) {
     return roomFromSpec(parseCompact(body))
   }
   return roomFromJson(body)
