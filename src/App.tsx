@@ -154,18 +154,6 @@ function App({ initial, initialNotice = null, initialProblemForAi = null, initia
     )
   }
 
-  const brief = (): Promise<string> => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin, aiRoom))
-  /** Copies in one tap; where the browser refuses, the dialog offers the text to copy by hand. */
-  const copyForAi = async (): Promise<boolean> => {
-    try {
-      await copyText(brief())
-      return true
-    } catch {
-      setUsingAi(true)
-      return false
-    }
-  }
-
   const saveFile = (): void => {
     const json = JSON.stringify(toPersisted(state), null, 2)
     download(new Blob([json], { type: 'application/json' }), fileName(state.layout.name, 'json'))
@@ -184,6 +172,18 @@ function App({ initial, initialNotice = null, initialProblemForAi = null, initia
   }
   const scene = useMemo(() => resolveScene(state.layout, state.person), [state.layout, state.person])
   const checks = useMemo(() => runChecks(scene, state.power), [scene, state.power])
+  const brief = (): Promise<string> => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin, aiRoom))
+  /** Copies in one tap; where the browser refuses, the dialog offers the text to copy by hand. */
+  const copyForAi = async (): Promise<boolean> => {
+    try {
+      await copyText(brief())
+      return true
+    } catch {
+      setUsingAi(true)
+      return false
+    }
+  }
+
   const { compare, person } = state
   const ghost = useMemo(() => {
     if (!compare?.ghost) {
