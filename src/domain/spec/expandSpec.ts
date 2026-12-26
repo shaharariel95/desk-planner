@@ -9,6 +9,7 @@ import type { Computer, FurnitureItem, FurnitureKind, Layout, Monitor, Opening, 
 import { workstationSize } from '../workstation'
 import { pointOnWall, rectRoom, roomWalls, wallBearing, wallFrame, type WallInfo } from '../walls'
 import { kindFrom, roomSpecSchema, STANDING, toCentimetres, type RoomSpec, type SpecDesk, type SpecItem, type SpecMonitor, type SpecPlace } from './roomSpec'
+import { withSizeNames } from './sizeNames'
 import { ignoredParts, listProblems, pathText, schemaProblems, withoutProblems } from './specProblems'
 
 export type ExpandResult = { ok: true; layout: Layout; ignored: string[] } | { ok: false; error: string }
@@ -525,7 +526,8 @@ function featuresOf(room: Room, spec: RoomSpec, findWall: WallFind, problems: Pr
 }
 
 /** Turns a short room spec, as an AI writes it, into a full layout; the error names everything to change. */
-export function expandSpec(input: unknown): ExpandResult {
+export function expandSpec(written: unknown): ExpandResult {
+  const input = withSizeNames(written)
   const parsed = roomSpecSchema.safeParse(input)
   if (parsed.success) {
     const problems = new Problems()
