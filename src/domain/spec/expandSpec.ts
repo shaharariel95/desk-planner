@@ -8,8 +8,9 @@ import type { Computer, FurnitureItem, FurnitureKind, Layout, Monitor, Opening, 
 import { workstationSize } from '../workstation'
 import { pointOnWall, rectRoom, roomWalls, wallBearing, wallFrame, type WallInfo } from '../walls'
 import { kindFrom, roomSpecSchema, STANDING, toCentimetres, type RoomSpec, type SpecDesk, type SpecItem, type SpecMonitor, type SpecPlace } from './roomSpec'
+import { ignoredParts, listProblems, pathText, schemaProblems, withoutProblems } from './specProblems'
 
-export type ExpandResult = { ok: true; layout: Layout } | { ok: false; error: string }
+export type ExpandResult = { ok: true; layout: Layout; ignored: string[] } | { ok: false; error: string }
 
 const DEFAULT_HEIGHT = 250
 const ABOVE_GAP = 30
@@ -28,8 +29,44 @@ class NotYet extends Error {
   }
 }
 
+/** A reference to an entry that has a problem of its own, which is the one worth reporting. */
+class Follows extends Error {}
+
 function fail(message: string): never {
   throw new SpecError(message)
+}
+
+/** What is wrong with a spec, and which entries (`items[0]`) it leaves unplaced. */
+class Problems {
+  readonly texts: string[]
+  readonly broken = new Set<string>()
+
+  constructor(texts: string[] = []) {
+    this.texts = texts
+  }
+
+  report(where: string, text: string): void {
+    this.broken.add(where)
+    this.texts.push(`${where}: ${text}`)
+  }
+
+  /** Runs one entry's placing, keeping its problem so the other entries still get checked. */
+  attempt(where: string, run: () => void): void {
+    if (this.broken.has(where)) {
+      return
+    }
+    try {
+      run()
+    } catch (e) {
+      if (!(e instanceof SpecError) && !(e instanceof Follows)) {
+        throw e
+      }
+      this.broken.add(where)
+      if (e instanceof SpecError) {
+        this.texts.push(e.message)
+      }
+    }
+  }
 }
 
 const round = (n: number): number => Math.round(n * 10) / 10
@@ -150,10 +187,12 @@ type OnWall = Placed & { wall: Wall }
 
 class Registry {
   private placed: Placed[] = []
-  private readonly names: Name[]
+  private readonly names: (Name & { where: string })[]
+  private readonly broken: ReadonlySet<string>
 
-  constructor(names: Name[]) {
+  constructor(names: (Name & { where: string })[], broken: ReadonlySet<string>) {
     this.names = names
+    this.broken = broken
   }
 
   /** The thing a ref names, which must stand or hang on a wall. */
@@ -176,6 +215,9 @@ class Registry {
     }
     if (named.length > 1) {
       fail(`${where}: '${ref}' matches ${named.length} things; give them ids and use one`)
+    }
+    if (this.broken.has(named[0]!.where)) {
+      throw new Follows()
     }
     const found = this.placed.find((q) => q.id === named[0]!.id)
     if (!found) {
@@ -349,26 +391,28 @@ const OPENING_FIELDS = [
   { field: 'patios', kind: 'patio', name: 'patio' },
 ] as const
 
-function openingsOf(room: Room, spec: RoomSpec, names: Map<string, Name>, registry: Registry, findWall: WallFind): Opening[] {
+function openingsOf(room: Room, spec: RoomSpec, names: Map<string, Name>, registry: Registry, findWall: WallFind, problems: Problems): Opening[] {
   const openings: Opening[] = []
   for (const { field, kind } of OPENING_FIELDS) {
     const list: OpeningList = spec[field]
     ;(list ?? []).forEach((entry, i) => {
       const where = `${field}[${i}]`
-      const shape = { ...OPENING_DEFAULTS[kind], ...stripPlace(entry) } as Extract<Opening, { kind: typeof kind }>
-      const wall = findWall(entry.wall, where)
-      const offset = offsetAlong(entry.at, wall.length, shape.width)
-      const own = names.get(where)!
-      const top = 'sill' in shape ? shape.sill + shape.height : shape.height
-      registry.add({ ...own, wall: wall.id, offset, width: shape.width, top, centre: pointOnWall(room, wall.id, offset + shape.width / 2) })
-      openings.push({ ...shape, kind, id: own.id, wall: wall.id, offset } as Opening)
+      problems.attempt(where, () => {
+        const shape = { ...OPENING_DEFAULTS[kind], ...stripPlace(entry) } as Extract<Opening, { kind: typeof kind }>
+        const wall = findWall(entry.wall, where)
+        const offset = offsetAlong(entry.at, wall.length, shape.width)
+        const own = names.get(where)!
+        const top = 'sill' in shape ? shape.sill + shape.height : shape.height
+        registry.add({ ...own, wall: wall.id, offset, width: shape.width, top, centre: pointOnWall(room, wall.id, offset + shape.width / 2) })
+        openings.push({ ...shape, kind, id: own.id, wall: wall.id, offset } as Opening)
+      })
     })
   }
   return openings
 }
 
 /** Every entry's id, given or made up as kind-n in spec order, and the kinds it answers to. */
-function namesOf(spec: RoomSpec): Map<string, Name> {
+function namesOf(spec: RoomSpec, problems: Problems): Map<string, Name> {
   const names = new Map<string, Name>()
   const used = new Set<string>()
   const pending: { where: string; base: string; kinds: string[] }[] = []
@@ -378,7 +422,9 @@ function namesOf(spec: RoomSpec): Map<string, Name> {
       return
     }
     if (used.has(id)) {
-      fail(`${where}: the id '${id}' is already used`)
+      problems.report(where, `the id '${id}' is already used`)
+      pending.push({ where, base, kinds })
+      return
     }
     used.add(id)
     names.set(where, { id, kinds })
@@ -390,7 +436,9 @@ function namesOf(spec: RoomSpec): Map<string, Name> {
   ;(spec.items ?? []).forEach((item, i) => {
     const kind = kindFrom(item.kind)
     if (!kind) {
-      fail(`items[${i}]: unknown kind '${item.kind}'`)
+      problems.report(`items[${i}]`, `unknown kind '${item.kind}'`)
+      claim(`items[${i}]`, item.id, 'unknown', [slug(item.kind)])
+      return
     }
     claim(`items[${i}]`, item.id, kind, family(kind))
   })
@@ -412,13 +460,13 @@ interface Task {
 }
 
 /** Places entries in passes, so one may refer to another listed after it; a loop of references is an error. */
-function runAll(tasks: Task[]): void {
+function runAll(tasks: Task[], problems: Problems): void {
   let waiting = tasks
   while (waiting.length > 0) {
     const stuck: { task: Task; ref: string }[] = []
     for (const task of waiting) {
       try {
-        task.run()
+        problems.attempt(task.where, task.run)
       } catch (e) {
         if (!(e instanceof NotYet)) {
           throw e
@@ -428,7 +476,8 @@ function runAll(tasks: Task[]): void {
     }
     if (stuck.length === waiting.length) {
       const first = stuck[0]!
-      fail(`${first.task.where}: '${first.ref}' is placed relative to it in turn, so neither can go first`)
+      problems.texts.push(`${first.task.where}: '${first.ref}' is placed relative to it in turn, so neither can go first`)
+      return
     }
     waiting = stuck.map((s) => s.task)
   }
@@ -439,60 +488,72 @@ function stripPlace<T extends { id?: string; wall: string; at?: unknown }>(entry
   return rest
 }
 
-function featuresOf(room: Room, spec: RoomSpec, findWall: WallFind): WallFeature[] {
+function featuresOf(room: Room, spec: RoomSpec, findWall: WallFind, problems: Problems): WallFeature[] {
   const counts = new Map<string, number>()
-  return (spec.features ?? []).map((entry, i) => {
-    const d = FEATURE_DEFAULTS[entry.kind]
-    const width = entry.width ?? d.width
-    const height = entry.height ?? (d.height === 'ceiling' ? room.height : d.height)
-    const wall = findWall(entry.wall, `features[${i}]`)
-    const n = (counts.get(entry.kind) ?? 0) + 1
-    counts.set(entry.kind, n)
-    return {
-      id: entry.id ?? `${entry.kind}-${n}`,
-      kind: entry.kind,
-      wall: wall.id,
-      offset: offsetAlong(entry.at, wall.length, width),
-      width,
-      z: entry.z ?? d.z,
-      height,
-      protrusion: d.protrusion,
-    }
+  const features: WallFeature[] = []
+  ;(spec.features ?? []).forEach((entry, i) => {
+    const where = `features[${i}]`
+    problems.attempt(where, () => {
+      const d = FEATURE_DEFAULTS[entry.kind]
+      const width = entry.width ?? d.width
+      const height = entry.height ?? (d.height === 'ceiling' ? room.height : d.height)
+      const wall = findWall(entry.wall, where)
+      const n = (counts.get(entry.kind) ?? 0) + 1
+      counts.set(entry.kind, n)
+      features.push({
+        id: entry.id ?? `${entry.kind}-${n}`,
+        kind: entry.kind,
+        wall: wall.id,
+        offset: offsetAlong(entry.at, wall.length, width),
+        width,
+        z: entry.z ?? d.z,
+        height,
+        protrusion: d.protrusion,
+      })
+    })
   })
+  return features
 }
 
-function firstIssue(error: { issues: { path: PropertyKey[]; message: string }[] }): string {
-  const issue = error.issues[0]
-  if (!issue) {
-    return 'the spec is not a room'
-  }
-  const path = issue.path.map((p, i) => (typeof p === 'number' ? `[${p}]` : `${i === 0 ? '' : '.'}${String(p)}`)).join('')
-  return `${path || 'spec'}: ${issue.message}`
-}
-
-/** Turns a short room spec, as an AI writes it, into a full layout; errors name the first thing to change. */
+/** Turns a short room spec, as an AI writes it, into a full layout; the error names everything to change. */
 export function expandSpec(input: unknown): ExpandResult {
   const parsed = roomSpecSchema.safeParse(input)
-  if (!parsed.success) {
-    return { ok: false, error: firstIssue(parsed.error) }
+  if (parsed.success) {
+    const problems = new Problems()
+    const layout = layoutFrom(parsed.data, problems)
+    return layout && problems.texts.length === 0 ? { ok: true, layout, ignored: ignoredParts(input) } : { ok: false, error: listProblems(problems.texts) }
   }
-  try {
-    const spec = toCentimetres(parsed.data)
-    const room = roomOf(spec)
-    const problem = roomProblem(room)
-    if (problem !== null) {
-      fail(`room.corners: ${problem}`)
+  const found = schemaProblems(parsed.error.issues, input)
+  const problems = new Problems(found.map((p) => `${pathText(p.path) || 'spec'}: ${p.text}`))
+  const rest = roomSpecSchema.safeParse(withoutProblems(input, found))
+  if (rest.success) {
+    for (const { path } of found) {
+      problems.broken.add(pathText(path.slice(0, 2)))
     }
-    const findWall = wallFinder(room)
-    const names = namesOf(spec)
-    const registry = new Registry([...names.values()])
-    const openings = openingsOf(room, spec, names, registry, findWall)
-    const wallFeatures = featuresOf(room, spec, findWall)
-    const specItems = spec.items ?? []
-    const specDesks = spec.desks ?? []
-    const items: FurnitureItem[] = new Array<FurnitureItem>(specItems.length)
-    const workstations: Workstation[] = new Array<Workstation>(specDesks.length)
-    runAll([
+    layoutFrom(rest.data, problems)
+  }
+  return { ok: false, error: listProblems(problems.texts) }
+}
+
+function layoutFrom(rawSpec: RoomSpec, problems: Problems): Layout | null {
+  const spec = toCentimetres(rawSpec)
+  const room = roomOf(spec)
+  const problem = roomProblem(room)
+  if (problem !== null) {
+    problems.texts.push(`room.corners: ${problem}`)
+    return null
+  }
+  const findWall = wallFinder(room)
+  const names = namesOf(spec, problems)
+  const registry = new Registry([...names].map(([where, name]) => ({ ...name, where })), problems.broken)
+  const openings = openingsOf(room, spec, names, registry, findWall, problems)
+  const wallFeatures = featuresOf(room, spec, findWall, problems)
+  const specItems = spec.items ?? []
+  const specDesks = spec.desks ?? []
+  const items: FurnitureItem[] = new Array<FurnitureItem>(specItems.length)
+  const workstations: Workstation[] = new Array<Workstation>(specDesks.length)
+  runAll(
+    [
       ...specItems.map((item, i) => {
         const where = `items[${i}]`
         const name = names.get(where)!
@@ -507,13 +568,9 @@ export function expandSpec(input: unknown): ExpandResult {
         }
         return { where: `desks[${i}]`, run }
       }),
-    ])
-    return { ok: true, layout: { id: 'room-link', name: spec.name ?? 'Room from a link', room, openings, wallFeatures, items, workstations } }
-  } catch (e) {
-    if (e instanceof SpecError) {
-      return { ok: false, error: e.message }
-    }
-    throw e
-  }
+    ],
+    problems,
+  )
+  return { id: 'room-link', name: spec.name ?? 'Room from a link', room, openings, wallFeatures, items, workstations }
 }
 

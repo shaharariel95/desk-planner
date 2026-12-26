@@ -12,7 +12,7 @@ const positive = z.number().finite().positive()
 const ref = z.string().min(1)
 
 /** Where along a wall: a distance from its start to the near edge, or an anchor. */
-const along = z.union([length, z.enum(['start', 'center', 'centre', 'end'])])
+const along = z.union([length, z.enum(['start', 'center', 'centre', 'end'])], { error: 'give a distance from the wall\'s start, "start", "center" or "end"' })
 
 const place = z.object({
   wall: z.string().optional(),
@@ -38,17 +38,16 @@ const item = place.extend({
   h: positive.optional(),
 })
 
-const monitor = z.union([
-  z.string(),
-  positive,
-  z.object({
-    model: z.string().optional(),
-    size: positive.optional(),
-    arm: z.boolean().optional(),
-    portrait: z.boolean().optional(),
-    angle: z.number().min(0).max(MAX_MONITOR_ANGLE).optional(),
-  }),
-])
+const monitorObject = z.object({
+  model: z.string().optional(),
+  size: positive.optional(),
+  arm: z.boolean().optional(),
+  portrait: z.boolean().optional(),
+  angle: z.number().min(0).max(MAX_MONITOR_ANGLE).optional(),
+})
+const monitor = z.union([z.string(), positive, monitorObject], { error: 'give a size in inches, a catalogue id or { "size": 27 }' })
+
+const standingRange = z.object({ lowest: positive.optional(), highest: positive.optional() })
 
 const desk = place.extend({
   id: z.string().optional(),
@@ -57,7 +56,7 @@ const desk = place.extend({
   depth: positive.optional(),
   height: positive.optional(),
   material: z.enum(['chipboard', 'plywood', 'steel-frame']).optional(),
-  standing: z.union([z.boolean(), z.object({ lowest: positive.optional(), highest: positive.optional() })]).optional(),
+  standing: z.union([z.boolean(), standingRange], { error: 'give true, false or { "lowest": 60, "highest": 125 }' }).optional(),
   monitors: z.array(monitor).max(4).optional(),
   computers: z.array(z.enum(['tower', 'mini', 'laptop'])).max(4).optional(),
   chair: z.boolean().optional(),
@@ -65,30 +64,48 @@ const desk = place.extend({
 
 const onWall = z.object({ id: z.string().optional(), wall: z.string(), at: along.optional() })
 
+const doorway = onWall.extend({ width: positive.optional(), height: positive.optional() })
+const door = doorway.extend({ hinge: z.enum(['start', 'end']).optional(), swing: z.enum(['in', 'out']).optional() })
+const window = doorway.extend({ sill: length.optional() })
+const patio = doorway.extend({ opens: z.enum(['start', 'end']).optional() })
+const feature = doorway.extend({ kind: z.enum(['socket', 'switch', 'radiator', 'pipe']), z: length.optional() })
+
+const rectangle = z.object({ width: positive, depth: positive, height: positive.optional() })
+const shaped = z.object({
+  corners: z.array(z.tuple([length, length])).min(3).max(24),
+  names: z.array(z.string()).optional(),
+  height: positive.optional(),
+})
+
 export const roomSpecSchema = z.object({
   spec: z.number().optional(),
   name: z.string().optional(),
   units: z.enum(['cm', 'in']).optional(),
-  room: z.union([
-    z.object({ width: positive, depth: positive, height: positive.optional() }),
-    z.object({
-      corners: z.array(z.tuple([length, length])).min(3).max(24),
-      names: z.array(z.string()).optional(),
-      height: positive.optional(),
-    }),
-  ]),
-  doors: z
-    .array(onWall.extend({ width: positive.optional(), height: positive.optional(), hinge: z.enum(['start', 'end']).optional(), swing: z.enum(['in', 'out']).optional() }))
-    .optional(),
-  windows: z.array(onWall.extend({ width: positive.optional(), height: positive.optional(), sill: length.optional() })).optional(),
-  doorways: z.array(onWall.extend({ width: positive.optional(), height: positive.optional() })).optional(),
-  patios: z.array(onWall.extend({ width: positive.optional(), height: positive.optional(), opens: z.enum(['start', 'end']).optional() })).optional(),
-  features: z
-    .array(onWall.extend({ kind: z.enum(['socket', 'switch', 'radiator', 'pipe']), width: positive.optional(), height: positive.optional(), z: length.optional() }))
-    .optional(),
+  room: z.union([rectangle, shaped], { error: 'give { "width": 400, "depth": 300 } or { "corners": [[0,0],[400,0],[400,300],[0,300]] }' }),
+  doors: z.array(door).optional(),
+  windows: z.array(window).optional(),
+  doorways: z.array(doorway).optional(),
+  patios: z.array(patio).optional(),
+  features: z.array(feature).optional(),
   items: z.array(item).max(300).optional(),
   desks: z.array(desk).max(20).optional(),
 })
+
+/** Every field each part of a spec may have. */
+export const SPEC_FIELDS = {
+  spec: Object.keys(roomSpecSchema.shape),
+  room: Object.keys({ ...rectangle.shape, ...shaped.shape }),
+  doors: Object.keys(door.shape),
+  windows: Object.keys(window.shape),
+  doorways: Object.keys(doorway.shape),
+  patios: Object.keys(patio.shape),
+  features: Object.keys(feature.shape),
+  items: Object.keys(item.shape),
+  desks: Object.keys(desk.shape),
+  monitor: Object.keys(monitorObject.shape),
+  standing: Object.keys(standingRange.shape),
+}
+export type SpecEntry = keyof typeof SPEC_FIELDS
 
 export type RoomSpec = z.infer<typeof roomSpecSchema>
 export type SpecItem = z.infer<typeof item>
