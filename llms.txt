@@ -2,9 +2,9 @@
 
 > A free, to-scale planner for a room and a multi-computer desk setup. Everything is measured in centimetres, and the app checks door swings, walkways and overlaps with real numbers.
 
-The whole app runs in the browser. There is no account and no server-side data.
+The whole app runs in the browser. There is no account, and no one's rooms are stored on a server.
 
-AI assistants can give someone a room by writing a short JSON spec into a link: see "Room links for AI assistants" below.
+AI assistants can give someone a room by writing it as short text in a link: see "Room links for AI assistants" below.
 
 ### What it does
 
@@ -25,28 +25,61 @@ AI assistants can give someone a room by writing a short JSON spec into a link: 
 
 ### Room links for AI assistants
 
-An assistant can design a room for someone by writing a short JSON room spec and giving them a link:
-`%VITE_SITE_URL%/#r=` followed by the spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`).
+An assistant can design a room for someone and give it to them as a link. The room is plain text after `#c=`, with nothing to encode:
+
+`%VITE_SITE_URL%/#c=name:Bedroom_office;room:400x340;door:front@20,swing=out;bed:left@start;wardrobe:back@start;desk:right@20,monitors=27`
+
 The link opens the room straight away, with every check run on it. It doesn't replace a plan the person saved until they change the room.
-You can't see from outside whether a link works: everything after the `#` stays in the browser, so fetching your own link returns the same page every time. The person sees the result, and can copy it back to you:
+
+Work in this order:
+
+1. Write the room as short text ("Short text" below), leaving the space listed in "Limits the checks use".
+2. If you can open web addresses, check it before you answer ("Checking a room yourself" below), and fix what it reports.
+3. Put the link first in your answer, as a link the person can tap, then say in plain words what is in the room and what the checks said. They don't need to see the short text or any JSON.
+
+#### Short text
+
+Entries are separated by `;`. Each is `kind:place,field=value,field=value`. Write `_` for a space, and put no spaces, quotes or brackets in it. A label can't contain `;`, `,`, `=` or `:`.
+
+- `name:Study` and `units:in` (centimetres if you leave it out).
+- `room:400x300` is width x depth, and `room:400x300x240` adds the ceiling height. For any other shape give the corners, clockwise seen from above: `room:0x0+500x0+500x300+350x400+0x400,names=Back+Right+Angled+Front+Left`.
+- The place is a wall and where along it, `left@100`, `left@start`, `left@center` or `left@end`, or the centre of a loose item, `200x150`. A bare number is a wall by number: `3@50`. Leave the place out when a field gives it: `nightstand:beside=bed`.
+- `door`, `window`, `doorway`, `patio`, `socket`, `switch`, `radiator`, `pipe` and `desk` are entries too. Anything else is a furniture kind: `sofa:back@50`.
+- Fields have the same names as in the JSON spec described below: `sofa:200x150,rotation=180,w=180,color=navy,id=sofa`. `true` can be left out: `desk:back,standing`.
+- Lists use `+`: `computers=tower+laptop`. Monitor options follow a `~`: `monitors=27~angle35+dell-u2724d~arm+32~arm~portrait`.
+- `standing=66-125` gives a sit-stand range, and `chair=no` leaves the chair out.
+
+#### Checking a room yourself
+
+If you can open web addresses, open `%VITE_SITE_URL%/check?` followed by the same text without the `#`:
+
+`%VITE_SITE_URL%/check?c=name:Bedroom_office;room:400x340;door:front@20,swing=out;bed:left@start;wardrobe:back@start;desk:right@20,monitors=27`
+
+It answers in plain text: every problem in the spec at once, or the link to give, what had no effect, the checks that don't pass with their values and limits, and the room in words. It also takes `?r=` and `?z=` (the other link forms below), or a room in the body of a POST. It doesn't check walking routes, so leave room for them yourself. The room is not stored.
+
+Some assistants may not open an address they wrote themselves. If that happens, skip this step, give the person the link and tell them you haven't checked it.
+
+#### Other link forms
+
+- If you can run code, `%VITE_SITE_URL%/#z=` followed by a JSON spec compressed with raw DEFLATE (no zlib header) and written in URL-safe base64 without padding. "Making a compressed link" below has code to run as it is. Best for a big room.
+- `%VITE_SITE_URL%/#r=` followed by a JSON spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`). It is the longest.
+- If a link would be longer than about 1,500 characters, some chats cut it off. Then also give the room in a code block and tell the person they can paste it into "Use with AI", under "Open its answer". Pasting takes short text or JSON and has no length limit.
+
+#### What the person sees
+
+Everything after the `#` stays in the browser, so fetching the link itself returns the same page every time and tells you nothing. The person sees the result, and can copy it back to you:
 
 - If something in the spec is wrong, the room doesn't open. The app names every problem at once, such as `items[2] (plant): 'bed' matches 2 things; give them ids and use one`.
 - If the room opens but the spec has fields the app doesn't know, it says which ones had no effect, such as `items[0] (bed): 'width' isn't a field; did you mean 'w'?`.
-- "Use with AI", then "Copy for AI", gives you the checks that don't pass and what the person changed.
+- "Copy for AI" gives you the checks that don't pass and what the person changed. On a phone it is at the bottom of the screen; on a computer it is under "Use with AI".
 
 So when you give a link, ask the person to tell you what the app says.
 
-Always give a link: it is the best way back for any room, small or big, because the person only has to click it. Choose it in this order:
-
-1. If you can run code, give a compressed link: `%VITE_SITE_URL%/#z=` followed by the spec JSON compressed with raw DEFLATE (no zlib header) and written in URL-safe base64 without padding. "Making a compressed link" below has code to run as it is. It is about a ninth of the length of a `#r=` link.
-2. Otherwise, give a `#r=` link as above.
-3. Only if that link would be very long (more than about 1,500 characters, where it is easy to get a character wrong and some chats cut it off), also give the spec as a JSON code block and tell the person they can paste it into "Use with AI", under "Open its answer", if the link doesn't open. Pasting has no length limit.
-
 #### Seeing what the person changed
 
-Ask them to press "Use with AI", then "Copy for AI", and paste the result into the chat. It holds the room as a spec, what they changed since the room you sent, and every check that isn't passing, with its value and limit. Start your next version from that spec, so their changes stay.
+Ask them to press "Copy for AI" and paste the result into the chat. It holds the room as a spec, what they changed since the room you sent, and every check that isn't passing, with its value and limit. Start your next version from that spec, so their changes stay.
 
-If they send a link instead, what it holds depends on how it starts. `#r=` and `#z=` are room specs, as you write them. `#s=` comes from their "Share" button and holds the whole plan in the app's own format, compressed the same way as `#z=`. If you can run code, "Reading a link" below prints what is inside. If you can't, ask for "Copy for AI" rather than guess. The plain address of the site, with nothing after it, holds no room.
+If they send a link instead, what it holds depends on how it starts. `#c=`, `#r=` and `#z=` are rooms as you write them. `#s=` comes from their "Share" button and holds the whole plan in the app's own format, compressed the same way as `#z=`. If you can run code, "Reading a link" below prints what is inside. If you can't, ask for "Copy for AI" rather than guess. The plain address of the site, with nothing after it, holds no room.
 
 #### Working in the page
 
@@ -54,10 +87,13 @@ If you are working in the page and can run JavaScript there, call `await window.
 
 #### The room
 
+This and the next parts describe the JSON spec. Short text stands for the same spec, with the same fields.
+
 - `units`: `"cm"` (the default) or `"in"`. Every length in the spec uses it. Monitor sizes are always diagonal inches.
 - `room`: `{ "width": 400, "depth": 300, "height": 250 }` for a rectangle. Its walls are `back` (along the top, y = 0), `right`, `front` and `left`.
 - Or `room`: `{ "corners": [[0,0],[300,0],[300,200],[0,200]], "names": ["Window wall"] }` for any shape: corners clockwise seen from above, x to the right, y into the room, up to 24 of them. Every wall must be at least 20 cm long, and walls can't cross or touch. Wall n runs from corner n to the next one and is called "Wall n" unless named. A wall can be referred to by its name, by its name without " wall" (`"window"`), or as `"Wall 3"`.
 - `height` defaults to 250 cm.
+- `floor` and `walls` in `room` set their colours, with the same values as `color` below.
 
 #### Placing things
 
@@ -65,35 +101,63 @@ Positions along a wall run clockwise seen from above: the back wall left to righ
 
 Every door, window and item takes one of these:
 
-- `"wall": "back", "at": 50`: against a wall, with its near edge 50 from the wall's start. `at` can also be `"start"`, `"center"` (the default) or `"end"`. Floor items face into the room. `gap` keeps a floor item that far off the wall.
+- `"wall": "back", "at": 50`: against a wall, with its near edge 50 from the wall's start. `at` can also be `"start"`, `"center"` (the default) or `"end"`, which puts the far edge at the wall's end. Floor items face into the room. `gap` keeps a floor item that far off the wall.
 - `"beside": "bed", "side": "left"`: along the same wall, next to something placed already, on its left or right (the default) as you face the wall. `gap` is the space between them.
 - `"under": "window-1"`: centred under something on a wall, such as a window or a picture, against the same wall.
 - `"opposite": "tv"`: against the facing wall, centred across from it.
 - `"above": "bed"`: wall items only, centred above something, 30 above its top unless `gap` or `z` says otherwise.
-- `"x": 200, "y": 150, "rotation": 90`: loose in the room by its centre, turned clockwise in degrees (0 faces the front wall).
+- `"x": 200, "y": 150, "rotation": 90`: loose in the room by its centre, turned clockwise in degrees (0 faces the front wall, 90 the left, 180 the back and 270 the right). `x` and `y` are measured the same way as `corners`: in a rectangle, from the back-left corner.
 
 References can be an `id` you gave, or a kind when there's only one of it (`"bed"`, `"desk"`, `"window"`). They can point at things listed later in the spec.
 
 #### What goes in it
 
-- `doors`: `{ wall, at, width: 80, height: 200, hinge: "start" | "end", swing: "in" | "out" }`. The hinge side is the end of the door nearer the wall's start or end.
+The values shown here are the defaults, in cm.
+
+- `doors`: `{ wall, at, width: 80, height: 200, hinge: "start", swing: "in" }`. `hinge` can also be `"end"`: it is the side of the door nearer the wall's start or end. `swing` can also be `"out"`, which keeps the door clear of the room.
 - `windows`: `{ wall, at, width: 100, height: 120, sill: 90 }`.
-- `doorways` (openings with no door) and `patios` (sliding doors, `opens: "start" | "end"`).
-- `features`: `{ kind: "socket" | "switch" | "radiator" | "pipe", wall, at, width, height, z }`. A pipe runs to the ceiling.
-- `items`: `{ kind, id, label, w, d, h, ... }` plus a position. `w` is the width along its front, `d` the depth and `h` the height. Wall items hang with their bottom edge at `z` (150, or 80 for a coat rack).
-  - Floor kinds, with default sizes (w × d × h, cm): `bed-single` 90×200×50, `bed-double` 140×200×50, `bed-queen` 160×200×50, `bed-king` 180×200×50, `wardrobe` 100×60×200, `drawer-unit` 40×50×60, `bookshelf` 80×30×180, `nightstand` 45×40×55, `floor-fan` 40×40×110, `armchair` 80×85×90, `sofa` 200×90×85, `plant` 40×40×100, `rug` 160×230×1.
+- `doorways` (openings with no door): `{ wall, at, width: 90, height: 200 }`.
+- `patios` (sliding doors): `{ wall, at, width: 180, height: 210, opens: "start" }`, or `"end"`.
+- `features`: `{ kind, wall, at, width, height, z }`, where `z` is the height of the bottom edge. `socket` 8×8 at 30, `switch` 8×8 at 105, `radiator` 100×60 at 15, and `pipe` 4 wide from the floor to the ceiling.
+- `items`: `{ kind, id, label, w, d, h, color }` plus a position. `w` is the width along its front, `d` the depth and `h` the height. Wall items hang with their bottom edge at `z` (150, or 80 for a coat rack).
+  - Floor kinds, with default sizes (w × d × h, cm): `bed-single` 90×200×50, `bed-double` 140×200×50, `bed-queen` 160×200×50, `bed-king` 180×200×50, `wardrobe` 100×60×200, `drawer-unit` 40×50×60, `bookshelf` 80×30×180, `nightstand` 45×40×55, `floor-fan` 40×40×110, `armchair` 80×85×90, `sofa` 200×90×85, `table` 120×80×75, `round-table` 100×100×75, `dining-chair` 45×50×90, `coffee-table` 110×60×42, `floor-lamp` 35×35×160, `plant` 40×40×100, `rug` 160×230×1.
   - Wall kinds: `picture` 60×3×40, `wall-shelf` 80×25×3, `tv` 123×7×71, `coat-rack` 90×30×100.
-  - Plain names work too: "bed", "double bed", "couch", "bedside table", "dresser", "bookcase", "shelf", "TV", "fan".
-- `desks`: `{ id, label, width: 140, depth: 70, height: 74, material: "chipboard", standing, monitors, computers, chair }` plus a position. The desk's back goes against the wall.
+  - Plain names work too: "bed", "double bed", "couch", "bedside table", "dresser", "bookcase", "shelf", "TV", "fan", "lamp", "dining table". "chair" is an armchair; use "dining chair" for one at a table.
+  - `color` takes white, cream, beige, light grey, grey, dark grey, black, oak, pine, birch, walnut, brown, terracotta, red, pink, orange, mustard, yellow, gold, silver, olive, sage, green, dark green, teal, light blue, blue, navy, purple, or a hex code such as `4a6fa5`, with or without its `#` (leave the `#` out in a link).
+- `desks`: `{ id, label, width: 140, depth: 70, height: 74, material: "chipboard", color, standing, monitors, computers, chair }` plus a position. The desk's back goes against the wall.
   - `material`: `"chipboard"`, `"plywood"` or `"steel-frame"`. The desk top load check uses it: a stronger top carries more weight over a longer span.
-  - `standing: true` makes it a sit-stand desk (65 to 125 cm). Give its own range with `standing: { "lowest": 60, "highest": 125 }`; either can be left out. The knee clearance and monitor height checks use the lowest height.
-  - `monitors`: up to four, each a size in inches (`27` picks a matching catalogue model), a catalogue id such as `"dell-u2724d"` or `"asus-pa248qv"`, or `{ "size": 32, "arm": true, "portrait": false, "angle": 35 }`. They stand left to right as seen from the chair. `angle` (0 to 60 degrees) turns a side monitor in towards the chair: `[27, { "size": 27, "angle": 35 }]`. With two or four monitors the chair then centres on the straight ones; with three it stays at the middle one, which is always straight.
+  - `standing: true` makes it a sit-stand desk (65 to 125 cm). Give its own range with `standing: { "lowest": 60, "highest": 125 }`; either can be left out. The knee clearance and monitor height checks use the lowest height, and the default 65 is a little too low for the knees, so give 66 or more.
+  - `monitors`: up to four, each a size in inches (`27` picks a matching catalogue model), a catalogue id, or `{ "size": 32, "arm": true, "portrait": false, "angle": 35 }`. They stand left to right as seen from the chair. `angle` (0 to 60 degrees) turns a side monitor in towards the chair: `[27, { "size": 27, "angle": 35 }]`. With two or four monitors the chair then centres on the straight ones; with three it stays at the middle one, which is always straight.
   - `computers`: up to four of `"tower"`, `"mini"` and `"laptop"`.
+  - Catalogue ids: `dell-u2724d`, `dell-u2723qe`, `benq-pd2705u`, `benq-pd2706u`, `benq-gw2790qt`, `benq-gw2790`, `asus-pa278cv`, `asus-pa279crv`, `asus-vg27aq`, `lg-27up850n` and `lg-27gp850` (all 27 inches), and `asus-pa248qv` (24.1 inches).
   - `chair: false` leaves out the chair, which is there by default.
 
-Anything the spec doesn't mention gets the app's defaults. Items take `w`, `d` and `h`; rooms, desks, doors and windows take `width`, `depth` and `height`.
+Anything the spec doesn't mention gets the app's defaults. Items take `w`, `d` and `h`; rooms, desks, doors and windows take `width`, `depth` and `height`. A room can hold up to 300 items and 20 desks, and no length can be over 20 m.
 
-#### Example
+#### Limits the checks use
+
+Leave this much and the room passes:
+
+- Nothing overlaps, and nothing reaches past a wall. Rugs may lie under anything, and a dining chair may slide up to 40 cm under a table or round table.
+- A door that opens into the room opens to 90° (warning from 75°). It sweeps a quarter circle as wide as the door, so keep that clear or use `swing: "out"`.
+- To walk through an open door: 80 cm (warning from 60).
+- A walking route from every door to each side of a bed and to each desk chair: 75 cm at the narrowest point (warning from 60). Things hung at 90 cm or higher don't block it.
+- Free depth in front of the desk to pull the chair out: 90 cm (warning from 75).
+- Free depth in front of a wardrobe: 60 cm; in front of a drawer unit: 45 cm.
+- Furniture stays 10 cm from a radiator, and furniture within 10 cm of a window is no taller than its sill.
+- Free space under the desk for legs: 70 cm wide (warning from 55). The underside is at least 63 cm from the floor.
+- The monitors are together no wider than the desk.
+- From the eyes to screen: 50 to 80 cm, or 60 to 100 for 32 inches and up. The top of the screen is at eye height or up to 10 cm below it. The person is 175 cm tall unless they change it.
+- A chipboard top over 120 cm wide between its legs carries up to 10 kg, a plywood one over 150 cm carries 20 kg, and a steel-frame one 50 kg. For a wide desk with two or three monitors, use `"plywood"` or `"steel-frame"`.
+- The desk draws under 80% of the circuit, and if the room has sockets, one is within 150 cm of the desk.
+
+#### Example with everything
+
+A room with an angled wall, a sit-stand desk against it with three monitors, loose furniture and colours. It passes every check:
+
+`%VITE_SITE_URL%/#c=name:Corner_studio;room:0x0+520x0+520x260+400x380+0x380,names=Back+Right+Angled+Front+Left,floor=oak,walls=cream;door:Front@280,swing=out;window:Back@center,width=140;bed:Left@end,id=bed,color=navy;nightstand:beside=bed,side=left;picture:above=bed;desk:Angled@center,width=160,material=plywood,standing=66-125,monitors=24~angle35+27+24~angle35,computers=tower;socket:Angled@start;rug:250x165;round-table:250x165;dining-chair:250x105;dining-chair:250x225,rotation=180;bookshelf:Back@end,color=walnut`
+
+#### Example in JSON
 
 ```json
 {
