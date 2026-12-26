@@ -25,14 +25,21 @@ window.addEventListener('hashchange', () => {
   }
 })
 
-void loadInitial({ hash, storage: storage() }).then(({ state, notice, holdAutosave, firstVisit }) => {
+void loadInitial({ hash, storage: storage() }).then(({ state, notice, problemForAi, aiRoom, holdAutosave, firstVisit }) => {
   if (hasPlanLink(hash)) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary fallback={<CrashFallback reload={() => window.location.reload()} />}>
-        <App initial={state} initialNotice={notice} holdAutosave={holdAutosave} firstVisit={firstVisit} />
+        <App
+          initial={state}
+          initialNotice={notice}
+          initialProblemForAi={problemForAi}
+          initialAiRoom={aiRoom}
+          holdAutosave={holdAutosave}
+          firstVisit={firstVisit}
+        />
       </ErrorBoundary>
     </StrictMode>,
   )

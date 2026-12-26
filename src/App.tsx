@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { runChecks } from './domain/checks/runChecks'
 import { describeLayout } from './domain/describe'
-import type { Wall } from './domain/model'
+import type { Layout, Wall } from './domain/model'
 import { resolveScene } from './domain/scene/resolveScene'
 import { toPersisted } from './domain/schema'
 import type { EditorState } from './state/actions'
-import { AUTOSAVE_MS, fileName, parseFile, STORAGE_FAILED_NOTICE, STORAGE_KEY } from './state/persistence'
+import { ignoredForAi, ignoredNotice } from './state/aiProblem'
+import { AI_ROOM_KEY, AUTOSAVE_MS, fileName, parseFile, STORAGE_FAILED_NOTICE, STORAGE_KEY } from './state/persistence'
 import { initialEditorState } from './state/reducer'
 import { encodeShare, shareHash } from './state/shareLink'
 import { useEditor } from './state/useEditor'
@@ -40,13 +41,19 @@ const IDLE_PRELOAD_MS = 2000
 interface AppProps {
   initial?: EditorState
   initialNotice?: string | null
+  /** What to give back to the AI, when `initialNotice` is about a room it sent. */
+  initialProblemForAi?: string | null
+  /** The room as the AI last sent it, when the plan started as one. */
+  initialAiRoom?: Layout | null
   holdAutosave?: boolean
   firstVisit?: boolean
 }
 
-function App({ initial, initialNotice = null, holdAutosave = false, firstVisit = false }: AppProps) {
+function App({ initial, initialNotice = null, initialProblemForAi = null, initialAiRoom = null, holdAutosave = false, firstVisit = false }: AppProps) {
   const { state, dispatch, undo, redo, canUndo, canRedo } = useEditor(() => initial ?? initialEditorState())
-  const [notice, setNotice] = useState<string | null>(initialNotice)
+  const [{ notice, problemForAi }, setMessage] = useState({ notice: initialNotice, problemForAi: initialProblemForAi })
+  const setNotice = useCallback((text: string | null, forAi: string | null = null) => setMessage({ notice: text, problemForAi: forAi }), [])
+  const [aiRoom, setAiRoom] = useState(initialAiRoom)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
   const [usingAi, setUsingAi] = useState(false)
@@ -71,6 +78,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
           m.loadRoom(spec, ({ layout, person, power }) => {
             setOnboarding(false)
             setNotice(null)
+            setAiRoom(layout)
             dispatch({ type: 'replacePlan', layout, person, power, compare: null })
           }),
         ),
@@ -78,7 +86,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
     return () => {
       delete window.deskPlanner
     }
-  }, [dispatch])
+  }, [dispatch, setNotice])
 
   const choosePreset = (id: Preset['id']): void => {
     flushSync(() => {
@@ -86,6 +94,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       setOnboarding(false)
     })
     appHeading.current?.focus()
+    setAiRoom(null)
     const layout = presetById(id).layout()
     if (id === 'small-office-after') {
       dispatch({ type: 'replacePlan', layout, compareWith: presetById('small-office-before').layout() })
@@ -96,6 +105,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
 
   const finishOnboarding = (answers: OnboardingAnswers): void => {
     setOnboarding(false)
+    setAiRoom(null)
     dispatch({ type: 'replacePlan', ...planFromAnswers(answers) })
   }
   const storageFailed = useRef(false)
@@ -113,6 +123,11 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       heldPlan.current = null
       try {
         window.localStorage.setItem(STORAGE_KEY, json)
+        if (aiRoom === null) {
+          window.localStorage.removeItem(AI_ROOM_KEY)
+        } else {
+          window.localStorage.setItem(AI_ROOM_KEY, JSON.stringify({ ...toPersisted(state), layout: aiRoom, compare: null }))
+        }
       } catch {
         if (!storageFailed.current) {
           storageFailed.current = true
@@ -121,7 +136,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       }
     }, AUTOSAVE_MS)
     return () => clearTimeout(timer)
-  }, [state, onboarding])
+  }, [state, onboarding, aiRoom, setNotice])
 
   const share = (): void => {
     setShareUrl(null)
@@ -148,6 +163,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
     if (parsed.ok) {
       const { layout, person, power, compare } = parsed.state
       dispatch({ type: 'replacePlan', layout, person, power, compare })
+      setAiRoom(null)
       setNotice(null)
     } else {
       setNotice("That file isn't a Desk Planner plan.")
@@ -269,7 +285,7 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
           compact={phone}
         />
       </header>
-      <StatusMessage notice={notice} onDismiss={() => setNotice(null)} />
+      <StatusMessage notice={notice} problemForAi={problemForAi} onDismiss={() => setNotice(null)} />
       <main className="workspace">
         <InsertRail state={state} dispatch={dispatch} preferWall={view === 'elevation' ? wall : null} orientation={phone ? 'horizontal' : 'vertical'} />
         <div className="sheet">
@@ -302,10 +318,11 @@ function App({ initial, initialNotice = null, holdAutosave = false, firstVisit =
       {sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
       {usingAi && (
         <AiDialog
-          brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin))}
-          onOpen={({ layout, person, power }) => {
+          brief={() => import('./ui/aiBrief').then((m) => m.aiBrief(state.layout, checks, window.location.origin, aiRoom))}
+          onOpen={({ layout, person, power }, ignored) => {
             dispatch({ type: 'replacePlan', layout, person, power, compare: null })
-            setNotice(null)
+            setAiRoom(layout)
+            setNotice(ignoredNotice(ignored), ignored.length === 0 ? null : ignoredForAi(ignored))
           }}
           onClose={() => setUsingAi(false)}
         />

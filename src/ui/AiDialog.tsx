@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { PersistedState } from '../domain/schema'
+import { brokenRoomForAi } from '../state/aiProblem'
+import { CopyForAiButton } from './CopyForAiButton'
 
 interface AiDialogProps {
   /** The room, its spec and its check results as text for an AI chat. */
   brief: () => Promise<string>
-  /** Opens a room pasted from an AI in place of the current plan. */
-  onOpen: (state: PersistedState) => void
+  /** Opens a room pasted from an AI in place of the current plan; `ignored` lists what in it had no effect. */
+  onOpen: (state: PersistedState, ignored: string[]) => void
   onClose: () => void
 }
 
@@ -54,7 +56,7 @@ export function AiDialog({ brief, onOpen, onClose }: AiDialogProps) {
       setPasteError(room.reason)
       return
     }
-    onOpen(room.state)
+    onOpen(room.state, room.ignored)
     onClose()
   }
 
@@ -92,6 +94,11 @@ export function AiDialog({ brief, onOpen, onClose }: AiDialogProps) {
       <p role="status" className="hint">
         {pasteError !== null && `That room couldn't be opened: ${pasteError}.`}
       </p>
+      {pasteError !== null && (
+        <div className="button-row">
+          <CopyForAiButton key={pasteError} text={brokenRoomForAi(pasteError)} />
+        </div>
+      )}
       <div className="button-row">
         <button type="button" onClick={() => void openPasted()}>
           Open room

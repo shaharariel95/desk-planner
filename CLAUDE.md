@@ -9,6 +9,7 @@ A to-scale room and multi-PC desk planner. React + TypeScript (strict) on Vite, 
 
 - `npm run dev`: dev server
 - `npm test`: Vitest, once (`npm run test:watch` to watch)
+- `npm run test:agents`: asks fresh Claude agents to plan a room from `llms.txt` (uses Claude usage; run it after changing the room spec, links or `llms.txt`)
 - `npm run typecheck`: `tsc -b --noEmit`
 - `npm run lint`: oxlint, warnings fail
 - `npm run build`: production build (only when a phase needs it)
