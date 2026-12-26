@@ -44,14 +44,42 @@ describe('the check address', () => {
       expect(opened.notice).toBeNull()
       expect(opened.state.layout.items.map((i) => i.id)).toEqual(['reading', 'spare'])
     }
-    expect(await get(`?c=${short}`)).toContain(`${SITE}/#c=${short}`)
+    expect(await get(`?c=${short}`)).toContain(`${SITE}/#c=${short.replaceAll(';', '/')}`)
+  })
+
+  it.each([
+    ['/ between entries', short.replaceAll(';', '/')],
+    ['; escaped', short.replaceAll(';', '%3B')],
+    ['everything escaped twice', encodeURIComponent(encodeURIComponent(short))],
+    ['only the ; escaped twice', short.replaceAll(';', '%253B')],
+    ['; turned into &', short.replaceAll(';', '&')],
+    ['; turned into &amp;', short.replaceAll(';', '&amp;')],
+    ['a parameter added by the tool', `${short}&utm_source=x`],
+  ])('reads the whole room with %s', async (_name, text) => {
+    for (const equals of ['=', '%3D']) {
+      const answer = await get(`?c${equals}${text}`)
+      expect(answer).toContain('Read: 1 room, 1 door, 2 items.')
+      expect(answer).toContain(`${SITE}/#c=${short.replaceAll(';', '/')}\n`)
+    }
+  })
+
+  it('reads JSON escaped twice', async () => {
+    expect(await get(`?r=${encodeURIComponent(encodeURIComponent(JSON.stringify(spec)))}`)).toContain('Read: 1 room, 1 door, 2 items.')
+  })
+
+  it('counts everything it read, and says loudly when only the room arrived', async () => {
+    const all = await get('?c=room:600x500/window:back/doorway:front/patio:left/socket:back@start/pipe:back@end/plant:300x250/desk:right')
+    expect(all).toContain('Read: 1 room, 1 window, 1 doorway, 1 patio door, 2 sockets, switches, radiators or pipes, 1 item, 1 desk.')
+    const cut = await get('?c=name:Study')
+    expect(cut).toMatch(/^This room does not open yet/)
+    expect(await get('?c=room:400x300')).toMatch(/^This room opens in Desk Planner, but it is EMPTY\.\nRead: 1 room and nothing else\./)
   })
 
   it('names every problem, and what had no effect', async () => {
     const broken = await get('?c=room:400x300;jacuzzi:back;bed:up')
     expect(broken).toMatch(/^This room does not open yet\. 2 problems: 1\) /)
     expect(broken).not.toContain('#c=')
-    expect(await get('?c=room:400x300;bed:left,width=150')).toContain("- items[0] (bed): 'width' isn't a field; did you mean 'w'?")
+    expect(await get('?c=room:400x300;bed:left,length=150')).toContain("- items[0] (bed): 'length' isn't a field; did you mean 'd'?")
   })
 
   it('takes a room, a link or short text in the body of a POST', async () => {
@@ -67,6 +95,16 @@ describe('the check address', () => {
     const text = await get('')
     expect(text).toContain(`${SITE}/check?c=`)
     expect(text).toContain(`${SITE}/llms.txt`)
+    expect(text.length).toBeLessThan(3500)
+  })
+
+  it('explains itself with entries that all work', async () => {
+    const text = await get('')
+    const entries = [...text.matchAll(/\b(?:door|window|desk|sofa|nightstand|picture):[\w@+~=,.-]*\w/g)].map((m) => m[0])
+    expect(entries.length).toBeGreaterThanOrEqual(7)
+    const answer = await get(`?c=${['room:600x500,floor=oak,walls=cream', 'bed:left@100', ...entries].join('/')}`)
+    expect(answer).toMatch(/^This room opens/)
+    expect(answer).not.toContain('no effect')
   })
 
   it('shows an example that passes every check, walking routes included', async () => {

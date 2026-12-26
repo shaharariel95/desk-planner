@@ -22,6 +22,9 @@ export function decodeRoomLink(text: string): RoomLinkResult {
   let json: string
   try {
     json = decodeURIComponent(text)
+    if (json.startsWith('%7B')) {
+      json = decodeURIComponent(json)
+    }
   } catch {
     return GARBLED
   }
@@ -33,9 +36,15 @@ export async function decodeZippedRoomLink(token: string): Promise<RoomLinkResul
   return json === null ? GARBLED : roomFromJson(json)
 }
 
+/** Short text out of an address, also when a tool encoded it twice. Throws a URIError when it is garbled. */
+export function decodeShortText(text: string): string {
+  const once = decodeURIComponent(text)
+  return /%[0-9a-f]{2}/i.test(once) ? decodeURIComponent(once) : once
+}
+
 function decodeShortRoomLink(text: string): RoomLinkResult {
   try {
-    return roomFromSpec(parseCompact(decodeURIComponent(text)))
+    return roomFromSpec(parseCompact(decodeShortText(text)))
   } catch (e) {
     if (e instanceof URIError) {
       return GARBLED
@@ -73,11 +82,11 @@ export async function readPastedRoom(text: string): Promise<RoomLinkResult> {
     const shared = tokenFromHash(hash)
     return shared === null ? openRoomHash(hash) : openShareLink(shared)
   }
-  if (/^[a-z_-]+:/i.test(trimmed) && /(^|;)\s*room:/.test(trimmed)) {
-    return roomFromSpec(parseCompact(trimmed))
+  const body = /```(?:json|[a-z]*\n)?\s*([\s\S]*?)```/.exec(trimmed)?.[1]?.trim() ?? trimmed
+  if (/^[a-z_-]+:/i.test(body) && /(^|[;/\n])\s*room:/.test(body)) {
+    return roomFromSpec(parseCompact(body))
   }
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(trimmed)?.[1]
-  return roomFromJson(fenced ?? trimmed)
+  return roomFromJson(body)
 }
 
 function roomFromJson(json: string): RoomLinkResult {

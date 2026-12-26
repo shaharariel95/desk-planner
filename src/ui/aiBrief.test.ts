@@ -29,7 +29,7 @@ describe('the brief copied for an AI', () => {
   it('says how to send a room back and where the format is described', () => {
     const lines = text.split('\n')
     const link = lines.findIndex((l) => l.includes('https://desk.example/#z='))
-    expect(lines.findIndex((l) => l.includes('https://desk.example/#c=room:400x340;'))).toBeLessThan(link)
+    expect(lines.findIndex((l) => l.includes('https://desk.example/#c=room:400x340/'))).toBeLessThan(link)
     expect(text).toContain('https://desk.example/check?c=')
     expect(link).toBeGreaterThan(-1)
     expect(lines[link + 1]).toContain('https://desk.example/#r=')

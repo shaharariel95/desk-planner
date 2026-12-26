@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCompact } from './compactSpec'
+import { parseCompact, tidyCompact } from './compactSpec'
 import { expandSpec } from './expandSpec'
 
 describe('parseCompact', () => {
@@ -46,7 +46,21 @@ describe('parseCompact', () => {
     expect(result.ok ? '' : result.error).toMatch(/^3 problems: .*unknown kind 'lamppost'.*no wall 'up'|^3 problems: .*items\[2\]\.at/)
     expect(expandSpec(parseCompact('bed:left'))).toMatchObject({ ok: false, error: expect.stringContaining('room: give') })
     expect(expandSpec(parseCompact('room:big'))).toMatchObject({ ok: false, error: expect.stringContaining('room.width: ') })
-    const odd = expandSpec(parseCompact('room:400x300;bed:left,width=150'))
-    expect(odd).toMatchObject({ ok: true, ignored: ["items[0] (bed): 'width' isn't a field; did you mean 'w'?"] })
+    const odd = expandSpec(parseCompact('room:400x300;bed:left,length=150'))
+    expect(odd).toMatchObject({ ok: true, ignored: ["items[0] (bed): 'length' isn't a field; did you mean 'd'?"] })
+  })
+
+  it('splits entries at / the same as at ; or a new line, and leaves a / in a label alone', () => {
+    const text = 'name:A/B;room:400x300;bed:left@10,label=Mum/Dad;desk:right,monitors=27'
+    const spec = parseCompact(text)
+    expect(spec).toMatchObject({ name: 'A/B', items: [{ kind: 'bed', at: 10, label: 'Mum/Dad' }], desks: [{ wall: 'right' }] })
+    expect(parseCompact(text.replaceAll(';', '/'))).toEqual(spec)
+    expect(parseCompact(text.replaceAll(';', '\n'))).toEqual(spec)
+    expect(parseCompact(`${text.replace(';', '/')}/`)).toEqual(spec)
+  })
+
+  it('tidies text into a form that survives in a link', () => {
+    expect(tidyCompact(' name:My room ;\nroom:400x300; rug:200x150,color=#aabbcc;')).toBe('name:My_room/room:400x300/rug:200x150,color=%23aabbcc')
+    expect(decodeURIComponent(tidyCompact('room:400x300;bed:left,label=חדר'))).toBe('room:400x300/bed:left,label=חדר')
   })
 })

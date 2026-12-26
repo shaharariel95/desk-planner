@@ -12,7 +12,7 @@ describe('the console greeting', () => {
 
   it('tells people and agents how to use it with an AI', () => {
     expect(text).toContain('https://desk.example/llms.txt')
-    expect(text).toContain('https://desk.example/#c=room:400x340;')
+    expect(text).toContain('https://desk.example/#c=room:400x340/')
     expect(text).toContain('Use with AI')
   })
 })

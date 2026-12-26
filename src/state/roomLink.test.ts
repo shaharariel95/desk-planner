@@ -107,3 +107,10 @@ describe('room links', () => {
     })
   })
 })
+
+it('reads short text pasted in a code block or on several lines', async () => {
+  for (const text of ['Here you go:\n\n```\nname:Study/room:300x280/bed:left\n```\nEnjoy!', '```text\nroom:300x280;bed:left\n```', 'name:Study\nroom:300x280\nbed:left']) {
+    const r = await readPastedRoom(text)
+    expect(r.ok ? r.state.layout.items.length : r.reason).toBe(1)
+  }
+})

@@ -1,12 +1,16 @@
 import { runChecks } from '../domain/checks/runChecks'
+import { CHAIR_PULLOUT_PASS, WALKWAY_PASS } from '../domain/checks/thresholds'
 import { describeLayout } from '../domain/describe'
+import type { Layout, Opening } from '../domain/model'
 import { resolveScene } from '../domain/scene/resolveScene'
+import { tidyCompact } from '../domain/spec/compactSpec'
 import { exportSpec } from '../domain/spec/exportSpec'
-import { openRoomHash, readPastedRoom, zippedRoomLinkHash, type RoomLinkResult } from '../state/roomLink'
+import { SPEC_KINDS } from '../domain/spec/roomSpec'
+import { decodeShortText, openRoomHash, readPastedRoom, zippedRoomLinkHash, type RoomLinkResult } from '../state/roomLink'
 import { checkSummary, openCheckLine } from '../ui/formatCheck'
 
 const MAX_LENGTH = 100_000
-export const EXAMPLE = 'name:Bedroom_office;room:400x340;door:front@20,swing=out;bed:left@start;wardrobe:back@start;desk:right@20,monitors=27'
+export const EXAMPLE = 'name:Bedroom_office/room:400x340/door:front@20,swing=out/bed:left@start/wardrobe:back@start/desk:right@20,monitors=27'
 
 const HEADERS = {
   'Content-Type': 'text/plain; charset=utf-8',
@@ -15,14 +19,56 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
 }
 
+/** Everything needed to write a room, short enough to come through a page reader that summarises. */
 function howTo(origin: string): string {
   return [
-    'This address checks a Desk Planner room and answers in plain text, for AI assistants that have no browser.',
-    `Example: ${origin}/check?c=${EXAMPLE}`,
-    'It takes ?c= (short text), ?r= (URL-encoded JSON) or ?z= (compressed JSON), the same as the links, or a room in the body of a POST.',
-    `How to write a room: ${origin}/llms.txt`,
+    'DESK PLANNER: HOW TO WRITE A ROOM',
+    '',
+    `Check it here:   ${origin}/check?c=${EXAMPLE}`,
+    `Give the person: ${origin}/#c=${EXAMPLE}`,
+    '',
+    'The text after c= is the room. Copy its form exactly:',
+    '- Entries are separated by / and each is kind:place,field=value,field=value. No spaces: write _ instead.',
+    '- room:WIDTHxDEPTH comes first, after an optional name:. All sizes are in cm.',
+    '- place is wall@distance. Walls: back, right, front, left. Distance is cm from the wall\'s start to the near edge, or start, center, end.',
+    '  Walls run clockwise from above: back left to right, right back to front, front right to left, left front to back.',
+    '- A loose item takes its centre instead, from the back left corner: sofa:200x150,rotation=180. Rotation 0 faces the front wall, 90 the left.',
+    '- Next to something: nightstand:beside=bed,side=left. On the wall over it: picture:above=bed. Under a window: desk:under=window.',
+    '- Sizes on anything: width, depth, height (or w, d, h). Also color=navy, label=Name, id=name.',
+    '- door:front@20,hinge=end,swing=out   window:back@center,width=120,sill=90   also doorway, patio, socket, switch, radiator, pipe',
+    '- desk:right@20,width=160,depth=80,monitors=27+27~angle35,computers=tower+laptop,standing=66-125,material=plywood',
+    '- room:400x300,floor=oak,walls=cream sets the colours of the room.',
+    `- Furniture kinds: ${SPEC_KINDS.join(', ')}.`,
+    '',
+    `Leave ${WALKWAY_PASS} cm to walk and ${CHAIR_PULLOUT_PASS} cm in front of a desk, and keep the sweep of a door that opens inwards clear.`,
+    'The answer starts with what was read. If something you sent is missing there, your tool changed the address.',
+    'If your tool can\'t open long addresses, leave out name, colours and labels while checking, then add them to the link.',
+    `Every field, default and limit: ${origin}/llms.txt`,
   ].join('\n')
 }
+
+function count(n: number, one: string, many = `${one}s`): string[] {
+  return n === 0 ? [] : [`${n} ${n === 1 ? one : many}`]
+}
+
+/** What the room holds, counted, so whoever sent it can tell when part of it went missing on the way. */
+function contents({ openings, wallFeatures, items, workstations }: Layout): string[] {
+  const openingsOf = (kind: Opening['kind']): number => openings.filter((o) => o.kind === kind).length
+  return [
+    ...count(openingsOf('door'), 'door'),
+    ...count(openingsOf('window'), 'window'),
+    ...count(openingsOf('opening'), 'doorway'),
+    ...count(openingsOf('patio'), 'patio door'),
+    ...count(wallFeatures.length, 'socket, switch, radiator or pipe', 'sockets, switches, radiators or pipes'),
+    ...count(items.length, 'item'),
+    ...count(workstations.length, 'desk'),
+  ]
+}
+
+const EMPTY = [
+  'This room opens in Desk Planner, but it is EMPTY.',
+  'Read: 1 room and nothing else. If you sent doors, furniture or a desk, your tool cut the address short, often at a ";". Separate entries with "/" and check again.',
+]
 
 async function report(origin: string, hash: string | null, room: RoomLinkResult): Promise<string> {
   if (!room.ok) {
@@ -32,9 +78,10 @@ async function report(origin: string, hash: string | null, room: RoomLinkResult)
   const scene = resolveScene(layout, person)
   const checks = runChecks(scene, power, { walkways: false })
   const open = checks.filter((c) => c.status !== 'pass')
-  const link = `${origin}/${hash?.startsWith('#c=') ? hash : await zippedRoomLinkHash(exportSpec(layout))}`
+  const link = `${origin}/${hash?.startsWith('#c=') ? `#c=${tidyCompact(decodeShortText(hash.slice(3)))}` : await zippedRoomLinkHash(exportSpec(layout))}`
+  const read = contents(layout)
   return [
-    'This room opens in Desk Planner.',
+    ...(read.length === 0 ? EMPTY : ['This room opens in Desk Planner.', `Read: 1 room, ${read.join(', ')}.`]),
     '',
     `Link to give the person: ${link}`,
     '',
@@ -63,10 +110,12 @@ export async function answerCheck(request: Request): Promise<Response> {
     return say(body.length > MAX_LENGTH ? 'This room is too long to check here.' : await report(origin, null, await readPastedRoom(body)))
   }
   // Read by hand: URLSearchParams would turn the + between list values into a space.
-  const [, form, value] = /[?&]([crz])=([^&]+)/.exec(search) ?? []
+  const [, form, rest] = /[?&]([crz])(?:=|%3D)(.+)/i.exec(search) ?? []
+  // Some tools turn the ; between entries into &, which shows as & before another `kind:`.
+  const value = rest?.replace(/&(?:amp;)?(?=[\w-]+(?::|%3A))/gi, '%0A').replace(/&.*/, '')
   if (!form || !value) {
     return say(howTo(origin))
   }
-  const hash = `#${form}=${value}`
+  const hash = `#${form.toLowerCase()}=${value}`
   return say(await report(origin, hash, await openRoomHash(hash)))
 }

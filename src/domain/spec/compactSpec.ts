@@ -78,13 +78,28 @@ function sizeOrCorners(text: string): Fields {
   return { width, depth, ...(height === undefined ? {} : { height }) }
 }
 
-/** Turns the short text of a `#c=` link, such as `room:400x300;bed:left@100`, into the JSON room spec it stands for. */
+/** Between entries: `;`, a new line, or a `/` with a `kind:` after it, so a label may hold a `/`. */
+const SEPARATOR = /[;\n]|\/+(?=[^/;,=:\n]+:|\s*$)/
+
+function entriesOf(text: string): string[] {
+  return text
+    .split(SEPARATOR)
+    .map((e) => e.trim())
+    .filter((e) => e !== '')
+}
+
+/** The same short text, written so that it survives in a link. */
+export function tidyCompact(text: string): string {
+  return encodeURI(entriesOf(text).join('/').replace(/\s+/g, '_')).replaceAll('#', '%23')
+}
+
+/** Turns the short text of a `#c=` link, such as `room:400x300/bed:left@100`, into the JSON room spec it stands for. */
 export function parseCompact(text: string): Fields {
   const spec: Fields = {}
   const add = (list: string, entry: Fields): void => {
     spec[list] = [...((spec[list] as Fields[] | undefined) ?? []), entry]
   }
-  for (const entry of text.split(';').filter((e) => e.trim() !== '')) {
+  for (const entry of entriesOf(text)) {
     const [head, rest] = split(entry, ':')
     const parts = rest === '' ? [] : rest.split(',').map((p) => p.trim())
     if (head === 'name' || head === 'units') {

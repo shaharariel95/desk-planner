@@ -72,9 +72,9 @@ describe('mistakes agents make in a spec', () => {
 
   it.each([
     [{ room, windws: [{ wall: 'back' }] }, "'windws' isn't a field; did you mean 'windows'?"],
-    [{ room, items: [{ kind: 'bed', wall: 'left', width: 160 }] }, "items[0] (bed): 'width' isn't a field; did you mean 'w'?"],
+    [{ room, items: [{ kind: 'bed', wall: 'left', length: 160 }] }, "items[0] (bed): 'length' isn't a field; did you mean 'd'?"],
     [{ room, items: [{ kind: 'bed', wall: 'left', offset: 20 }] }, "items[0] (bed): 'offset' isn't a field; did you mean 'at'?"],
-    [{ room, desks: [{ wall: 'back', w: 180 }] }, "desks[0]: 'w' isn't a field; did you mean 'width'?"],
+    [{ room, desks: [{ wall: 'back', screens: [27] }] }, "desks[0]: 'screens' isn't a field; did you mean 'monitors'?"],
     [{ room, desks: [{ wall: 'back', monitors: [{ inches: 32 }] }] }, "desks[0].monitors[0]: 'inches' isn't a field; did you mean 'size'?"],
     [{ room, desks: [{ wall: 'back', monitors: ['lg-9000'] }] }, "desks[0].monitors[0]: 'lg-9000' isn't in the catalogue, so a plain 24-inch one is used"],
     [{ room: { ...room, colour: 'red' } }, "room: 'colour' isn't a field"],
