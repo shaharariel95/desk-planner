@@ -48,7 +48,7 @@ Every limit lives in `src/domain/checks/thresholds.ts` with its reason. Limits t
 
 There is no account, no database and no analytics. Your plan is saved in your browser's local storage. A share link carries the whole plan after the `#`, so it is never sent to a server.
 
-The one address that does run on a server is `/check`, which lets an AI assistant check a room it wrote. The app never calls it, and it doesn't store the rooms it is sent.
+The one part that does run on a server is `/check` and its short form `/c/`, which let an AI assistant check a room it wrote. The app never calls them, and they don't store the rooms they are sent.
 
 ## Accessibility
 

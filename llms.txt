@@ -4,7 +4,7 @@
 
 The whole app runs in the browser. There is no account, and no one's rooms are stored on a server.
 
-AI assistants can give someone a room by writing it as short text in a link. Start with `%VITE_SITE_URL%/check`: it is one short page with everything needed to write a room, and the same address checks the room you wrote. This file is the full reference. If your page reader summarises long pages, read `/check` instead, because the exact syntax matters.
+AI assistants can give someone a room by writing it as short text in a link. Start with `%VITE_SITE_URL%/check`: it is one short page with everything needed to write a room, and `%VITE_SITE_URL%/c/` followed by your room checks it. This file is the full reference. If your page reader summarises long pages, read `/check` instead, because the exact syntax matters.
 
 ### What it does
 
@@ -51,11 +51,11 @@ Entries are separated by `/`. Each is `kind:place,field=value,field=value`. Writ
 
 #### Checking a room yourself
 
-If you can open web addresses, open `%VITE_SITE_URL%/check?` followed by the same text without the `#`:
+If you can open web addresses, open `%VITE_SITE_URL%/c/` followed by the same short text:
 
-`%VITE_SITE_URL%/check?c=name:Bedroom_office/room:400x340/door:front@20,swing=out/bed:left@start/wardrobe:back@start/desk:right@20,monitors=27`
+`%VITE_SITE_URL%/c/name:Bedroom_office/room:400x340/door:front@20,swing=out/bed:left@start/wardrobe:back@start/desk:right@20,monitors=27`
 
-It answers in plain text, starting with a count of what it read, such as "Read: 1 room, 1 door, 2 items, 1 desk". If something you sent is missing from that count, your tool changed or cut the address. After that comes every problem in the spec at once, or the link to give, what had no effect, the checks that don't pass with their values and limits, and the room in words. It also takes `?r=` and `?z=` (the other link forms below), or a room in the body of a POST. It doesn't check walking routes, so leave room for them yourself. The room is not stored.
+It answers in plain text, starting with a count of what it read, such as "Read: 1 room, 1 door, 2 items, 1 desk". If something you sent is missing from that count, your tool changed or cut the address. If it starts with "NOT CHECKED" or "NO ROOM RECEIVED", nothing was checked, so send the room again. After that comes every problem in the spec at once, or the link to give, what had no effect, the defaults used for what you left out, the checks that don't pass with their values and limits, and the room in words. `%VITE_SITE_URL%/check` gives the same answers for `?c=`, `?r=` and `?z=` (the other link forms below), or for a room in the body of a POST. It doesn't check walking routes, so leave room for them yourself. The room is not stored.
 
 If your tool can't open an address that long, check the room without `name`, colours and labels, then add them to the link.
 
@@ -134,7 +134,7 @@ The values shown here are the defaults, in cm.
   - Catalogue ids: `dell-u2724d`, `dell-u2723qe`, `benq-pd2705u`, `benq-pd2706u`, `benq-gw2790qt`, `benq-gw2790`, `asus-pa278cv`, `asus-pa279crv`, `asus-vg27aq`, `lg-27up850n` and `lg-27gp850` (all 27 inches), and `asus-pa248qv` (24.1 inches).
   - `chair: false` leaves out the chair, which is there by default.
 
-Anything the spec doesn't mention gets the app's defaults. `w` and `width`, `d` and `depth`, and `h` and `height` mean the same thing everywhere. A room can hold up to 300 items and 20 desks, and no length can be over 20 m.
+Anything the spec doesn't mention gets the app's defaults. `w` and `width`, `d` and `depth`, and `h` and `height` mean the same thing everywhere. One size on a round table sets both. A room can hold up to 300 items and 20 desks, and no length can be over 20 m.
 
 #### Limits the checks use
 

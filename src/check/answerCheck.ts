@@ -22,12 +22,15 @@ const HEADERS = {
 /** Everything needed to write a room, short enough to come through a page reader that summarises. */
 function howTo(origin: string): string {
   return [
-    'DESK PLANNER: HOW TO WRITE A ROOM',
+    'NO ROOM RECEIVED. This is the guide to writing a room, not a result.',
+    'If you did send a room, your tool dropped it or found the address too long. Nothing was checked.',
     '',
-    `Check it here:   ${origin}/check?c=${EXAMPLE}`,
-    `Give the person: ${origin}/#c=${EXAMPLE}`,
+    'HOW TO WRITE A ROOM',
+    'An example, which is not your room:',
+    `To check it:        ${origin}/c/${EXAMPLE}`,
+    `To give the person: ${origin}/#c=${EXAMPLE}`,
     '',
-    'The text after c= is the room. Copy its form exactly:',
+    'The text after /c/ and after #c= is the room. Copy its form exactly:',
     '- Entries are separated by / and each is kind:place,field=value,field=value. No spaces: write _ instead.',
     '- room:WIDTHxDEPTH comes first, after an optional name:. All sizes are in cm.',
     '- place is wall@distance. Walls: back, right, front, left. Distance is cm from the wall\'s start to the near edge, or start, center, end.',
@@ -70,6 +73,32 @@ const EMPTY = [
   'Read: 1 room and nothing else. If you sent doors, furniture or a desk, your tool cut the address short, often at a ";". Separate entries with "/" and check again.',
 ]
 
+interface Sent {
+  text: string
+  /** The kinds that arrived, when a tool has probably dropped others on the way. */
+  damaged: string[] | null
+}
+
+/**
+ * Reads short text whose `;` a tool may have turned into `&`. Such tools often drop every entry without a `=`,
+ * so when none of those arrived there is no telling what is missing.
+ */
+function shortTextFrom(rest: string): Sent {
+  const parts = rest.split(/&(?:amp;)?(?=[\w-]+(?::|%3A))/i).map((p) => p.replace(/&.*/, ''))
+  const text = parts.map((p) => p.replace(/=$/, '')).join('%0A')
+  const damaged = parts.length > 1 && parts.slice(1).every((p) => /(?:=|%3D)./i.test(p))
+  return { text, damaged: damaged ? parts.map((p) => p.split(/:|%3A/i)[0]!) : null }
+}
+
+function notChecked(origin: string, arrived: string[]): string {
+  return [
+    'NOT CHECKED: entries are probably missing from this room.',
+    `What arrived: ${arrived.join(', ')}.`,
+    'Your tool changed the ";" between entries into "&", and tools that do that usually drop every entry without a "=", such as bed:left@start.',
+    `Send the whole room again with "/" between entries: ${origin}/c/room:WIDTHxDEPTH/... How to write a room: ${origin}/check`,
+  ].join('\n')
+}
+
 async function report(origin: string, hash: string | null, room: RoomLinkResult): Promise<string> {
   if (!room.ok) {
     return `This room does not open yet. ${room.reason}\n\nFix that and check it again. How to write a room: ${origin}/llms.txt`
@@ -86,6 +115,7 @@ async function report(origin: string, hash: string | null, room: RoomLinkResult)
     `Link to give the person: ${link}`,
     '',
     ...(room.ignored.length === 0 ? [] : ['Parts that had no effect:', ...room.ignored.map((i) => `- ${i}`), '']),
+    ...(room.assumed.length === 0 ? [] : ['Not given, so defaults were used. Ask the person about any that matter:', ...room.assumed.map((a) => `- ${a}`), '']),
     `Checks: ${checkSummary(checks)}.`,
     ...open.map((c) => `${openCheckLine(c)}. Ids: ${c.involves.join(', ')}`),
     'Walking routes are not checked here; the app checks them when the person opens the link. Leave 75 cm between things on the way from each door.',
@@ -101,21 +131,28 @@ export async function warmUp(): Promise<void> {
   await report('', hash, await openRoomHash(hash))
 }
 
-/** Answers `/check`: a room in the address or the body gets back its problems, or a link and its checks. */
+/** Answers `/check` and `/c/`: a room in the address or the body gets back its problems, or a link and its checks. */
 export async function answerCheck(request: Request): Promise<Response> {
-  const { origin, search } = new URL(request.url)
+  const { origin, pathname, search } = new URL(request.url)
   const say = (text: string): Response => new Response(`${text}\n`, { headers: HEADERS })
   if (request.method === 'POST') {
     const body = await request.text()
     return say(body.length > MAX_LENGTH ? 'This room is too long to check here.' : await report(origin, null, await readPastedRoom(body)))
   }
   // Read by hand: URLSearchParams would turn the + between list values into a space.
-  const [, form, rest] = /[?&]([crz])(?:=|%3D)(.+)/i.exec(search) ?? []
-  // Some tools turn the ; between entries into &, which shows as & before another `kind:`.
-  const value = rest?.replace(/&(?:amp;)?(?=[\w-]+(?::|%3A))/gi, '%0A').replace(/&.*/, '')
-  if (!form || !value) {
+  const [, form, encoded] = /[?&]([rz])(?:=|%3D)([^&]+)/i.exec(search) ?? []
+  if (form && encoded) {
+    const hash = `#${form.toLowerCase()}=${encoded}`
+    return say(await report(origin, hash, await openRoomHash(hash)))
+  }
+  const short = /^\/c\/(.+)/.exec(pathname)?.[1] ?? /[?&]c(?:=|%3D)(.+)/i.exec(search)?.[1]
+  if (!short) {
     return say(howTo(origin))
   }
-  const hash = `#${form.toLowerCase()}=${value}`
+  const { text, damaged } = shortTextFrom(short)
+  if (damaged) {
+    return say(notChecked(origin, damaged))
+  }
+  const hash = `#c=${text}`
   return say(await report(origin, hash, await openRoomHash(hash)))
 }

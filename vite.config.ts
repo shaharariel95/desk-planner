@@ -52,12 +52,16 @@ function llmsTxt(): Plugin {
   }
 }
 
-/** Answers `/check` in dev, as `functions/check.ts` does on Cloudflare Pages. */
+/** Answers `/check` and `/c/` in dev, as `functions/` does on Cloudflare Pages. */
 function checkAddress(): Plugin {
   return {
     name: 'check-address',
     configureServer(server) {
-      server.middlewares.use('/check', async (req, res, next) => {
+      server.middlewares.use(async (req, res, next) => {
+        if (!/^\/(check|c)(?=[/?]|$)/.test(req.url ?? '')) {
+          next()
+          return
+        }
         try {
           const { answerCheck } = await server.ssrLoadModule('/src/check/answerCheck.ts')
           const body = req.method === 'POST' ? await text(req) : undefined

@@ -9,12 +9,12 @@ import type { Computer, FurnitureItem, FurnitureKind, Layout, Monitor, Opening, 
 import { workstationSize } from '../workstation'
 import { pointOnWall, rectRoom, roomWalls, wallBearing, wallFrame, type WallInfo } from '../walls'
 import { kindFrom, roomSpecSchema, STANDING, toCentimetres, type RoomSpec, type SpecDesk, type SpecItem, type SpecMonitor, type SpecPlace } from './roomSpec'
+import { assumedParts, DEFAULT_HEIGHT } from './assumedParts'
 import { withSizeNames } from './sizeNames'
 import { ignoredParts, listProblems, pathText, schemaProblems, withoutProblems } from './specProblems'
 
-export type ExpandResult = { ok: true; layout: Layout; ignored: string[] } | { ok: false; error: string }
+export type ExpandResult = { ok: true; layout: Layout; ignored: string[]; assumed: string[] } | { ok: false; error: string }
 
-const DEFAULT_HEIGHT = 250
 const ABOVE_GAP = 30
 /** Width of a 16:9 panel per inch of diagonal, in cm. */
 const CM_WIDE_PER_INCH = (2.54 * 16) / Math.hypot(16, 9)
@@ -532,7 +532,7 @@ export function expandSpec(written: unknown): ExpandResult {
   if (parsed.success) {
     const problems = new Problems()
     const layout = layoutFrom(parsed.data, problems)
-    return layout && problems.texts.length === 0 ? { ok: true, layout, ignored: ignoredParts(input) } : { ok: false, error: listProblems(problems.texts) }
+    return layout && problems.texts.length === 0 ? { ok: true, layout, ignored: ignoredParts(input), assumed: assumedParts(parsed.data) } : { ok: false, error: listProblems(problems.texts) }
   }
   const found = schemaProblems(parsed.error.issues, input)
   const problems = new Problems(found.map((p) => `${pathText(p.path) || 'spec'}: ${p.text}`))

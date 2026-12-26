@@ -4,8 +4,8 @@ import { parseCompact } from '../domain/spec/compactSpec'
 import { expandSpec } from '../domain/spec/expandSpec'
 import { decodeShare, ROOM_HASH_PREFIX, ROOM_ZIP_PREFIX, tokenFromHash, unzipText, zipText } from './shareLink'
 
-/** `ignored` lists what the spec says that had no effect. */
-export type RoomLinkResult = { ok: true; state: PersistedState; ignored: string[] } | { ok: false; reason: string }
+/** `ignored` lists what the spec says that had no effect, and `assumed` the defaults used for what it left out. */
+export type RoomLinkResult = { ok: true; state: PersistedState; ignored: string[]; assumed: string[] } | { ok: false; reason: string }
 
 const GARBLED: RoomLinkResult = { ok: false, reason: 'the link is cut off or garbled' }
 
@@ -65,7 +65,7 @@ export async function openRoomHash(hash: string): Promise<RoomLinkResult> {
 async function openShareLink(token: string): Promise<RoomLinkResult> {
   const shared = await decodeShare(token)
   if (shared.ok) {
-    return { ok: true, state: shared.state, ignored: [] }
+    return { ok: true, state: shared.state, ignored: [], assumed: [] }
   }
   return shared.reason === 'newer-version' ? { ok: false, reason: 'the link was made with a newer version of Desk Planner' } : GARBLED
 }
@@ -110,5 +110,5 @@ function roomFromSpec(data: unknown): RoomLinkResult {
   if (!parsed.ok) {
     return { ok: false, reason: 'the room or something in it is larger than the app allows' }
   }
-  return { ok: true, state: parsed.state, ignored: expanded.ignored }
+  return { ok: true, state: parsed.state, ignored: expanded.ignored, assumed: expanded.assumed }
 }

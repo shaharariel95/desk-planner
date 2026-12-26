@@ -63,6 +63,40 @@ describe('the check address', () => {
     }
   })
 
+  it('refuses to pass a room when the tool may have dropped entries', async () => {
+    const sent = 'name:Study;room:420x340,floor=oak;bed:left@start;wardrobe:back@start,color=navy;desk:right@20,monitors=27'
+    const dropped = sent.replace(';bed:left@start', '').replaceAll(';', '&')
+    for (const query of [dropped, dropped.replaceAll('&', '&amp;'), dropped.replace('room:420x340,floor=oak&', '')]) {
+      const text = await get(`?c=${query}`)
+      expect(text).toMatch(/^NOT CHECKED: entries are probably missing/)
+      expect(text).toContain('desk')
+      expect(text).not.toMatch(/passing|opens in Desk Planner|#c=/)
+    }
+  })
+
+  it('reads the whole room when the tool adds = to entries without one', async () => {
+    const text = await get('?c=name:Study&room:420x340=&bed:left@start=&desk:right@20,monitors=27')
+    expect(text).toContain('Read: 1 room, 1 item, 1 desk.')
+  })
+
+  it('takes short text in the path, which survives tools that drop the query', async () => {
+    for (const path of [short.replaceAll(';', '/'), short, encodeURIComponent(short), `${short.replaceAll(';', '/')}/?utm_source=x`]) {
+      const answer = await answerCheck(new Request(`${SITE}/c/${path}`))
+      const text = await answer.text()
+      expect(text).toContain('Read: 1 room, 1 door, 2 items.')
+      expect(text).toContain(`${SITE}/#c=${short.replaceAll(';', '/')}\n`)
+    }
+    for (const bare of ['/c', '/c/']) {
+      expect(await (await answerCheck(new Request(SITE + bare))).text()).toMatch(/^NO ROOM RECEIVED/)
+    }
+  })
+
+  it('lists the defaults it used', async () => {
+    const text = await get('?c=room:400x300x240/door:front@20,hinge=end')
+    expect(text).toContain("Not given, so defaults were used. Ask the person about any that matter:\n- doors[0]: width 80 cm, height 200 cm, opens inwards\n")
+    expect(await get('?c=room:400x300x240')).not.toContain('Not given')
+  })
+
   it('reads JSON escaped twice', async () => {
     expect(await get(`?r=${encodeURIComponent(encodeURIComponent(JSON.stringify(spec)))}`)).toContain('Read: 1 room, 1 door, 2 items.')
   })
@@ -93,7 +127,8 @@ describe('the check address', () => {
 
   it('explains itself when there is no room', async () => {
     const text = await get('')
-    expect(text).toContain(`${SITE}/check?c=`)
+    expect(text).toMatch(/^NO ROOM RECEIVED/)
+    expect(text).toContain(`${SITE}/c/`)
     expect(text).toContain(`${SITE}/llms.txt`)
     expect(text.length).toBeLessThan(3500)
   })

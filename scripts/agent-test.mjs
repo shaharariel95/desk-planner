@@ -49,7 +49,7 @@ const { resolveScene } = await load('/src/domain/scene/resolveScene.ts')
 const llms = readFileSync('llms.txt', 'utf8').replaceAll('%VITE_SITE_URL%', SITE)
 const index = readFileSync('index.html', 'utf8').replaceAll('%VITE_SITE_URL%', SITE)
 const site = createHttpServer(async (req, res) => {
-  if (req.url?.startsWith('/check')) {
+  if (/^\/(check|c\/)/.test(req.url ?? '')) {
     const body = req.method === 'POST' ? await text(req) : undefined
     const answer = await answerCheck(new Request(`${SITE}${req.url}`, { method: req.method, body }))
     res.setHeader('Content-Type', 'text/plain; charset=utf-8')

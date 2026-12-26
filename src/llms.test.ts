@@ -84,6 +84,6 @@ describe('llms.txt', () => {
   })
 
   it('has a check address for the first short link', () => {
-    expect(template).toContain(`%VITE_SITE_URL%/check?${links[0]!.slice(1)}`)
+    expect(template).toContain(`%VITE_SITE_URL%/c/${links[0]!.slice(3)}`)
   })
 })
