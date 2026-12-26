@@ -24,6 +24,7 @@ export interface MeshSpec {
   rotationY: number
   status: CheckStatus | null
   model: ModelKind | null
+  color: string | undefined
   /** True size in cm, for the model. */
   sizeCm: { w: number; d: number; h: number }
   modelRotationY: number
@@ -79,6 +80,7 @@ export function sceneMeshes(scene: Scene, checks: CheckResult[]): MeshSpec[] {
       rotationY,
       status: partStatus(status, workstationIds, b),
       model,
+      color: b.color,
       sizeCm: { w: size.w, d: size.d, h },
       modelRotationY: b.role === 'chair' ? rotationY + Math.PI : rotationY,
       arm: model === 'monitor-arm' ? armOf(scene, b) : null,

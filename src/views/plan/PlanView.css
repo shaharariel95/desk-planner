@@ -7,7 +7,7 @@
 }
 
 .plan .floor {
-  fill: var(--vellum-raised);
+  fill: var(--tint, var(--vellum-raised));
 }
 
 .plan .grid line {
@@ -130,13 +130,13 @@
 }
 
 .plan .item-body {
-  fill: #fbfcfc;
+  fill: var(--tint, #fbfcfc);
   stroke: var(--graphite);
   stroke-width: 0.9;
 }
 
 .plan .item-rug .item-body {
-  fill: url(#rug-hatch);
+  fill: var(--tint, url(#rug-hatch));
   stroke-dasharray: 3 2;
 }
 
@@ -193,7 +193,7 @@
 }
 
 .plan .ws-desk-top {
-  fill: #fbfcfc;
+  fill: var(--tint, #fbfcfc);
   fill-opacity: 0.75;
   stroke-width: 0.9;
 }

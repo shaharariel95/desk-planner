@@ -60,7 +60,7 @@ export function exportSpec(layout: Layout): RoomSpec {
   const item = (it: FurnitureItem): SpecItem => {
     const t = templateFor(it.kind)
     const head: SpecItem = { id: it.id, kind: it.kind, ...differing({ label: it.label }, { label: t.label }) }
-    const size = differing({ w: it.w, d: it.d, h: it.h }, t)
+    const size = { ...differing({ w: it.w, d: it.d, h: it.h }, t), color: it.color }
     if (it.wall) {
       const z = it.wall.z === wallItemZ(t) ? {} : { z: it.wall.z }
       return { ...head, wall: wallRef(it.wall.wall), at: round(it.wall.offset), ...z, ...size }
@@ -84,7 +84,7 @@ export function exportSpec(layout: Layout): RoomSpec {
       const { min, max } = ws.desk.height
       out.standing = min === STANDING.min && max === STANDING.max ? true : { lowest: min, highest: max }
     }
-    Object.assign(out, differing({ material: ws.desk.material }, base.desk))
+    Object.assign(out, differing({ material: ws.desk.material, color: ws.desk.color }, base.desk))
     if (ws.monitors.length > 0) {
       out.monitors = ws.monitors.map(monitor)
     }
@@ -114,12 +114,13 @@ export function exportSpec(layout: Layout): RoomSpec {
       return { id: f.id, kind: f.kind as keyof typeof FEATURE_DEFAULTS, wall: wallRef(f.wall), at: round(f.offset), ...differing({ width: f.width, height: f.height, z: f.z }, { width: d.width, height, z: d.z }) }
     })
 
+  const finish = { height: room.height, floor: room.floorColor, walls: room.wallColor }
   const spec: RoomSpec = {
     spec: SPEC_VERSION,
     name: layout.name,
     room: rect
-      ? { width: walls[0]!.length, depth: walls[1]!.length, height: room.height }
-      : { corners: room.corners.map((c) => [c.x, c.y] as [number, number]), names: room.corners.map((c) => c.name), height: room.height },
+      ? { width: walls[0]!.length, depth: walls[1]!.length, ...finish }
+      : { corners: room.corners.map((c) => [c.x, c.y] as [number, number]), names: room.corners.map((c) => c.name), ...finish },
     doors: openings('door'),
     windows: openings('window'),
     doorways: openings('opening'),

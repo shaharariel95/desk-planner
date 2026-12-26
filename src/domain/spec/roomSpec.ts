@@ -36,6 +36,7 @@ const item = place.extend({
   w: positive.optional(),
   d: positive.optional(),
   h: positive.optional(),
+  color: z.string().optional(),
 })
 
 const monitorObject = z.object({
@@ -56,6 +57,7 @@ const desk = place.extend({
   depth: positive.optional(),
   height: positive.optional(),
   material: z.enum(['chipboard', 'plywood', 'steel-frame']).optional(),
+  color: z.string().optional(),
   standing: z.union([z.boolean(), standingRange], { error: 'give true, false or { "lowest": 60, "highest": 125 }' }).optional(),
   monitors: z.array(monitor).max(4).optional(),
   computers: z.array(z.enum(['tower', 'mini', 'laptop'])).max(4).optional(),
@@ -70,8 +72,10 @@ const window = doorway.extend({ sill: length.optional() })
 const patio = doorway.extend({ opens: z.enum(['start', 'end']).optional() })
 const feature = doorway.extend({ kind: z.enum(['socket', 'switch', 'radiator', 'pipe']), z: length.optional() })
 
-const rectangle = z.object({ width: positive, depth: positive, height: positive.optional() })
+const roomColours = { floor: z.string().optional(), walls: z.string().optional() }
+const rectangle = z.object({ width: positive, depth: positive, height: positive.optional(), ...roomColours })
 const shaped = z.object({
+  ...roomColours,
   corners: z.array(z.tuple([length, length])).min(3).max(24),
   names: z.array(z.string()).optional(),
   height: positive.optional(),

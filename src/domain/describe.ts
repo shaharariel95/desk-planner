@@ -1,4 +1,5 @@
 import type { CheckResult, CheckStatus } from './checks/types'
+import { colourName } from './colour'
 import { ELEVATION_DEPTH, elevationOf, type ElevationOpening } from './elevation'
 import type { Box2 } from './geometry/box'
 import { polygonArea, roomPolygon } from './geometry/polygon'
@@ -17,11 +18,12 @@ export function sizePair(a: number, b: number, units: Units, by = 'by'): string 
 
 function describeBox(scene: Scene, b: SceneBox, units: Units): string {
   const len = (cm: number): string => formatLength(cm, units)
+  const colour = b.color ? `, ${colourName(b.color)}` : ''
   if (b.wall !== undefined) {
-    return `${b.label} on ${wallRefOf(scene.room, b.wall)}, ${len(quadSize(b.shape).w)} wide, bottom edge at ${len(b.box.z)}.`
+    return `${b.label}${colour} on ${wallRefOf(scene.room, b.wall)}, ${len(quadSize(b.shape).w)} wide, bottom edge at ${len(b.box.z)}.`
   }
   const size = quadSize(b.shape)
-  return `${b.label}, ${sizePair(size.w, size.d, units)}${turnedPart(b.angle)}, ${placeOf(scene, b.box, units)}.`
+  return `${b.label}${colour}, ${sizePair(size.w, size.d, units)}${turnedPart(b.angle)}, ${placeOf(scene, b.box, units)}.`
 }
 
 function turnedPart(angle: number): string {
@@ -89,7 +91,8 @@ function describeWorkstation(scene: Scene, ws: SceneWorkstation, units: Units): 
   if (inputs.length > 0) {
     parts.push(inputs.join(' and '))
   }
-  return `${ws.label}: desk ${sizePair(ws.desk.width, ws.desk.depth, units)}${turnedPart(ws.rotation)}, ${place}; ${parts.join('; ')}.`
+  const top = scene.boxes.find((b) => b.workstationId === ws.id && b.role === 'desk-top')?.color
+  return `${ws.label}: ${top ? `${colourName(top)} ` : ''}desk ${sizePair(ws.desk.width, ws.desk.depth, units)}${turnedPart(ws.rotation)}, ${place}; ${parts.join('; ')}.`
 }
 
 export function describeLayout(scene: Scene, checks: CheckResult[], units: Units): string[] {
@@ -105,6 +108,12 @@ export function describeLayout(scene: Scene, checks: CheckResult[], units: Units
     const area = (polygonArea(roomPolygon(room)) / 10000).toFixed(1)
     lines.push(`Room: ${walls.length} walls, ${sizePair(bounds.w, bounds.d, units, '×')} overall, floor ${area} m², ceiling ${len(room.height)}.`)
     lines.push(...walls.map((w) => `${w.name}: ${len(w.length)}.`))
+  }
+  if (room.floorColor) {
+    lines.push(`Floor: ${colourName(room.floorColor)}.`)
+  }
+  if (room.wallColor) {
+    lines.push(`Walls: ${colourName(room.wallColor)}.`)
   }
   for (const door of scene.doors) {
     const way = door.swing === 'in' ? 'opening into the room' : 'opening outward'

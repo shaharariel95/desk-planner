@@ -1,22 +1,22 @@
 import { COLOURS as C } from './colours'
 import { radiatorColumns } from './geometry'
-import { Box, Cyl, Rounded, type SizeCm } from './parts'
+import { Box, Cyl, Rounded, type PaintedSize, type SizeCm } from './parts'
 
 /** How far a shelf's brackets reach below the plank, which is the shelf's whole box. */
 export const BRACKET_DROP = 12
 
 /** A dark frame round a light mount, with a simple two-colour print on it. */
-export function Picture({ w, d, h }: SizeCm) {
+export function Picture({ w, d, h, color = C.frame }: PaintedSize) {
   const frame = Math.min(3, w / 8, h / 8)
   const mount = Math.min(5, w / 8, h / 8)
   const face = d / 2 - Math.min(1, d / 3)
   return (
     <group>
-      <Box size={[w, h, 0.5]} at={[0, h / 2, -d / 2 + 0.25]} color={C.frame} />
-      <Box size={[w, frame, d]} at={[0, h - frame / 2, 0]} color={C.frame} />
-      <Box size={[w, frame, d]} at={[0, frame / 2, 0]} color={C.frame} />
+      <Box size={[w, h, 0.5]} at={[0, h / 2, -d / 2 + 0.25]} color={color} />
+      <Box size={[w, frame, d]} at={[0, h - frame / 2, 0]} color={color} />
+      <Box size={[w, frame, d]} at={[0, frame / 2, 0]} color={color} />
       {[-1, 1].map((sx) => (
-        <Box key={sx} size={[frame, h - 2 * frame, d]} at={[(sx * (w - frame)) / 2, h / 2, 0]} color={C.frame} />
+        <Box key={sx} size={[frame, h - 2 * frame, d]} at={[(sx * (w - frame)) / 2, h / 2, 0]} color={color} />
       ))}
       <Box size={[w - 2 * frame, h - 2 * frame, 0.2]} at={[0, h / 2, face]} color={C.linen} />
       <Box size={[w - 2 * (frame + mount), (h - 2 * (frame + mount)) * 0.55, 0.2]} at={[0, h / 2 + (h - 2 * (frame + mount)) * 0.225, face + 0.1]} color={C.duvet} />
@@ -26,11 +26,11 @@ export function Picture({ w, d, h }: SizeCm) {
 }
 
 /** A plank on two angled brackets that hang below it. */
-export function WallShelf({ w, d, h }: SizeCm) {
+export function WallShelf({ w, d, h, color = C.oak }: PaintedSize) {
   const drop = Math.min(BRACKET_DROP, d * 0.6)
   return (
     <group>
-      <Box size={[w, h, d]} at={[0, h / 2, 0]} color={C.oak} />
+      <Box size={[w, h, d]} at={[0, h / 2, 0]} color={color} />
       {[-1, 1].map((sx) => (
         <group key={sx} position={[sx * w * 0.35, 0, 0]}>
           <Box size={[1.5, drop, 1.5]} at={[0, -drop / 2, -d / 2 + 0.75]} color={C.black} />

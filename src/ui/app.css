@@ -447,6 +447,22 @@ button.primary:focus-visible {
   pointer-events: none;
 }
 
+.colour-input {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field .colour-input input {
+  flex: none;
+  width: 3.5rem;
+  padding: 0.2rem;
+}
+
+.colour-input .hint {
+  margin: 0;
+}
+
 .field-hint {
   color: var(--redline);
   font-size: var(--step--1);

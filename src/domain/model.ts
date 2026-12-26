@@ -23,6 +23,9 @@ export interface Room {
   corners: Corner[]
   height: number
   floorTile?: { size: number }
+  /** Colours are `#rrggbb`; missing means the usual one. */
+  floorColor?: string
+  wallColor?: string
 }
 
 export type Opening =
@@ -102,6 +105,7 @@ export interface FurnitureItem {
   w: number
   d: number
   h: number
+  color?: string
   wall?: { wall: Wall; offset: number; z: number }
 }
 
@@ -114,6 +118,8 @@ export interface Desk {
   thickness: number
   height: number | { min: number; max: number }
   material: DeskMaterial
+  /** The top's colour. */
+  color?: string
   wing?: { side: 'left' | 'right'; length: number; depth: number }
   legs: {
     type: 'frame' | 'panel' | 'pedestal' | 'sitstand'

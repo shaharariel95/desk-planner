@@ -1,6 +1,6 @@
 import { COLOURS as C } from './colours'
 import { COAT_HOOKS as HOOKS, COATS } from './geometry'
-import { Box, Rounded, type SizeCm } from './parts'
+import { Box, Rounded, type PaintedSize } from './parts'
 
 const BAR = 12
 
@@ -29,7 +29,7 @@ export function Coat({ width, length, depth, color }: { width: number; length: n
 }
 
 /** A wooden bar of hooks fixed to the wall at the back of the box, with three coats hanging from it. */
-export function CoatRack({ w, d, h }: SizeCm) {
+export function CoatRack({ w, d, h, color = C.wood }: PaintedSize) {
   const coatW = Math.min(30, w / 3)
   const step = (w - coatW) / (HOOKS - 1)
   const back = -d / 2
@@ -39,7 +39,7 @@ export function CoatRack({ w, d, h }: SizeCm) {
   const coatDepth = Math.min(coatW * 0.38, (d - hookOut - 3) / 2)
   return (
     <group>
-      <Rounded size={[w, bar, 2.4]} at={[0, h - bar / 2, back + 1.2]} color={C.wood} r={0.6} />
+      <Rounded size={[w, bar, 2.4]} at={[0, h - bar / 2, back + 1.2]} color={color} r={0.6} />
       {Array.from({ length: HOOKS }, (_, i) => (
         <group key={i} position={[-w / 2 + coatW / 2 + i * step, hookY, back + 2.4]}>
           <Box size={[1.4, 1.4, hookOut]} at={[0, 0, hookOut / 2]} color={C.black} />

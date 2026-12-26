@@ -12,6 +12,7 @@ import type { DimLine } from '../plan/dimensions'
 import { DETAIL_MIN_PX_PER_CM } from '../plan/ItemDetail'
 import { useScreenScale } from '../plan/useScreenScale'
 import { partStatus, worstStatusById } from '../status'
+import { tintStyle } from '../tint'
 import { elevationSymbolFor } from './elevationSymbolFor'
 import { FaceDetail } from './FaceDetail'
 import './ElevationView.css'
@@ -106,7 +107,7 @@ export function ElevationDrawing({ scene, checks, wall, units, size, detail = 'a
       </title>
       <desc id={`${id}-desc`}>{describeElevation(scene, wall, units)}</desc>
       {wallPanels(e).map((p, i) => (
-        <rect key={i} x={p.u} y={svgY(p.z + p.h)} width={p.w} height={p.h} className="el-wall" />
+        <rect key={i} x={p.u} y={svgY(p.z + p.h)} width={p.w} height={p.h} className="el-wall" style={tintStyle(scene.room.wallColor)} />
       ))}
       <rect x={0} y={0} width={e.length} height={H} className="el-outline" />
       {e.openings.map((o) => (
@@ -123,7 +124,7 @@ export function ElevationDrawing({ scene, checks, wall, units, size, detail = 'a
           const box = scene.boxes.find((b) => b.id === f.id)
           const symbol = box ? elevationSymbolFor(box, frame, f.w, box.workstationId ? legsOf.get(box.workstationId) : undefined) : null
           return (
-            <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`}>
+            <g key={f.id} className={`el-face el-${f.role}${flagged ? ` flagged-${flagged}` : ''}`} style={tintStyle(box?.color)}>
               <rect x={f.u} y={svgY(f.z + f.h)} width={f.w} height={f.h} />
               {symbol && <FaceDetail name={symbol.name} flip={symbol.flip} x={f.u} y={svgY(f.z + f.h)} w={f.w} h={f.h} />}
               {labelFits(f.label, f.w, f.h) && (

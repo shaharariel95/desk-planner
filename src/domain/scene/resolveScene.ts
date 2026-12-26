@@ -23,6 +23,7 @@ export function wallStripShape(room: Room, wall: Wall, offset: number, width: nu
 }
 
 function resolveItem(room: Room, item: FurnitureItem, label: string): SceneBox {
+  const colour = item.color ? { color: item.color } : {}
   if (item.layer === 'wall' && item.wall) {
     const shape = wallStripShape(room, item.wall.wall, item.wall.offset, item.w, item.d)
     return {
@@ -31,6 +32,7 @@ function resolveItem(room: Room, item: FurnitureItem, label: string): SceneBox {
       role: 'wall-item',
       label,
       kind: item.kind,
+      ...colour,
       box: { ...quadBounds(shape), z: item.wall.z, h: item.h },
       shape,
       angle: wallBearing(room, item.wall.wall),
@@ -44,6 +46,7 @@ function resolveItem(room: Room, item: FurnitureItem, label: string): SceneBox {
     role: item.layer === 'rug' ? 'rug' : 'furniture',
     label,
     kind: item.kind,
+    ...colour,
     box: { ...bounds, z: 0, h: item.h },
     shape: turnedRect(bounds, item.w, item.d, item.rotation),
     angle: item.rotation,
@@ -124,6 +127,7 @@ export function resolveScene(layout: Layout, person: Person = defaultPerson()): 
         role: part.role,
         label: part.label,
         kind: null,
+        ...(part.role === 'desk-top' && ws.desk.color ? { color: ws.desk.color } : {}),
         box: { ...b, z: part.box.z, h: part.box.h },
         shape: turnedShape,
         angle: normaliseAngle(ws.placement.rotation + (part.turn ?? 0)),

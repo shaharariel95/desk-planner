@@ -21,6 +21,7 @@ import { dimensionLines } from './dimensions'
 import { CornerHandles } from './CornerHandles'
 import { DETAIL_MIN_PX_PER_CM, ItemDetail } from './ItemDetail'
 import { RotateKnob } from './RotateKnob'
+import { tintStyle } from '../tint'
 import { symbolFor } from './symbolFor'
 import { useDrag, type DragPreview } from './useDrag'
 import { useGestureDrag } from './useGestureDrag'
@@ -289,7 +290,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
         </clipPath>
       </defs>
 
-      <polygon points={pointsOf(floor)} className="floor" />
+      <polygon points={pointsOf(floor)} className="floor" style={tintStyle(scene.room.floorColor)} />
       <g ref={gridRef} className="grid" aria-hidden="true" clipPath={`url(#${clipId})`}>
         {gridXs.map((v) => (
           <g key={`x${v}`} className={v % 50 === 0 ? 'grid-major' : undefined}>
@@ -439,7 +440,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
             onPointerUp={isMounted(b) ? slide.end : drag.end}
             onPointerCancel={isMounted(b) ? slide.end : drag.end}
           >
-            <rect {...bodyOf(shape, b.angle, box)} className="item-body" />
+            <rect {...bodyOf(shape, b.angle, box)} rx={b.kind === 'round-table' ? '50%' : undefined} className="item-body" style={tintStyle(b.color)} />
             {symbol && <ItemDetail name={symbol} shape={shape} angle={b.angle} />}
             {b.role !== 'wall-item' && (
               <text x={box.x + box.w / 2} y={box.y + box.d / 2} className="item-label" style={{ fontSize: size }}>
@@ -498,6 +499,7 @@ export function PlanView({ scene, checks, state, dispatch, description, ghost, m
                         {...bodyOf(p.shape, p.angle, p.box)}
                         rx={p.role === 'chair' ? 6 : 0}
                         className={`ws-part ws-${p.role}${layer(p) === 0 ? ' ws-under' : ''}`}
+                        style={tintStyle(p.color)}
                       />
                       {symbol && <ItemDetail name={symbol} shape={p.shape} angle={p.angle} />}
                     </Fragment>

@@ -17,7 +17,7 @@ import type {
 } from '../domain/model'
 import type { Units } from '../domain/units'
 
-export type RoomPatch = Partial<Pick<Room, 'height' | 'floorTile'>>
+export type RoomPatch = Partial<Pick<Room, 'height' | 'floorTile' | 'floorColor' | 'wallColor'>>
 
 export interface CompareState {
   other: Layout

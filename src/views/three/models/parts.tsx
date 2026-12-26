@@ -7,6 +7,9 @@ export interface SizeCm {
   h: number
 }
 
+/** A size with the item's own colour, which its main part takes in place of the model's. */
+export type PaintedSize = SizeCm & { color?: string }
+
 export type Vec = [number, number, number]
 
 /** The smallest size any piece is drawn at, so a 1 cm box never builds empty or inverted geometry. */

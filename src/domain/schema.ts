@@ -57,6 +57,7 @@ const coord = z.number()
 const wall = z.string()
 const corner = z.object({ id: z.string(), name: z.string(), x: z.number().min(-MAX_LENGTH_CM).max(MAX_LENGTH_CM), y: z.number().min(-MAX_LENGTH_CM).max(MAX_LENGTH_CM) })
 const rotation = z.number().int().min(0).max(359)
+const colour = z.string().regex(/^#[0-9a-f]{6}$/).optional()
 
 const opening = z.discriminatedUnion('kind', [
   z.object({
@@ -120,6 +121,7 @@ const item = z.object({
   w: size,
   d: size,
   h: size,
+  color: colour,
   wall: z.object({ wall, offset: coord, z: amount }).optional(),
 })
 
@@ -130,6 +132,7 @@ const desk = z.object({
   thickness: size,
   height: z.union([size, z.object({ min: size, max: size })]),
   material: z.enum(['chipboard', 'plywood', 'steel-frame']),
+  color: colour,
   wing: z.object({ side: z.enum(['left', 'right']), length: size, depth: size }).optional(),
   legs: z.object({
     type: z.enum(['frame', 'panel', 'pedestal', 'sitstand']),
@@ -202,7 +205,7 @@ const workstation = z.object({
 const layout = z.object({
   id: z.string(),
   name: z.string(),
-  room: z.object({ corners: z.array(corner).min(3).max(MAX_CORNERS), height: size, floorTile: z.object({ size }).optional() }),
+  room: z.object({ corners: z.array(corner).min(3).max(MAX_CORNERS), height: size, floorTile: z.object({ size }).optional(), floorColor: colour, wallColor: colour }),
   openings: z.array(opening).max(MAX_WALL_ELEMENTS),
   wallFeatures: z.array(wallFeature).max(MAX_WALL_ELEMENTS),
   items: z.array(item).max(MAX_ITEMS),

@@ -1,3 +1,4 @@
+import { colourName } from '../colour'
 import { turnedBounds } from '../geometry/shape'
 import type { Layout, Opening, Room, Rotation, Vec2, WallFeature, Workstation } from '../model'
 import { formatLength, type Units } from '../units'
@@ -18,6 +19,8 @@ export type Change =
   /** A wall by name; `from` is null for a new wall, `to` for a removed one. */
   | { kind: 'wall'; id: string; label: string; from: number | null; to: number | null }
   | { kind: 'opening'; id: string; label: string }
+  /** `to` is null when it went back to the usual colour. */
+  | { kind: 'colour'; id: string; label: string; to: string | null }
   | { kind: 'setup'; id: string; label: string; parts: string[] }
   | { kind: 'gear'; label: string; count: number }
 
@@ -27,6 +30,7 @@ interface Placed {
   x: number
   y: number
   rotation: Rotation
+  color?: string
   size: Size3
   centre: Vec2
 }
@@ -104,6 +108,7 @@ function placed(layout: Layout): Map<string, Placed> {
       x: i.x,
       y: i.y,
       rotation: i.rotation,
+      color: i.color,
       size: { w: i.w, d: i.d, h: i.h },
       centre: centreOf(i.x, i.y, i.w, i.d, i.rotation),
     }),
@@ -111,13 +116,13 @@ function placed(layout: Layout): Map<string, Placed> {
   const stations = layout.workstations.map((ws): Placed => {
     const { x, y, rotation } = ws.placement
     const size = workstationSize(ws)
-    return { id: ws.id, label: ws.label, ...ws.placement, size: deskSize(ws), centre: centreOf(x, y, size.w, size.d, rotation) }
+    return { id: ws.id, label: ws.label, color: ws.desk.color, ...ws.placement, size: deskSize(ws), centre: centreOf(x, y, size.w, size.d, rotation) }
   })
   return new Map([...items, ...stations].map((p) => [p.id, p]))
 }
 
 function setupParts(ws: Workstation): [string, string][] {
-  const { width: _w, depth: _d, height: _h, ...desk } = ws.desk
+  const { width: _w, depth: _d, height: _h, color: _c, ...desk } = ws.desk
   return [
     ['desk', JSON.stringify(desk)],
     ['monitors', JSON.stringify(ws.monitors)],
@@ -133,6 +138,10 @@ function changedParts(before: Workstation, after: Workstation): string[] {
   return setupParts(before)
     .filter(([part, json]) => now.get(part) !== json)
     .map(([part]) => part)
+}
+
+function colourChange(id: string, label: string, from: string | undefined, to: string | undefined): Change[] {
+  return from === to ? [] : [{ kind: 'colour', id, label, to: to ?? null }]
 }
 
 function sameSize(a: Size3, b: Size3): boolean {
@@ -159,6 +168,9 @@ export function diffLayouts(before: Layout, after: Layout): Change[] {
     }
     changes.push(...wallChanges(before.room, after.room))
   }
+
+  changes.push(...colourChange('floor', 'the floor', before.room.floorColor, after.room.floorColor))
+  changes.push(...colourChange('walls', 'the walls', before.room.wallColor, after.room.wallColor))
 
   const wallsBefore = wallElements(before)
   const wallsAfter = wallElements(after)
@@ -191,6 +203,7 @@ export function diffLayouts(before: Layout, after: Layout): Change[] {
     if (!sameSize(old.size, now.size)) {
       changes.push({ kind: 'resized', id, label: now.label, from: old.size, to: now.size })
     }
+    changes.push(...colourChange(id, now.label, old.color, now.color))
     const wsBefore = before.workstations.find((ws) => ws.id === id)
     const wsAfter = after.workstations.find((ws) => ws.id === id)
     const parts = wsBefore && wsAfter ? changedParts(wsBefore, wsAfter) : []
@@ -257,6 +270,8 @@ export function describeChange(c: Change, units: Units): string {
     }
     case 'opening':
       return `Changed the ${lowerFirst(c.label)}.`
+    case 'colour':
+      return c.to === null ? `Put ${c.label} back to the usual colour.` : `Coloured ${c.label} ${colourName(c.to)}.`
     case 'setup': {
       const last = c.parts.at(-1) ?? ''
       const list = c.parts.length > 1 ? `${c.parts.slice(0, -1).join(', ')} and ${last}` : last

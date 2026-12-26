@@ -37,7 +37,7 @@
 }
 
 .el-wall {
-  fill: var(--vellum-raised);
+  fill: var(--tint, var(--vellum-raised));
 }
 
 .el-outline {
@@ -79,7 +79,7 @@
 }
 
 .el-face > rect {
-  fill: var(--vellum);
+  fill: var(--tint, var(--vellum));
   stroke: var(--graphite);
   stroke-width: 0.6;
 }
@@ -91,7 +91,7 @@
 }
 
 .el-desk-top > rect {
-  fill: var(--graphite);
+  fill: var(--tint, var(--graphite));
 }
 
 .el-tower > rect,
@@ -169,6 +169,10 @@
 
 .el-detail .sym-solid,
 .el-detail .sym-duvet,
+.el-furniture .el-detail .sym-pot {
+  fill: var(--tint, var(--vellum-raised));
+}
+
 .el-detail .sym-pillow,
 .el-detail .sym-mount,
 .el-detail .sym-plate,

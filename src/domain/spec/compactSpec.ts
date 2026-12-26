@@ -1,7 +1,7 @@
 const OPENINGS: Record<string, string> = { door: 'doors', window: 'windows', doorway: 'doorways', patio: 'patios' }
 const FEATURES: ReadonlySet<string> = new Set(['socket', 'switch', 'radiator', 'pipe'])
 /** Fields that stay text even when they look like a number. */
-const TEXT_FIELDS: ReadonlySet<string> = new Set(['id', 'label', 'wall', 'beside', 'opposite', 'under', 'above'])
+const TEXT_FIELDS: ReadonlySet<string> = new Set(['id', 'label', 'wall', 'beside', 'opposite', 'under', 'above', 'color', 'floor', 'walls'])
 const LIST_FIELDS: ReadonlySet<string> = new Set(['monitors', 'computers', 'names'])
 const NUMBER = /^-?\d+(\.\d+)?$/
 const POINT = /^(-?\d+(?:\.\d+)?)x(-?\d+(?:\.\d+)?)$/

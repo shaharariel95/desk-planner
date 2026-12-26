@@ -50,7 +50,7 @@ function ModelMesh({ spec, model }: { spec: MeshSpec; model: ModelKind }) {
   return (
     <>
       <group position={[x, y - spec.size[1] / 2, z]} rotation={[0, spec.modelRotationY, 0]} scale={M}>
-        <ItemModel kind={model} size={spec.sizeCm} arm={spec.arm} />
+        <ItemModel kind={model} size={spec.color ? { ...spec.sizeCm, color: spec.color } : spec.sizeCm} arm={spec.arm} />
       </group>
       {overlay && (
         <mesh position={spec.position} rotation={[0, spec.rotationY, 0]}>
@@ -135,12 +135,12 @@ export default function ThreeView({ scene, checks, units, preset, request }: Thr
       <CameraRig pose={pose} />
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <shapeGeometry args={[floor]} />
-        <meshStandardMaterial color="#f4f2ec" />
+        <meshStandardMaterial color={scene.room.floorColor ?? '#f4f2ec'} />
       </mesh>
       {walls.map((w) => (
         <mesh key={w.id} position={w.position} rotation={[0, w.rotationY, 0]}>
           <planeGeometry args={w.size} />
-          <meshStandardMaterial color="#eceae3" side={FrontSide} />
+          <meshStandardMaterial color={scene.room.wallColor ?? '#eceae3'} side={FrontSide} />
         </mesh>
       ))}
       {meshes.map((m) => (m.model ? <ModelMesh key={m.id} spec={m} model={m.model} /> : <BoxMesh key={m.id} spec={m} />))}

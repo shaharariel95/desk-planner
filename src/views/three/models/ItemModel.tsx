@@ -5,11 +5,11 @@ import { DiningChair, FloorLamp, RoundTable, Table } from './dining'
 import type { ModelKind } from './modelFor'
 import { Bed, Bookshelf, DrawerUnit, FloorFan, Nightstand, Plant, Rug, Wardrobe } from './furniture'
 import { MonitorOnArm, MonitorPanel, MonitorStand } from './monitor'
-import type { SizeCm } from './parts'
+import type { PaintedSize } from './parts'
 import { Armchair, Chair, Sofa } from './seating'
 import { LightSwitch, Picture, Pipe, Radiator, Socket, Tv, WallShelf } from './wallThings'
 
-export function ItemModel({ kind, size, arm }: { kind: ModelKind; size: SizeCm; arm: { reach: number; drop: number } | null }) {
+export function ItemModel({ kind, size, arm }: { kind: ModelKind; size: PaintedSize; arm: { reach: number; drop: number } | null }) {
   switch (kind) {
     case 'desk-top':
       return <DeskTop {...size} />

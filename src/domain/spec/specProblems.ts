@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { MONITORS } from '../../data/monitors'
+import { colourFrom } from '../colour'
 import { SPEC_FIELDS, type SpecEntry } from './roomSpec'
 
 type Path = PropertyKey[]
@@ -133,17 +134,30 @@ function monitorNotes(monitor: unknown, where: string): string[] {
   return [...unknownFields(monitor, 'monitor', where), ...note]
 }
 
+function colourNotes(value: unknown, fields: string[], where: string): string[] {
+  if (!isRecord(value)) {
+    return []
+  }
+  return fields.flatMap((field) => {
+    const text = value[field]
+    return typeof text === 'string' && colourFrom(text) === null ? [`${where}.${field}: '${text}' isn't a colour name it knows or a hex code like 4a6fa5`] : []
+  })
+}
+
 /** What an accepted spec says that the app doesn't use, so its author can tell it had no effect. */
 export function ignoredParts(input: unknown): string[] {
   if (!isRecord(input)) {
     return []
   }
-  const notes = [...unknownFields(input, 'spec', ''), ...unknownFields(input.room, 'room', 'room')]
+  const notes = [...unknownFields(input, 'spec', ''), ...unknownFields(input.room, 'room', 'room'), ...colourNotes(input.room, ['floor', 'walls'], 'room')]
   for (const list of LISTS) {
     const entries = Array.isArray(input[list]) ? (input[list] as unknown[]) : []
     entries.forEach((entry, i) => {
       const kind = list === 'items' && isRecord(entry) ? ` (${String(entry.kind)})` : ''
       notes.push(...unknownFields(entry, list, `${list}[${i}]${kind}`))
+      if (list === 'items' || list === 'desks') {
+        notes.push(...colourNotes(entry, ['color'], `${list}[${i}]`))
+      }
       if (list === 'desks' && isRecord(entry)) {
         const monitors = Array.isArray(entry.monitors) ? entry.monitors : []
         notes.push(...monitors.flatMap((m, j) => monitorNotes(m, `desks[${i}].monitors[${j}]`)))

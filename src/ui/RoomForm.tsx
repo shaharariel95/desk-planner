@@ -5,6 +5,7 @@ import { formatLength, type Units } from '../domain/units'
 import { isRectangle, MIN_WALL, roomWalls, wallRef, type WallInfo } from '../domain/walls'
 import type { Action, EditorState } from '../state/actions'
 import { AngleInput } from './AngleInput'
+import { ColourField } from './ColourField'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
 
@@ -102,6 +103,10 @@ export function RoomForm({ state, dispatch }: RoomFormProps) {
           </>
         )}
         <LengthInput label="Ceiling" valueCm={room.height} units={units} min={1} onChange={(height) => dispatch({ type: 'updateRoom', patch: { height } })} />
+      </div>
+      <div className="field-row">
+        <ColourField label="Floor colour" value={room.floorColor} onChange={(floorColor) => dispatch({ type: 'updateRoom', patch: { floorColor } })} />
+        <ColourField label="Wall colour" value={room.wallColor} onChange={(wallColor) => dispatch({ type: 'updateRoom', patch: { wallColor } })} />
       </div>
       <div className="field-row">
         <SelectField

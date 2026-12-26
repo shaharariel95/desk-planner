@@ -2,13 +2,13 @@ import { useEffect, useMemo } from 'react'
 import { DoubleSide, ExtrudeGeometry, Path, Shape } from 'three'
 import { panelHoles } from './geometry'
 import { COLOURS } from './colours'
-import { Box, Rounded, type SizeCm } from './parts'
+import { Box, Rounded, type PaintedSize, type SizeCm } from './parts'
 
 const { oak: OAK, steel: STEEL, white: PANEL, black: BLACK, graphite: GRAPHITE } = COLOURS
 const RAIL = 3
 
-export function DeskTop({ w, d, h }: SizeCm) {
-  return <Rounded size={[w, h, d]} at={[0, h / 2, 0]} color={OAK} r={0.6} />
+export function DeskTop({ w, d, h, color = OAK }: PaintedSize) {
+  return <Rounded size={[w, h, d]} at={[0, h / 2, 0]} color={color} r={0.6} />
 }
 
 /** A front and a back post, joined at the floor and under the top. */

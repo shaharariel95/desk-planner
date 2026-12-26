@@ -1,7 +1,7 @@
 import { DoubleSide } from 'three'
 import { COLOURS as C } from './colours'
 import { sofaSeats } from './geometry'
-import { Box, Cyl, Rounded, type SizeCm } from './parts'
+import { Box, Cyl, Rounded, type PaintedSize, type SizeCm } from './parts'
 
 /** How far the backrest rises above the chair's box, which ends at the seat. */
 export const CHAIR_BACK = 50
@@ -48,16 +48,17 @@ export function Chair({ w, d, h }: SizeCm) {
 }
 
 /** Base, back, arms and feet, with two or three seat and back cushions. */
-export function Sofa(size: SizeCm) {
+export function Sofa(size: PaintedSize) {
   const arm = Math.min(18, size.w / 6)
   return <Upholstered {...size} arm={arm} seats={sofaSeats(size.w - 2 * arm)} />
 }
 
-export function Armchair(size: SizeCm) {
+export function Armchair(size: PaintedSize) {
   return <Upholstered {...size} arm={Math.min(16, size.w / 5)} seats={1} />
 }
 
-function Upholstered({ w, d, h, arm, seats }: SizeCm & { arm: number; seats: number }) {
+function Upholstered({ w, d, h, arm, seats, color = C.sofa }: PaintedSize & { arm: number; seats: number }) {
+  const cushion = color === C.sofa ? C.cushion : color
   const feet = Math.min(8, h / 8)
   const seat = h * 0.52
   const armTop = h * 0.73
@@ -70,17 +71,17 @@ function Upholstered({ w, d, h, arm, seats }: SizeCm & { arm: number; seats: num
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => <Cyl key={`${sx}${sz}`} r={2} h={feet} seg={12} at={[(sx * (w - 10)) / 2, feet / 2, (sz * (d - 10)) / 2]} color={C.wood} />),
       )}
-      <Rounded size={[w, seat - feet - 12, d]} at={[0, feet + (seat - feet - 12) / 2, 0]} color={C.sofa} r={3} />
-      <Rounded size={[w, h - feet, back]} at={[0, feet + (h - feet) / 2, -d / 2 + back / 2]} color={C.sofa} r={5} />
+      <Rounded size={[w, seat - feet - 12, d]} at={[0, feet + (seat - feet - 12) / 2, 0]} color={color} r={3} />
+      <Rounded size={[w, h - feet, back]} at={[0, feet + (h - feet) / 2, -d / 2 + back / 2]} color={color} r={5} />
       {[-1, 1].map((sx) => (
-        <Rounded key={sx} size={[arm, armTop - feet, d]} at={[(sx * (w - arm)) / 2, feet + (armTop - feet) / 2, 0]} color={C.sofa} r={6} />
+        <Rounded key={sx} size={[arm, armTop - feet, d]} at={[(sx * (w - arm)) / 2, feet + (armTop - feet) / 2, 0]} color={color} r={6} />
       ))}
       {Array.from({ length: seats }, (_, i) => {
         const x = -inner / 2 + cw * (i + 0.5)
         return (
           <group key={i}>
-            <Rounded size={[cw - 1, 12, cushionD]} at={[x, seat - 6, -d / 2 + back + 2 + cushionD / 2]} color={C.cushion} r={4} />
-            <Rounded size={[cw - 2, h - seat - 6, Math.min(16, cushionD / 2)]} at={[x, seat + (h - seat - 6) / 2, -d / 2 + back + 6]} color={C.cushion} r={6} rot={[-0.15, 0, 0]} />
+            <Rounded size={[cw - 1, 12, cushionD]} at={[x, seat - 6, -d / 2 + back + 2 + cushionD / 2]} color={cushion} r={4} />
+            <Rounded size={[cw - 2, h - seat - 6, Math.min(16, cushionD / 2)]} at={[x, seat + (h - seat - 6) / 2, -d / 2 + back + 6]} color={cushion} r={6} rot={[-0.15, 0, 0]} />
           </group>
         )
       })}

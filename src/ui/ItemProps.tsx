@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { Wall } from '../domain/model'
 import type { Action, EditorState, ItemPatch } from '../state/actions'
 import { AngleInput } from './AngleInput'
+import { ColourField } from './ColourField'
 import { LengthInput } from './LengthInput'
 import { SelectField } from './SelectField'
 import { wallOptions } from './wallOptions'
@@ -48,6 +49,9 @@ export function ItemProps({ state, dispatch }: ItemPropsProps) {
         <LengthInput label="Width" valueCm={item.w} units={units} min={1} onChange={(w) => update({ w })} />
         <LengthInput label={mount ? 'Depth from wall' : 'Depth'} valueCm={item.d} units={units} min={1} onChange={(d) => update({ d })} />
         <LengthInput label="Height" valueCm={item.h} units={units} min={1} onChange={(h) => update({ h })} />
+      </div>
+      <div className="field-row">
+        <ColourField label="Colour" value={item.color} onChange={(color) => update({ color })} />
       </div>
       {!mount && (
         <div className="field-row field-row-end">

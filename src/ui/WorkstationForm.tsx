@@ -3,6 +3,7 @@ import { DEFAULT_KEYBOARD, DEFAULT_MOUSE } from '../data/workstation'
 import type { Desk, DeskMaterial, Workstation } from '../domain/model'
 import type { Action, EditorState } from '../state/actions'
 import { AngleInput } from './AngleInput'
+import { ColourField } from './ColourField'
 import { ComputersForm } from './ComputersForm'
 import { LengthInput } from './LengthInput'
 import { MonitorsForm } from './MonitorsForm'
@@ -91,6 +92,9 @@ export function WorkstationForm({ state, workstation: ws, dispatch }: Workstatio
           <LengthInput label="Width" valueCm={desk.width} units={units} min={1} onChange={(width) => updateDesk({ width })} />
           <LengthInput label="Depth" valueCm={desk.depth} units={units} min={1} onChange={(depth) => updateDesk({ depth })} />
           <LengthInput label="Top thickness" valueCm={desk.thickness} units={units} min={1} onChange={(thickness) => updateDesk({ thickness })} />
+        </div>
+        <div className="field-row">
+          <ColourField label="Desk top colour" value={desk.color} onChange={(color) => updateDesk({ color })} />
         </div>
         {desk.shape === 'L' && (
           <div className="field-row">

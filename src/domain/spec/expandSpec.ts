@@ -2,6 +2,7 @@ import { templateFor, wallItemZ } from '../../data/furniture'
 import { CUSTOM_MONITOR, MONITORS } from '../../data/monitors'
 import { COMPUTER_DEFAULTS, FEATURE_DEFAULTS, OPENING_DEFAULTS } from '../../data/wallThings'
 import { defaultWorkstation } from '../../data/workstation'
+import { colourFrom } from '../colour'
 import { roomProblem } from '../geometry/polygon'
 import { turnedBounds } from '../geometry/shape'
 import type { Computer, FurnitureItem, FurnitureKind, Layout, Monitor, Opening, Room, Rotation, Vec2, Wall, WallFeature, Workstation } from '../model'
@@ -90,13 +91,20 @@ function shortName(name: string): string {
   return name.toLowerCase().replace(/ wall$/, '')
 }
 
+/** A colour under the model's key for it, or nothing: a name nobody knows is reported as ignored. */
+function painted<K extends string>(key: K, text: string | undefined): { [P in K]?: string } {
+  const colour = text === undefined ? null : colourFrom(text)
+  return (colour === null ? {} : { [key]: colour }) as { [P in K]?: string }
+}
+
 function roomOf(spec: RoomSpec): Room {
   const height = spec.room.height ?? DEFAULT_HEIGHT
+  const colours = { ...painted('floorColor', spec.room.floor), ...painted('wallColor', spec.room.walls) }
   if ('width' in spec.room) {
-    return rectRoom(spec.room.width, spec.room.depth, height)
+    return { ...rectRoom(spec.room.width, spec.room.depth, height), ...colours }
   }
   const { corners, names = [] } = spec.room
-  return { corners: corners.map(([x, y], i) => ({ id: `c${i}`, name: names[i] ?? `Wall ${i + 1}`, x, y })), height }
+  return { corners: corners.map(([x, y], i) => ({ id: `c${i}`, name: names[i] ?? `Wall ${i + 1}`, x, y })), height, ...colours }
 }
 
 type WallFind = (text: string, where: string) => WallInfo
@@ -299,7 +307,7 @@ function itemFrom(room: Room, spec: SpecItem, kind: FurnitureKind, name: Name, w
   const w = spec.w ?? t.w
   const d = spec.d ?? t.d
   const h = spec.h ?? t.h
-  const base = { id: name.id, kind, label: spec.label ?? t.label, layer: t.layer, w, d, h }
+  const base = { id: name.id, kind, label: spec.label ?? t.label, layer: t.layer, w, d, h, ...painted('color', spec.color) }
   if (t.layer === 'wall') {
     const spot = wallSpot(room, spec, w, wallItemZ(t), registry, findWall, where)
     const start = pointOnWall(room, spot.wall, spot.offset)
@@ -368,6 +376,7 @@ function deskFrom(room: Room, spec: SpecDesk, index: number, name: Name, registr
       depth,
       height,
       material: spec.material ?? base.desk.material,
+      ...painted('color', spec.color),
       legs: { ...base.desk.legs, type: spec.standing ? 'sitstand' : base.desk.legs.type, depth: Math.max(1, depth - 10) },
     },
     monitors: (spec.monitors ?? []).map(monitorFrom),

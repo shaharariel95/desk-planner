@@ -23,6 +23,7 @@ export interface SceneBox {
   role: SceneRole
   label: string
   kind: FurnitureKind | null
+  color?: string
   /** The straight box around `shape`, with its height. */
   box: Box3
   shape: Quad
