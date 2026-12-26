@@ -1,0 +1,73 @@
+# Desk Planner: JSON, compressed links and the page
+
+For assistants that can run code. The fields of the JSON spec are described in %VITE_SITE_URL%/llms/furniture.txt, and the short text most rooms need in %VITE_SITE_URL%/llms.txt.
+
+## Link forms
+
+- `%VITE_SITE_URL%/#z=` followed by a JSON spec compressed with raw DEFLATE (no zlib header) and written in URL-safe base64 without padding. "Making a compressed link" below has code to run as it is. Best for a big room.
+- `%VITE_SITE_URL%/#r=` followed by a JSON spec, URL-encoded (`encodeURIComponent(JSON.stringify(spec))`). It is the longest.
+
+## Example in JSON
+
+```json
+{
+  "name": "Bedroom office",
+  "room": { "width": 360, "depth": 320 },
+  "doors": [{ "wall": "front", "at": "end", "hinge": "end" }],
+  "windows": [{ "id": "win", "wall": "back", "width": 120 }],
+  "items": [
+    { "id": "bed", "kind": "double bed", "wall": "left", "at": 100 },
+    { "kind": "nightstand", "beside": "bed", "side": "right" },
+    { "kind": "picture", "above": "bed" },
+    { "kind": "wardrobe", "wall": "right", "at": "end" }
+  ],
+  "desks": [{ "under": "win", "monitors": [27], "computers": ["tower"] }]
+}
+```
+
+As a link: [open this room](%VITE_SITE_URL%/#r=%7B%22name%22%3A%22Bedroom%20office%22%2C%22room%22%3A%7B%22width%22%3A360%2C%22depth%22%3A320%7D%2C%22doors%22%3A%5B%7B%22wall%22%3A%22front%22%2C%22at%22%3A%22end%22%2C%22hinge%22%3A%22end%22%7D%5D%2C%22windows%22%3A%5B%7B%22id%22%3A%22win%22%2C%22wall%22%3A%22back%22%2C%22width%22%3A120%7D%5D%2C%22items%22%3A%5B%7B%22id%22%3A%22bed%22%2C%22kind%22%3A%22double%20bed%22%2C%22wall%22%3A%22left%22%2C%22at%22%3A100%7D%2C%7B%22kind%22%3A%22nightstand%22%2C%22beside%22%3A%22bed%22%2C%22side%22%3A%22right%22%7D%2C%7B%22kind%22%3A%22picture%22%2C%22above%22%3A%22bed%22%7D%2C%7B%22kind%22%3A%22wardrobe%22%2C%22wall%22%3A%22right%22%2C%22at%22%3A%22end%22%7D%5D%2C%22desks%22%3A%5B%7B%22under%22%3A%22win%22%2C%22monitors%22%3A%5B27%5D%2C%22computers%22%3A%5B%22tower%22%5D%7D%5D%7D)
+
+## Making a compressed link
+
+Put the whole room spec in `spec`, run it, and give the person the link it prints. In Python:
+
+```python
+import base64, json, zlib
+
+spec = {"name": "Study", "room": {"width": 300, "depth": 280}, "items": [{"kind": "bed", "wall": "left"}]}
+
+data = json.dumps(spec, separators=(",", ":")).encode()
+token = base64.urlsafe_b64encode(zlib.compress(data, 9, wbits=-15)).rstrip(b"=").decode()
+print("%VITE_SITE_URL%/#z=" + token)
+```
+
+In JavaScript (a browser, Node 18 or later, or Deno):
+
+```js
+const spec = { name: 'Study', room: { width: 300, depth: 280 }, items: [{ kind: 'bed', wall: 'left' }] }
+
+const bytes = new TextEncoder().encode(JSON.stringify(spec))
+const zipped = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
+const token = btoa(Array.from(zipped, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+console.log('%VITE_SITE_URL%/#z=' + token)
+```
+
+## Reading a link
+
+This prints the JSON inside a `#z=` or `#s=` link, in Python:
+
+```python
+import base64, json, zlib
+
+link = "PASTE THE LINK HERE"
+
+token = link.split("=", 1)[1].strip()
+data = zlib.decompress(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)), wbits=-15)
+print(json.dumps(json.loads(data), indent=1))
+```
+
+A `#z=` link holds the spec. A `#s=` link holds the plan: `layout.items` and `layout.workstations` (the desks) keep the ids you gave them, so compare it with the room you sent. There, `x` and `y` are the top-left corner of the space the thing takes up once turned, not its centre as in a spec. To send the room back, write it as a spec again.
+
+## Working in the page
+
+If you are working in the page and can run JavaScript there, call `await window.deskPlanner.load(spec)` to try a room without making a link. The spec can be an object, JSON text, a room link or a Share link. It opens the room on screen as an ordinary change, which Undo takes back, and answers `{ ok: true, name, checks, ignored }`. `ignored` lists parts of the spec that had no effect. Each check has `id`, `title`, `status` (`pass`, `warn` or `fail`), `value` in its `unit`, `threshold`, `message` and `involves`, the same checks the panel shows. If something in the spec is wrong it answers `{ ok: false, error }` with the same reason a link would give, and changes nothing. Adjust and call it again as often as you need. When the room is done, still give the person a link, unless they are looking at this same page.

@@ -24,30 +24,45 @@ export function readHeaders(): Record<string, string> {
 
 const SITE_URL = '%VITE_SITE_URL%'
 
-/** llms.txt with the site address from `.env` in place of every `%VITE_SITE_URL%`. */
-export function renderLlms(siteUrl: string): string {
+const GUIDE_PARTS = ['llms/furniture.txt', 'llms/json.txt', 'llms/app.txt']
+const LINKS = '## Links\n'
+
+/** The guides for AI assistants by path, with the site address from `.env` in place of every `%VITE_SITE_URL%`. */
+export function renderGuides(siteUrl: string): Record<string, string> {
   if (siteUrl === '') {
     throw new Error('Set VITE_SITE_URL in .env to the address the site is served from.')
   }
-  return readFileSync(new URL('./llms.txt', import.meta.url), 'utf8').replaceAll(SITE_URL, siteUrl)
+  const read = (path: string): string => readFileSync(new URL(`./${path}`, import.meta.url), 'utf8').replaceAll(SITE_URL, siteUrl)
+  const main = read('llms.txt')
+  const parts = GUIDE_PARTS.map((path) => [path, read(path)] as const)
+  const links = main.indexOf(LINKS)
+  const full = [main.slice(0, links), ...parts.map(([, text]) => `${text}\n`), main.slice(links)].join('')
+  return { 'llms.txt': main, ...Object.fromEntries(parts), 'llms-full.txt': full }
 }
 
-/** Serves llms.txt in dev and writes it into the build, since files in public/ are copied untouched. */
-function llmsTxt(): Plugin {
+/** Serves the guides in dev and writes them into the build, since files in public/ are copied untouched. */
+function guides(): Plugin {
   let siteUrl = ''
   return {
-    name: 'llms-txt',
+    name: 'guides',
     configResolved(config) {
       siteUrl = config.env.VITE_SITE_URL ?? ''
     },
     configureServer(server) {
-      server.middlewares.use('/llms.txt', (_req, res) => {
+      server.middlewares.use((req, res, next) => {
+        const guide = renderGuides(siteUrl)[(req.url ?? '').slice(1).replace(/\?.*/, '')]
+        if (guide === undefined) {
+          next()
+          return
+        }
         res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-        res.end(renderLlms(siteUrl))
+        res.end(guide)
       })
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: renderLlms(siteUrl) })
+      for (const [fileName, source] of Object.entries(renderGuides(siteUrl))) {
+        this.emitFile({ type: 'asset', fileName, source })
+      }
     },
   }
 }
@@ -91,6 +106,6 @@ function checkAddress(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), llmsTxt(), versionTxt(), checkAddress()],
+  plugins: [react(), guides(), versionTxt(), checkAddress()],
   preview: { headers: readHeaders() },
 })

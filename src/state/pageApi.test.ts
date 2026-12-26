@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import template from '../../llms.txt?raw'
+import template from '../../llms/json.txt?raw'
 import type { PersistedState } from '../domain/schema'
 import { loadRoom } from './pageApi'
 import { roomLinkHash } from './roomLink'
@@ -13,7 +13,7 @@ const spec = {
 }
 
 describe('deskPlanner.load', () => {
-  it('is described in llms.txt with the answer it really gives', () => {
+  it('is described in llms/json.txt with the answer it really gives', () => {
     expect(template).toContain('await window.deskPlanner.load(spec)')
     expect(template).toContain('{ ok: true, name, checks, ignored }')
     expect(template).toContain('{ ok: false, error }')

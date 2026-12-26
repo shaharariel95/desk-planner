@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import template from '../../llms.txt?raw'
+import template from '../../llms/json.txt?raw'
 import { decodeRoomLink, decodeZippedRoomLink, openRoomHash, readPastedRoom, roomLinkHash, zippedRoomLinkHash } from './roomLink'
 import { hasRoomSpec } from './shareLink'
 
@@ -37,7 +37,7 @@ describe('room links', () => {
     expect(r.ok).toBe(true)
   })
 
-  it('opens the example in llms.txt, whose link carries the same spec as its JSON', () => {
+  it('opens the example in llms/json.txt, whose link carries the same spec as its JSON', () => {
     const json = doc.slice(doc.indexOf('```json') + 7, doc.indexOf('```', doc.indexOf('```json') + 7))
     const link = /\(https:\/\/desk\.shaharariel\.dev\/#r=([^)]+)\)/.exec(doc)?.[1] ?? ''
     expect(JSON.parse(decodeURIComponent(link))).toEqual(JSON.parse(json))
@@ -54,14 +54,14 @@ describe('room links', () => {
     expect(await decodeZippedRoomLink('not!base64')).toEqual({ ok: false, reason: 'the link is cut off or garbled' })
   })
 
-  it('opens a #z= token made by the Python recipe in llms.txt', async () => {
+  it('opens a #z= token made by the Python recipe in llms/json.txt', async () => {
     const token = 'q1bKS8xNVbJSUAqoVCjKz89V0lFQAtNWCtVK5ZkpJRlAlrGBAVA4JbUAzDOyMKgFcjNLUnOLgdzoaqXszLwUkBlJqSkg_eWJOTkgbk5qWolSbWwtAA'
     const r = await decodeZippedRoomLink(token)
     expect(r.ok && r.state.layout.name).toBe('Py room')
     expect(doc).toContain('zlib.compress(data, 9, wbits=-15)')
   })
 
-  it('opens the link printed by the JavaScript snippet in llms.txt, run as it is', async () => {
+  it('opens the link printed by the JavaScript snippet in llms/json.txt, run as it is', async () => {
     const code = /```js\n([\s\S]*?)```/.exec(doc)?.[1] ?? ''
     const printed: string[] = []
     const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...args: string[]) => (log: { log: (s: string) => void }) => Promise<void>

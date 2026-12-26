@@ -1,0 +1,73 @@
+# Desk Planner: furniture, placing and limits
+
+Every kind of thing a room can hold, with its fields and default sizes, and the limits the checks use. It is written as the JSON spec. Short text stands for the same spec with the same fields: `{ "kind": "sofa", "wall": "back", "at": 50, "color": "navy" }` is `sofa:back@50,color=navy`. How to write and check a room is in %VITE_SITE_URL%/llms.txt.
+
+## The room
+
+- `units`: `"cm"` (the default) or `"in"`. Every length in the spec uses it. Monitor sizes are always diagonal inches.
+- `room`: `{ "width": 400, "depth": 300, "height": 250 }` for a rectangle. Its walls are `back` (along the top, y = 0), `right`, `front` and `left`.
+- Or `room`: `{ "corners": [[0,0],[300,0],[300,200],[0,200]], "names": ["Window wall"] }` for any shape: corners clockwise seen from above, x to the right, y into the room, up to 24 of them. Every wall must be at least 20 cm long, and walls can't cross or touch. Wall n runs from corner n to the next one and is called "Wall n" unless named. A wall can be referred to by its name, by its name without " wall" (`"window"`), or as `"Wall 3"`.
+- `height` defaults to 250 cm.
+- `floor` and `walls` in `room` set their colours, with the same values as `color` below.
+
+## Placing things
+
+Positions along a wall run clockwise seen from above: the back wall left to right, the right wall back to front, the front wall right to left, the left wall front to back. Seen from inside the room, every wall runs from its left end to its right end.
+
+Every door, window and item takes one of these:
+
+- `"wall": "back", "at": 50`: against a wall, with its near edge 50 from the wall's start. `at` can also be `"start"`, `"center"` (the default) or `"end"`, which puts the far edge at the wall's end. Floor items face into the room. `gap` keeps a floor item that far off the wall.
+- `"beside": "bed", "side": "left"`: along the same wall, next to something placed already, on its left or right (the default) as you face the wall. `gap` is the space between them.
+- `"under": "window-1"`: centred under something on a wall, such as a window or a picture, against the same wall.
+- `"opposite": "tv"`: against the facing wall, centred across from it.
+- `"above": "bed"`: wall items only, centred above something, 30 above its top unless `gap` or `z` says otherwise.
+- `"x": 200, "y": 150, "rotation": 90`: loose in the room by its centre, turned clockwise in degrees (0 faces the front wall, 90 the left, 180 the back and 270 the right). `x` and `y` are measured the same way as `corners`: in a rectangle, from the back-left corner.
+
+References can be an `id` you gave, or a kind when there's only one of it (`"bed"`, `"desk"`, `"window"`). They can point at things listed later in the spec.
+
+## What goes in it
+
+The values shown here are the defaults, in cm.
+
+- `doors`: `{ wall, at, width: 80, height: 200, hinge: "start", swing: "in" }`. `hinge` can also be `"end"`: it is the side of the door nearer the wall's start or end. `swing` can also be `"out"`, which keeps the door clear of the room.
+- `windows`: `{ wall, at, width: 100, height: 120, sill: 90 }`.
+- `doorways` (openings with no door): `{ wall, at, width: 90, height: 200 }`.
+- `patios` (sliding doors): `{ wall, at, width: 180, height: 210, opens: "start" }`, or `"end"`.
+- `features`: `{ kind, wall, at, width, height, z }`, where `z` is the height of the bottom edge. `socket` 8×8 at 30, `switch` 8×8 at 105, `radiator` 100×60 at 15, and `pipe` 4 wide from the floor to the ceiling.
+- `items`: `{ kind, id, label, w, d, h, color }` plus a position. `w` is the width along its front, `d` the depth and `h` the height. Wall items hang with their bottom edge at `z` (150, or 80 for a coat rack).
+  - Floor kinds, with default sizes (w × d × h, cm): `bed-single` 90×200×50, `bed-double` 140×200×50, `bed-queen` 160×200×50, `bed-king` 180×200×50, `wardrobe` 100×60×200, `drawer-unit` 40×50×60, `bookshelf` 80×30×180, `nightstand` 45×40×55, `floor-fan` 40×40×110, `armchair` 80×85×90, `sofa` 200×90×85, `table` 120×80×75, `round-table` 100×100×75, `dining-chair` 45×50×90, `coffee-table` 110×60×42, `floor-lamp` 35×35×160, `plant` 40×40×100, `rug` 160×230×1.
+  - Wall kinds: `picture` 60×3×40, `wall-shelf` 80×25×3, `tv` 123×7×71, `coat-rack` 90×30×100.
+  - Plain names work too: "bed", "double bed", "couch", "bedside table", "dresser", "bookcase", "shelf", "TV", "fan", "lamp", "dining table". "chair" is an armchair; use "dining chair" for one at a table.
+  - `color` takes white, cream, beige, light grey, grey, dark grey, black, oak, pine, birch, walnut, brown, terracotta, red, pink, orange, mustard, yellow, gold, silver, olive, sage, green, dark green, teal, light blue, blue, navy, purple, or a hex code such as `4a6fa5`, with or without its `#` (leave the `#` out in a link).
+- `desks`: `{ id, label, width: 140, depth: 70, height: 74, material: "chipboard", color, standing, monitors, computers, chair }` plus a position. The desk's back goes against the wall.
+  - `material`: `"chipboard"`, `"plywood"` or `"steel-frame"`. The desk top load check uses it: a stronger top carries more weight over a longer span.
+  - `standing: true` makes it a sit-stand desk (65 to 125 cm). Give its own range with `standing: { "lowest": 60, "highest": 125 }`; either can be left out. The knee clearance and monitor height checks use the lowest height, and the default 65 is a little too low for the knees, so give 66 or more.
+  - `monitors`: up to four, each a size in inches (`27` picks a matching catalogue model), a catalogue id, or `{ "size": 32, "arm": true, "portrait": false, "angle": 35 }`. They stand left to right as seen from the chair. `angle` (0 to 60 degrees) turns a side monitor in towards the chair: `[27, { "size": 27, "angle": 35 }]`. With two or four monitors the chair then centres on the straight ones; with three it stays at the middle one, which is always straight.
+  - `computers`: up to four of `"tower"`, `"mini"` and `"laptop"`.
+  - Catalogue ids: `dell-u2724d`, `dell-u2723qe`, `benq-pd2705u`, `benq-pd2706u`, `benq-gw2790qt`, `benq-gw2790`, `asus-pa278cv`, `asus-pa279crv`, `asus-vg27aq`, `lg-27up850n` and `lg-27gp850` (all 27 inches), and `asus-pa248qv` (24.1 inches).
+  - `chair: false` leaves out the chair, which is there by default.
+
+Anything the spec doesn't mention gets the app's defaults. `w` and `width`, `d` and `depth`, and `h` and `height` mean the same thing everywhere. One size on a round table sets both. A room can hold up to 300 items and 20 desks, and no length can be over 20 m.
+
+## Limits the checks use
+
+Leave this much and the room passes:
+
+- Nothing overlaps, and nothing reaches past a wall. Rugs may lie under anything, and a dining chair may slide up to 40 cm under a table or round table.
+- A door that opens into the room opens to 90° (warning from 75°). It sweeps a quarter circle as wide as the door, so keep that clear or use `swing: "out"`.
+- To walk through an open door: 80 cm (warning from 60).
+- A walking route from every door to each side of a bed and to each desk chair: 75 cm at the narrowest point (warning from 60). Things hung at 90 cm or higher don't block it.
+- Free depth in front of the desk to pull the chair out: 90 cm (warning from 75).
+- Free depth in front of a wardrobe: 60 cm; in front of a drawer unit: 45 cm.
+- Furniture stays 10 cm from a radiator, and furniture within 10 cm of a window is no taller than its sill.
+- Free space under the desk for legs: 70 cm wide (warning from 55). The underside is at least 63 cm from the floor.
+- The monitors are together no wider than the desk.
+- From the eyes to screen: 50 to 80 cm, or 60 to 100 for 32 inches and up. The top of the screen is at eye height or up to 10 cm below it. The person is 175 cm tall unless they change it.
+- A chipboard top over 120 cm wide between its legs carries up to 10 kg, a plywood one over 150 cm carries 20 kg, and a steel-frame one 50 kg. For a wide desk with two or three monitors, use `"plywood"` or `"steel-frame"`.
+- The desk draws under 80% of the circuit, and if the room has sockets, one is within 150 cm of the desk.
+
+## Example with everything
+
+A room with an angled wall, a sit-stand desk against it with three monitors, loose furniture and colours. It passes every check:
+
+`%VITE_SITE_URL%/#c=name:Corner_studio/room:0x0+520x0+520x260+400x380+0x380,names=Back+Right+Angled+Front+Left,floor=oak,walls=cream/door:Front@280,swing=out/window:Back@center,width=140/bed:Left@end,id=bed,color=navy/nightstand:beside=bed,side=left/picture:above=bed/desk:Angled@center,width=160,material=plywood,standing=66-125,monitors=24~angle35+27+24~angle35,computers=tower/socket:Angled@start/rug:250x165/round-table:250x165/dining-chair:250x105/dining-chair:250x225,rotation=180/bookshelf:Back@end,color=walnut`

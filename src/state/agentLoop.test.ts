@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import template from '../../llms.txt?raw'
+import template from '../../llms/json.txt?raw'
 import { runChecks } from '../domain/checks/runChecks'
 import { resolveScene } from '../domain/scene/resolveScene'
 import type { PersistedState } from '../domain/schema'
@@ -82,7 +82,7 @@ describe('mistakes agents make in a spec', () => {
     expect(await ignoredIn(spec)).toEqual([note])
   })
 
-  it('ignores nothing in a spec that uses every field, nor in the llms.txt example', async () => {
+  it('ignores nothing in a spec that uses every field, nor in the llms/json.txt example', async () => {
     const json = template.slice(template.indexOf('```json') + 7, template.indexOf('```', template.indexOf('```json') + 7))
     expect(await ignoredIn(JSON.parse(json))).toEqual([])
     const full = {

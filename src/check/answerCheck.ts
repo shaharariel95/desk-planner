@@ -16,6 +16,9 @@ import { checkSummary, openCheckLine } from '../ui/formatCheck'
 const MAX_LENGTH = 100_000
 /** The most `walkwayWork` done here: about 5 ms, inside the 10 ms of CPU Cloudflare's free plan gives a request. */
 const MAX_WALKWAY_WORK = 500_000
+/** Asks for problems with the site through the person, who decides whether to post anything. */
+export const IMPROVE =
+  "This site is built for AI assistants as well as people. If something here is missing, wrong or hard to use, tell the person you're helping. If they'd like, you can draft an issue for them to post at https://github.com/shaharariel95/desk-planner/issues."
 export const EXAMPLE = 'name:Bedroom_office/room:400x340/door:front@20,swing=out/bed:left@start/wardrobe:back@start/desk:right@20,monitors=27'
 /** The same kind of room in codes. */
 export const SHORT_EXAMPLE = 'r:400x340/d:f20,sw=out/bd:ls,id=bed/ns:b=bed,s=r/wa:bs/dk:r20,w=160,m=27+27~a25,mt=plywood'
@@ -62,7 +65,9 @@ function howTo(origin: string): string {
     `- Fields: ${Object.entries(FIELD_CODES).map(([code, word]) => `${code}=${word}`).join(' ')}, and ~a35 is ~angle35`,
     'Codes work in the link too, and you can mix them with full words.',
     '',
-    `Every field, default and limit: ${origin}/llms.txt`,
+    `Every kind, field, default and limit: ${origin}/llms/furniture.txt`,
+    '',
+    IMPROVE,
   ].join('\n')
 }
 
@@ -136,7 +141,7 @@ function mapLines(scene: Scene): string[] {
 
 async function report(origin: string, hash: string | null, room: RoomLinkResult): Promise<string> {
   if (!room.ok) {
-    return `This room does not open yet. ${room.reason}\n\nFix that and check it again. How to write a room: ${origin}/llms.txt`
+    return `This room does not open yet. ${room.reason}\n\nFix that and check it again. How to write a room: ${origin}/check. Every kind, field and limit: ${origin}/llms/furniture.txt`
   }
   const { layout, person, power } = room.state
   const scene = resolveScene(layout, person)

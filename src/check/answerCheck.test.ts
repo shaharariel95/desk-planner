@@ -167,7 +167,7 @@ describe('the check address', () => {
     const text = await get('')
     expect(text).toMatch(/^NO ROOM RECEIVED/)
     expect(text).toContain(`${SITE}/c/`)
-    expect(text).toContain(`${SITE}/llms.txt`)
+    expect(text).toContain(`${SITE}/llms/furniture.txt`)
     expect(text.length).toBeLessThan(3500)
   })
 

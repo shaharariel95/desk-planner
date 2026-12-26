@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { parseArgs } from 'node:util'
 import { createServer } from 'vite'
+import { renderGuides } from '../vite.config.ts'
 
 const { values: args } = parseArgs({
   options: {
@@ -46,7 +47,7 @@ const { aiBrief } = await load('/src/ui/aiBrief.ts')
 const { runChecks } = await load('/src/domain/checks/runChecks.ts')
 const { resolveScene } = await load('/src/domain/scene/resolveScene.ts')
 
-const llms = readFileSync('llms.txt', 'utf8').replaceAll('%VITE_SITE_URL%', SITE)
+const guides = renderGuides(SITE)
 const index = readFileSync('index.html', 'utf8').replaceAll('%VITE_SITE_URL%', SITE)
 const site = createHttpServer(async (req, res) => {
   if (/^\/(check|c\/)/.test(req.url ?? '')) {
@@ -56,9 +57,9 @@ const site = createHttpServer(async (req, res) => {
     res.end(await answer.text())
     return
   }
-  const isLlms = /^\/llms?\.txt$/i.test(req.url ?? '')
-  res.setHeader('Content-Type', isLlms ? 'text/plain; charset=utf-8' : 'text/html; charset=utf-8')
-  res.end(isLlms ? llms : index)
+  const guide = guides[(req.url ?? '').slice(1).replace(/^llms?\.txt$/i, 'llms.txt')]
+  res.setHeader('Content-Type', guide ? 'text/plain; charset=utf-8' : 'text/html; charset=utf-8')
+  res.end(guide ?? index)
 })
 await new Promise((resolve) => site.listen(PORT, '127.0.0.1', resolve))
 
@@ -200,7 +201,7 @@ async function runSetup(setup) {
   }
   try {
     const intro = `Use Desk Planner (${SITE}) to plan ${WANTED}. Give me a link I can open.`
-    let reply = await say(setup === 'chat' ? `${intro}\n\nYou can't open the site, so here is its llms.txt:\n\n${llms}` : intro)
+    let reply = await say(setup === 'chat' ? `${intro}\n\nYou can't open the site, so here is its guide:\n\n${guides['llms-full.txt']}` : intro)
     let state = null
     for (let round = 1; round <= MAX_ROUNDS; round++) {
       result.rounds = round

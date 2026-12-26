@@ -20,10 +20,10 @@ export function aiBrief(layout: Layout, checks: CheckResult[], origin: string, a
   const open = checks.filter((c) => c.status !== 'pass')
   return [
     `This is a room plan from Desk Planner (${origin}), as a room spec in centimetres.`,
-    `The spec format is described at ${origin}/llms.txt.`,
+    `Its fields are described at ${origin}/llms/furniture.txt, and how to write a room at ${origin}/llms.txt.`,
     `To send back a changed room, give me a link I can tap, with the room as short text after ${origin}/#c= such as ${origin}/#c=room:400x340/door:front@20,swing=out/bed:left@start/desk:right@20,monitors=27`,
     `If you can open web addresses, check it first: ${origin}/c/ with the same text answers with its problems and check results.`,
-    `If you can run code, ${origin}/#z= then the spec JSON as raw DEFLATE in URL-safe base64 also works (see llms.txt).`,
+    `If you can run code, ${origin}/#z= then the spec JSON as raw DEFLATE in URL-safe base64 also works (see ${origin}/llms/json.txt).`,
     `So does ${origin}/#r= followed by the spec JSON, URL-encoded.`,
     'If the link is very long, also give the whole room in one code block, which I can paste into "Use with AI" in the app.',
     'Desk details the spec has no field for (leg style, monitor spacing, computer names) go back to their defaults.',

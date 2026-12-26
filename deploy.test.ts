@@ -3,18 +3,34 @@ import { existsSync, readFileSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
 import { loadEnv } from 'vite'
 import { describe, expect, it } from 'vitest'
-import { readHeaders, renderLlms } from './vite.config.ts'
+import { readHeaders, renderGuides } from './vite.config.ts'
 
 describe('the site address', () => {
   const siteUrl = loadEnv('production', process.cwd(), 'VITE_').VITE_SITE_URL
 
   it('is one setting, which fills in llms.txt with full addresses', () => {
     expect(siteUrl).toBe('https://desk.shaharariel.dev')
-    const llms = renderLlms(siteUrl!)
-    expect(llms).not.toContain('%VITE_SITE_URL%')
+    const pages = renderGuides(siteUrl!)
+    const llms = pages['llms-full.txt']!
+    for (const text of Object.values(pages)) {
+      expect(text).not.toContain('%VITE_SITE_URL%')
+    }
     expect(llms).toContain('https://desk.shaharariel.dev/#z=')
     expect(llms).toContain('](https://desk.shaharariel.dev/#r=')
     expect(existsSync('public/llms.txt')).toBe(false)
+  })
+
+  it('links every guide from llms.txt, only to pages that exist, and puts each part in llms-full.txt', () => {
+    const pages = renderGuides('https://desk.example')
+    const linked = Object.values(pages).flatMap((text) => [...text.matchAll(/https:\/\/desk\.example\/(llms[\w/-]*\.txt)/g)].map((m) => m[1]!))
+    expect([...new Set(linked)].sort()).toEqual(Object.keys(pages).sort())
+    for (const [path, text] of Object.entries(pages)) {
+      if (path.startsWith('llms/')) {
+        expect(pages['llms.txt']).toContain(`/${path}`)
+        expect(pages['llms-full.txt']).toContain(text)
+      }
+    }
+    expect(pages['llms-full.txt']!.match(/^## Links$/gm)).toHaveLength(1)
   })
 
   it('fills in the hidden text in index.html too', () => {
@@ -24,7 +40,7 @@ describe('the site address', () => {
   })
 
   it('refuses to build llms.txt without an address', () => {
-    expect(() => renderLlms('')).toThrow('VITE_SITE_URL')
+    expect(() => renderGuides('')).toThrow('VITE_SITE_URL')
   })
 })
 
@@ -32,7 +48,7 @@ const python = ['python', 'python3'].find((name) => spawnSync(name, ['--version'
 
 describe('the recipe in llms.txt for reading a link', () => {
   it.skipIf(!python)('prints what a Share link holds, run as it is', () => {
-    const code = [...renderLlms('https://desk.example').matchAll(/```python\n([\s\S]*?)```/g)].map((m) => m[1]!).find((c) => c.includes('zlib.decompress'))
+    const code = [...renderGuides('https://desk.example')['llms/json.txt']!.matchAll(/```python\n([\s\S]*?)```/g)].map((m) => m[1]!).find((c) => c.includes('zlib.decompress'))
     expect(code).toContain('link = "')
     const plan = JSON.stringify({ layout: { name: 'Zoë’s room', items: [{ id: 'bed', x: 45 }] } })
     const link = `https://desk.example/#s=${deflateRawSync(plan).toString('base64url')}`

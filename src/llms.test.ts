@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import template from '../llms.txt?raw'
+import furniture from '../llms/furniture.txt?raw'
+import json from '../llms/json.txt?raw'
+import main from '../llms.txt?raw'
 import { FURNITURE_LIBRARY } from './data/furniture'
 import { MONITORS } from './data/monitors'
 import { FEATURE_DEFAULTS, OPENING_DEFAULTS } from './data/wallThings'
@@ -10,12 +12,25 @@ import { resolveScene } from './domain/scene/resolveScene'
 import { MAX_ITEMS, MAX_LENGTH_CM } from './domain/schema'
 import { ENTRY_CODES, FIELD_CODES } from './domain/spec/shortCodes'
 import { MAX_CORNERS } from './domain/walls'
+import { IMPROVE } from './check/answerCheck'
 import { openCheckLine } from './ui/formatCheck'
 import { openRoomHash } from './state/roomLink'
 
+const template = [main, furniture, json].join('\n')
 const links = [...template.matchAll(/%VITE_SITE_URL%\/(#c=[a-z][^\s)`]+)/g)].map((m) => m[1]!)
 
-describe('llms.txt', () => {
+describe('the guides for AI assistants', () => {
+  it('keep the main page short, with what a normal room needs', () => {
+    expect(main.length).toBeLessThan(10_000)
+    const codes = Object.values(ENTRY_CODES)
+    expect(FURNITURE_LIBRARY.map((t) => t.kind).filter((k) => !codes.includes(k) && !main.includes(`\`${k}\``))).toEqual([])
+    expect(main).toContain(`Leave ${T.WALKWAY_PASS} cm to walk, ${T.CHAIR_PULLOUT_PASS} cm in front of a desk and ${T.FRONT_CLEARANCE.wardrobe} cm in front of a wardrobe.`)
+  })
+
+  it('say where to send problems with the site', () => {
+    expect(main).toContain(IMPROVE)
+  })
+
   it('lists every furniture kind with its size', () => {
     for (const t of FURNITURE_LIBRARY) {
       expect(template).toContain(`\`${t.kind}\` ${t.w}×${t.d}×${t.h}`)
